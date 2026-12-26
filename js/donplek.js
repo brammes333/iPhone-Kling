@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cil, doos, kleur, stukMat } from './voorwerpen.js';
 import { HOOP } from './wereld.js';
 import { Lint } from './smolderrook.js';
+import { klink } from './paniek.js';
 const G = Math.PI / 180, v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), klem = (x, a, b) => Math.max(a, Math.min(b, x)), glad = (a, b, x) => { x = klem((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, kort = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const PLEK = { x: -5.5, z: 1, yaw: 1.75 }; // waar hij staat, en hij kijkt naar het begin van de training ground
 // ---------------- de kring ----------------
@@ -79,12 +80,12 @@ export class DonPlek {
   wijsBord(yaw) { let best = null, n = 1.25; for (const b of this.borden) { if (b.tekst !== 'ren' && b.tekst !== 'loop' || b.neer) continue; const h = Math.abs(kort(Math.atan2(b.p.x - PLEK.x, b.p.z - PLEK.z) - yaw)); if (h < n) { n = h; best = b; } } return best; }
   // een klap op de grond vlakbij blaast ze ook om
   zag(e) { if (this.aan && !this.S.riool.film && e.t === 'klap' && e.deel === 'raak' && e.pos) for (const b of this.borden) { const dx = b.p.x - e.pos.x, dz = b.p.z - e.pos.z, l = Math.hypot(dx, dz); if (l < 3.4) this.om(b, dx / (l || 1), dz / (l || 1), 5); } }
-  om(b, x, z, kracht) { if (b.neer) return; b.neer = true; b.as.set(z, 0, -x); b.om = 1.6 + .32 * Math.min(kracht, 16); b.t = 0; b.plof = 0; const { S } = this; S.geluid?.tok(.6); S.scherf.wolkje(v3(b.p.x, .1, b.p.z), { x: 0, y: .3, z: 0 }, .5, STOF); this.gevallen = true; }
+  om(b, x, z, kracht) { if (b.neer) return; b.neer = true; b.as.set(z, 0, -x); b.om = 1.6 + .32 * Math.min(kracht, 16); b.t = 0; b.plof = 0; const { S } = this; klink(S, 'T17', .46, { pos: b.p, ver: 12 }, () => S.geluid?.tok(.6)); S.scherf.wolkje(v3(b.p.x, .1, b.p.z), { x: 0, y: .3, z: 0 }, .5, STOF); this.gevallen = true; }
   stap(dt, aan, camera) {
     if (aan !== this.aan) this.toon(aan); if (!aan || dt <= 0) return; const { S } = this, h = S.held, p = h.pos(), v = h.snel(), s = Math.hypot(v.x, v.z), film = !!S.riool.film; this.t += dt; const fl = .8 + .35 * Math.sin(this.t * 3.1) + .15 * Math.sin(this.t * 11); this.gloei.material.color.setRGB(1.0 * fl, .30 * fl, .07 * fl); const dicht = camera.position.distanceToSquared(this.troon.position) < 30 * 30; if (dicht) for (const r of this.rook) r.l.stap(dt, r.p, S.don?.wind || v3(), camera.position, .8);
     const sl = h.slag && !film ? h.slag : null, slaat = sl && (sl.u === undefined || sl.u > .9 && sl.u < 2.2), k = h.kijk; for (const b of this.borden) {
       if (!b.neer) { const dx = b.p.x - p.x, dz = b.p.z - p.z, l = Math.hypot(dx, dz), laag = p.y < 2.1; if (!film && laag && l < (h.smak ? .85 : .50) && s > .9) this.om(b, v.x / s, v.z / s, s); else if (slaat && l < 1.75 && l > .1 && (dx * k.x + dz * k.z) / l > .35) this.om(b, k.x * .8 + dx / l * .2, k.z * .8 + dz / l * .2, 9); if (b.th <= 0) continue; }
-      if (b.neer) { b.t += dt; b.om += 15 * Math.sin(b.th + .05) * dt; b.th += b.om * dt; const M = 1.50; if (b.th > M) { b.th = M; if (b.om > 1.2) { S.scherf.wolkje(v3(b.p.x - b.as.z * .9, .06, b.p.z + b.as.x * .9), { x: 0, y: .3, z: 0 }, .6, STOF); if (!b.plof++) S.geluid?.tok(.5); } b.om = b.om > 1.2 ? -b.om * .24 : 0; } /* na een tijdje staat hij er weer, nog schever: niet zolang je ernaast staat */ if (b.t > 9 && Math.hypot(b.p.x - p.x, b.p.z - p.z) > 2.2 && !film) { b.neer = false; b.op = 0; b.scheef = klem(b.scheef + (Math.random() - .5) * 22, -20, 20); b.b.rotation.z = b.scheef * G; } }
+      if (b.neer) { b.t += dt; b.om += 15 * Math.sin(b.th + .05) * dt; b.th += b.om * dt; const M = 1.50; if (b.th > M) { b.th = M; if (b.om > 1.2) { S.scherf.wolkje(v3(b.p.x - b.as.z * .9, .06, b.p.z + b.as.x * .9), { x: 0, y: .3, z: 0 }, .6, STOF); if (!b.plof++ && !S.klank?.kan('T17')) S.geluid?.tok(.5); } b.om = b.om > 1.2 ? -b.om * .24 : 0; } /* na een tijdje staat hij er weer, nog schever: niet zolang je ernaast staat */ if (b.t > 9 && Math.hypot(b.p.x - p.x, b.p.z - p.z) > 2.2 && !film) { b.neer = false; b.op = 0; klink(S, 'T18', .34, { pos: b.p, ver: 12 }); b.scheef = klem(b.scheef + (Math.random() - .5) * 22, -20, 20); b.b.rotation.z = b.scheef * G; } }
       else { b.op += dt; const u = klem(b.op / .55, 0, 1); b.th = 1.50 * (1 - glad(0, 1, u)) - .10 * Math.sin(Math.PI * u) * u; if (u >= 1) b.th = 0; }
       b.g.quaternion.setFromAxisAngle(b.as, b.th);
     }

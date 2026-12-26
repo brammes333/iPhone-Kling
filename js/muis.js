@@ -32,11 +32,11 @@ export const Muis = {
       if (ring && g.l < ring.r + .6) { R.geef(o, .4); r.naT = .4; R.naar(o, 'loop'); return; } if (g.l < ver && Math.abs(kort(g.yaw - r.yaw)) < .6) { R.naar(o, 'duik'); R.zeg(o, 'duik'); return; } if (t > 5) { R.geef(o, .3); r.naT = 1; R.naar(o, 'loop'); return; } const bij = ring ? ver - .3 : W.ver * .7; ga({ x: p.x + (q.x - p.x) / g.l * bij, z: p.z + (q.z - p.z) / g.l * bij }, W.snel); if (g.l < ver + 1.2) draai(o, g.yaw, W.draai, dt); return;
     }
     if (r.st === 'duik') { // in elkaar duiken: dit is het moment om te blokken of weg te gaan
-      rem(o, 16, dt); draai(o, g.yaw, 7, dt); o.rb.setRotation(yaw(r.yaw), true); r.oog = glad(0, W.duik * .7, t); if (ring && g.l < ring.r + .6) { r.oog = 0; R.geef(o, .4); r.naT = .4; R.naar(o, 'loop'); return; } if (t < W.duik || ring && t < 3 && !this.raakMoment(o, R, held, ring, W.sprong)) return; /* bij een ring waagt hij het precies als het ding langskomt */ const x = Math.sin(r.yaw), z = Math.cos(r.yaw), s = klem((g.l + .7) / .40, W.sprong * .7, W.sprong); r.d = { x, z }; r.raak = false; zetV(o, x * s, z * s, Math.sqrt(2 * CFG.g * W.hoog)); R.naar(o, 'sprong'); R.zeg(o, 'sprong'); return;
+      rem(o, 16, dt); draai(o, g.yaw, 7, dt); o.rb.setRotation(yaw(r.yaw), true); r.oog = glad(0, W.duik * .7, t); if (ring && g.l < ring.r + .6) { r.oog = 0; R.geef(o, .4); r.naT = .4; R.naar(o, 'loop'); return; } if (t < W.duik || ring && t < 3 && !this.raakMoment(o, R, held, ring, W.sprong)) return; /* bij een ring waagt hij het precies als het ding langskomt */ const x = Math.sin(r.yaw), z = Math.cos(r.yaw), s = klem((g.l + .7) / .40, W.sprong * .7, W.sprong); r.d = { x, z }; r.raak = r.hapT = false; zetV(o, x * s, z * s, Math.sqrt(2 * CFG.g * W.hoog)); R.naar(o, 'sprong'); R.zeg(o, 'sprong'); return;
     }
     if (r.st === 'sprong') {
-      const [vx, vz] = R.binnen(o, v.x, v.z, .3); if (vx !== v.x || vz !== v.z) zetV(o, vx, vz); if (!r.raak) { const n = { x: q.x + r.d.x * .16, y: q.y + .03, z: q.z + r.d.z * .16 }, y = klem(n.y, p.y - .7, p.y + (held.laag ? -.05 : .66)); if (Math.hypot(n.x - p.x, n.y - y, n.z - p.z) < .46) { r.raak = true; this.beet(o, R, held); if (r.st !== 'sprong') return; } }
-      if (t > .1 && q.y < HY + .03 && v.y < .5 || t > 1) { R.naar(o, 'mis'); r.oog = 0; R.geef(o, W.pauze); } return;
+      const [vx, vz] = R.binnen(o, v.x, v.z, .3); if (vx !== v.x || vz !== v.z) zetV(o, vx, vz); if (!r.raak) { const n = { x: q.x + r.d.x * .16, y: q.y + .03, z: q.z + r.d.z * .16 }, y = klem(n.y, p.y - .7, p.y + (held.laag ? -.05 : .66)); if (Math.hypot(n.x - p.x, n.y - y, n.z - p.z) < .46) { r.raak = true; this.beet(o, R, held); if (r.st !== 'sprong') return; } else if (!r.hapT && (n.x - p.x) * v.x + (n.z - p.z) * v.z > 0) { r.hapT = true; R.zeg(o, 'langs'); } /* hij vliegt voorbij en hapt in de lucht (ratgeluid.js) */ }
+      if (t > .1 && q.y < HY + .03 && v.y < .5 || t > 1) { if (!r.raak && !r.hapT) R.zeg(o, 'langs'); R.naar(o, 'mis'); r.oog = 0; R.geef(o, W.pauze); } return;
     }
     if (r.st === 'mis') { rem(o, 4.2, dt); const [x, z] = R.binnen(o, o.rb.linvel().x, o.rb.linvel().z); zetV(o, x, z); if (t > W.mis * .45) draai(o, g.yaw, 6, dt); o.rb.setRotation(yaw(r.yaw), true); if (t > W.mis) { r.naT = .5; R.naar(o, 'loop'); } return; }
     if (r.st === 'stil') { // duizelig
@@ -46,9 +46,9 @@ export const Muis = {
   // hij bijt. Wat er dan gebeurt hangt af van het blokken
   beet(o, R, held) {
     const r = o.robot, d = r.d, q = o.rb.translation(), hoe = held.krijg('beet', { o, pos: { x: q.x + d.x * .2, y: q.y + .04, z: q.z + d.z * .2 }, van: { x: -d.x, z: -d.z }, richt: d }); if (hoe === 'niets') return; r.oog = 0;
-    if (hoe === 'mij') { zetV(o, -d.x * 2.4, -d.z * 2.4, 2.4); R.geef(o, W.pauze); R.naar(o, 'mis'); return; } const B = BLOK.muis, s = B.ver / (.32 + 1 / 9); /* even door de lucht, dan uitglijden */ zetV(o, -d.x * s, -d.z * s, 3.2); r.stilD = hoe === 'tijd' ? B.optijd : B.duizelig; R.geef(o, W.pauze); R.naar(o, 'stil'); R.zeg(o, 'duizelig', { T: r.stilD });
+    if (hoe === 'mij') { R.zeg(o, 'bijt', { pos: { ...q } }); zetV(o, -d.x * 2.4, -d.z * 2.4, 2.4); R.geef(o, W.pauze); R.naar(o, 'mis'); return; } const B = BLOK.muis, s = B.ver / (.32 + 1 / 9); /* even door de lucht, dan uitglijden */ zetV(o, -d.x * s, -d.z * s, 3.2); r.stilD = hoe === 'tijd' ? B.optijd : B.duizelig; R.geef(o, W.pauze); R.naar(o, 'stil'); R.zeg(o, 'duizelig', { T: r.stilD });
   },
-  gepakt(o) { o.robot.oog = .3; },
+  gepakt(o, R) { o.robot.oog = .3; R?.zeg(o, 'touw'); },
   // de stunbom: omver, op zijn rug, en zolang blijft hij liggen
   verdoof(o, T, R, d) { const r = o.robot, v = o.rb.linvel(); R.stuur(o, false); r.stilD = T; o.rb.setLinvel({ x: v.x * .3 + d.x * 1.2, y: 3.2, z: v.z * .3 + d.z * 1.2 }, true); o.rb.setAngvel({ x: Math.sin(r.yaw) * 9, y: r.i % 2 ? 1 : -1, z: Math.cos(r.yaw) * 9 }, true); R.naar(o, 'stil'); },
   // losgelaten zonder kracht, of een worp die nergens hard op uitkwam: even duizelig

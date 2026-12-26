@@ -4,14 +4,14 @@ const PLEK = [-30, 0, 31], X = PLEK[0], Z = PLEK[2], n1 = x => (Math.abs(x) < .0
 // ---- wat een proef kan doen ----
 const bots = sp => sp.w.vijanden.cirkels.find(C => C.aan).robots, pak = o => ({ haak1: true, doel: { punt: { ...o.rb.translation() }, lijf: o.rb, half: o.half } }), naast = (sp, o) => { const p = sp.h.pos(), q = o.rb.translation(); return { x: q.x - p.x, z: q.z - p.z, l: Math.hypot(q.x - p.x, q.z - p.z) }; };
 // zet een robot wakker neer, dv = zoveel meter voor de held
-const zet = (sp, o, dv, st, m = {}) => { const R = sp.w.vijanden, r = o.robot; r.wakker = 1; r.naT = 0; r.yaw = m.yaw ?? Math.PI; r.vliegt = !!m.vliegt; o.rb.setTranslation({ x: m.x ?? X + (m.dx || 0), y: m.y ?? o.hy, z: m.z ?? Z + dv }, true); R.stuur(o, true); R.naar(o, st); if (m.stil) r.stilD = m.stil; if (m.leven) o.leven.nu = m.leven; };
+const zet = (sp, o, dv, st, m = {}) => { const R = sp.w.vijanden, r = o.robot; r.wakker = 1; r.naT = 0; if (m.vorig) r.vorig = m.vorig; if (m.stampT) r.stampT = m.stampT; r.yaw = m.yaw ?? Math.PI; r.vliegt = !!m.vliegt; o.rb.setTranslation({ x: m.x ?? X + (m.dx || 0), y: m.y ?? o.hy, z: m.z ?? Z + dv }, true); R.stuur(o, true); R.naar(o, st); if (m.stil) r.stilD = m.stil; if (m.leven) o.leven.nu = m.leven; };
 // blokken: vasthouden vanaf het moment dat 'nu' waar is, en loslaten als 'af' waar is
 const blok = (nu, af) => (t, sp, o) => { if (sp.op('blok', nu(t, o, sp))) sp.blokA = true, sp.blok1 = true; if (sp.blokA && af?.(t, o, sp)) sp.blokA = false; const i = sp.blokA ? { blok: true, blok1: sp.blok1, blokY: 0 } : {}; sp.blok1 = false; return i; };
 const rob = (soort, aantal, duur, begin, inv = () => ({})) => ({ at: PLEK, duur, robot: { soort, x: X, z: Z + 9, r: 26, aantal }, doe: (t, sp) => { if (sp.op('wapen', true) && sp.s < 0) sp.h.wapen = 'vuisten'; const B = bots(sp); if (sp.op('klaar', t >= .05)) begin?.(sp, B); return inv(t, sp, B[0], B) || {}; } });
 const sla = (T, bij) => (t, sp, o) => { const g = naast(sp, o), i = {}; if (o.stuk > 0) return i; if (g.l > bij) { i.x = g.x / g.l * .6; i.z = g.z / g.l * .6; } T.forEach((T, k) => { if (sp.op('sla' + k, t >= T)) i.slaan1 = true; }); return i; };
 const P = (g, rij) => rij.map(([nr, naam, hoe, sc, meer]) => ({ nr, g, naam, hoe, stick: [], wacht: [], bron: 'own design', cam: 65, kanten: ['Sword', 'Fists'], ...sc, ...meer }));
 // ---- de aanvallen, elk vanaf een vaste plek ----
-const beet = (duur, inv) => rob('muis', 1, duur, (sp, B) => zet(sp, B[0], 6, 'loop'), inv), bollen = (duur, inv) => rob('vleermuis', 1, duur, (sp, B) => zet(sp, B[0], 11, 'vlieg', { y: VLEERMUIS.hoog, vliegt: true }), inv), hoorn = (duur, inv) => rob('neushoorn', 1, duur, (sp, B) => zet(sp, B[0], 4.6, 'loop'), inv), storm = (duur, inv) => rob('neushoorn', 1, duur, (sp, B) => zet(sp, B[0], 13, 'loop'), inv);
+const beet = (duur, inv) => rob('muis', 1, duur, (sp, B) => zet(sp, B[0], 6, 'loop'), inv), bollen = (duur, inv) => rob('vleermuis', 1, duur, (sp, B) => zet(sp, B[0], 11, 'vlieg', { y: VLEERMUIS.hoog, vliegt: true }), inv), hoorn = (duur, inv) => rob('neushoorn', 1, duur, (sp, B) => zet(sp, B[0], 4.6, 'loop', { vorig: 'stamp' }), inv), stamp = (ver, duur, inv) => rob('neushoorn', 1, duur, (sp, B) => zet(sp, B[0], ver, 'loop', { vorig: 'kop', stampT: -99 }), inv), storm = (duur, inv) => rob('neushoorn', 1, duur, (sp, B) => zet(sp, B[0], 13, 'loop'), inv);
 // hoe lang nog tot de eerste bol er is
 const bolT = sp => { const p = sp.h.pos(); return Math.min(9, ...sp.w.vijanden.bollen.filter(b => b.st === 'heen').map(b => (Math.hypot(b.p.x - p.x, b.p.y - p.y, b.p.z - p.z) - .47) / VLEERMUIS.bol)); };
 // aan het touw rond laten draaien en dan loslaten naar een plek
@@ -25,7 +25,7 @@ const rond = (duur, k) => rob('muis', 3, duur, (sp, B) => { B.forEach((o, i) => 
 // aan het touw trekken en op R2 drukken: hij wacht zelf tot het dichtbij is
 const prik = (soort, duur, dv, m, T) => rob(soort, 1, duur, (sp, B) => { zet(sp, B[0], dv, soort === 'muis' ? 'loop' : 'vlieg', m); sp.h.leven = 60; }, (t, sp, o) => sp.op('pak', t >= .3) ? pak(o) : { slaan1: sp.op('steek', t >= T) });
 export const GROEP8 = ['Robots'];
-export const NAAM8 = { au: 'gets hurt', blok: 'blocks', genees: 'gets life back', 'blok:bol': 'blocks a shot', 'blok:beet': 'blocks a bite', 'blok:hoorn': 'blocks the horn', 'blok:storm': 'blocks the charge', 'blok:hoef': 'blocks the kick' };
+export const NAAM8 = { au: 'gets hurt', blok: 'blocks', genees: 'gets life back', 'blok:bol': 'blocks a shot', 'blok:beet': 'blocks a bite', 'blok:hoorn': 'blocks the horn', 'blok:storm': 'blocks the charge', 'blok:hoef': 'blocks the kick', 'au:golf': 'hit by the wave', 'au:hoorn': 'hit by the horn', verdoofd: 'is stunned' };
 export const PROEF8 = g => P(g, [
   ['RO1', 'Mouse: the bite', 'It ducks for half a second, its eyes light up, then it jumps. Costs 8 life.', beet(3.4), { wacht: ['au:beet'] }],
   ['RO2', 'Mouse: throw it away', 'L2 pulls it to you. Spin it round and throw it at the other one: both break.', rob('muis', 2, 5.6, (sp, B) => { zet(sp, B[0], 6, 'stil', { stil: 99 }); zet(sp, B[1], 13, 'stil', { stil: 99 }); }, gooi(.4, 2, 2.1, 13)), { cam: 40, wacht: ['vast', 'gooi'] }],
@@ -52,7 +52,10 @@ export const PROEF8 = g => P(g, [
   ['RO23', 'Rhino: onto its back', 'While it is dazed L2 takes you onto its back. The sword goes straight down. Costs it 100 life.', bijMuur(11, 3.6, (sp, B) => zet(sp, B[0], 0, 'suf', { x: MUUR.p[0], z: VLAK + 2.2 }), (t, sp, o) => sp.op('pak', t >= .4) ? pak(o) : { haak: t < 1 }), { cam: 70, yaw: 180, wacht: ['vast', 'raak:doorboor'] }],
   ['RO24', 'Mice: keep them away', 'Pick something up with L2 and swing it round: now it goes wide and low. Mice that jump at you get knocked away.', rond(9, 'Kratje'), { cam: 40, wacht: ['vast'] }],
   ['RO25', 'Mouse: stab it on the rope', 'Pull it in with L2 and press R2. He draws back like an archer and waits. Then he steps in like a fencer, turns to the front and pulls the rope back.', prik('muis', 2.6, 9, {}, .45), { midden: .12, cam: -70, wacht: ['vast', 'raak:doorboor', 'genees'] }],
-  ['RO26', 'Bat: stab it on the rope', 'The same with a bat. It costs 50 life, 40 with the fists, and then it lies dizzy in front of you.', prik('vleermuis', 4, 10, { y: VLEERMUIS.hoog, vliegt: true }, .5), { midden: .12, cam: -70, wacht: ['vast', 'raak:doorboor'] }]
+  ['RO26', 'Bat: stab it on the rope', 'The same with a bat. It costs 50 life, 40 with the fists, and then it lies dizzy in front of you.', prik('vleermuis', 4, 10, { y: VLEERMUIS.hoog, vliegt: true }, .5), { midden: .12, cam: -70, wacht: ['vast', 'raak:doorboor'] }],
+  ['RO27', 'Rhino: the stomp, too close', 'It rears up and stomps. The wave costs 10 life and stuns you, and then the horn comes.', stamp(3, 4.4), { cam: 80, wacht: ['au:golf', 'verdoofd', 'au:hoorn'] }],
+  ['RO28', 'Rhino: jump over the wave', 'Jump when the red wave is almost at your feet.', stamp(6, 3, (t, sp) => { const g = sp.w.vijanden.golven[0], p = sp.h.pos(); return { spring: !!sp.sprong, spring1: sp.op('hup', !!g && Math.hypot(p.x - g.p.x, p.z - g.p.z) - g.r < 1.6) && (sp.sprong = true) }; }), { cam: 80, wacht: ['sprong'] }],
+  ['RO29', 'Rhino: the wave from far away', 'It hits you, but the rhino is too far away to use it.', stamp(8, 3.4), { cam: 90, wacht: ['au:golf', 'verdoofd'] }]
 ]);
 // ---- meten ----
 const meet8 = (M, c) => {
@@ -74,5 +77,6 @@ export const KEUR8 = {
   RO20: K(M => { const e = van(M, 'au')[0], T = (e?.T ?? 0) - NEUSHOORN.hoef.op - NEUSHOORN.hoef.voor; return [[Math.abs(T - NEUSHOORN.hoef.na) < .3 && !M.o[0].raak, `kicks after ${n1(T)} seconds`], au(M, 'hoef'), om(M, true)]; }), RO21: K(M => [[M.o[0].raak === 3, `kicks after ${M.o[0].raak} hits`], raak(M, 'hoef', false), heel(M), terug(M, 1.5, 2.5), om(M, false)]),
   RO22: K(M => [[M.o[0].keer.suf === 1, 'runs into the wall once'], [Math.abs((M.o[0].ging.suf || 0) - NEUSHOORN.suf.T) < .15, `dazed for ${n1(M.o[0].ging.suf || 0)} seconds`], heel(M)]), RO23: K(M => [[NEUSHOORN.leven - M.o[0].leven === NEUSHOORN.rugsteek, `costs the rhino ${n1(NEUSHOORN.leven - M.o[0].leven)} life`], heel(M), [M.grond, 'back on the ground']]),
   RO24: K(M => { const n = M.o.reduce((n, o) => n + (o.keer.stil || 0), 0); return [[n > 0, `knocks them away ${n} times`], heel(M)]; }),
-  RO25: K((M, k) => [stak(M, k), stapt(M), [M.o[0].stuk, 'breaks'], erbij(M, MUIS.herstel)]), RO26: K((M, k) => [stak(M, k), stapt(M), [VLEERMUIS.leven - M.o[0].leven === steekt(k), `costs the bat ${VLEERMUIS.leven - M.o[0].leven} life`], [M.o[0].ging.stil > 1, 'dizzy on the ground']])
+  RO25: K((M, k) => [stak(M, k), stapt(M), [M.o[0].stuk, 'breaks'], erbij(M, MUIS.herstel)]), RO26: K((M, k) => [stak(M, k), stapt(M), [VLEERMUIS.leven - M.o[0].leven === steekt(k), `costs the bat ${VLEERMUIS.leven - M.o[0].leven} life`], [M.o[0].ging.stil > 1, 'dizzy on the ground']]),
+  RO27: K(M => [au(M, 'golf'), [van(M, 'au', e => e.soort === 'hoorn').length === 1, 'then the horn'], om(M, true)]), RO28: K(M => [heel(M), [M.o[0].keer.stamp === 1, 'one stomp']]), RO29: K(M => [au(M, 'golf'), [van(M, 'au').length === 1, 'nothing after it'], om(M, false)])
 };

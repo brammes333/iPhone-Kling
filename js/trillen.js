@@ -9,7 +9,7 @@ export const VOEL = {
   ding: k => { k = klem(k / 5, .3, 1); return [.45 + .5 * k, .6, 110 + 120 * k]; }, brok: () => [.8, .7, 220], // er knalt iets tegen hem aan, en op de golf
   bom: () => [1, .8, 260], bomBek: k => [k, .8 * k, 320], stun: ver => [.75 * ver, .5 * ver, 170], // de bommen van de buis, en de klap van de stunbom. ver = hoe dichtbij
   au: schade => { const k = klem(schade / 25, .3, 1.1); return [.45 + .5 * k, .6, 110 + 120 * k]; }, // de neushoorn of de krokodil raakt hem
-  neushoornMuur: () => [1, 1, 420], neushoornBotst: () => [.8, .4, 160], neushoornStuk: () => [.64, .7, 260],
+  neushoornMuur: () => [1, 1, 420], neushoornBotst: () => [.8, .4, 160], neushoornStuk: () => [.64, .7, 260], neushoornStamp: k => [k, .7 * k, 300], // k = hoe dichtbij
   golf: () => [.6, .3, 300], sprongLand: () => [1, 1, 320],
   krokoSmak: k => [k, .5 * k, 200], krokoPlof: k => [.9 * k, .5 * k, 260], // hij slaat op het water of op het platform. k = hoe dichtbij
   /* in zijn bek: golven van sterk naar bijna niets, rest = tellen tot hij je weggooit. Daar is het meteen stil */ bek: (t, T) => { const rest = (T - t) * 1000; if (rest < 12) return null; const k = .5 + .5 * Math.cos(t / T * 2 * Math.PI * 3); return [.10 + .90 * k, .06 + .64 * k, Math.min(70, rest)]; },

@@ -49,20 +49,20 @@ class Weef {
   }
 }
 /* doof: in de eerste buis is alles voor deze z uit (het water is er al geweest, paniek.js) */
-const stof = (tijd, doof, rood) => new T.ShaderMaterial({ uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), tijd, doof, rood }, fog: true, toneMapped: false, side: T.DoubleSide,
+const stof = (tijd, doof, rood) => new T.ShaderMaterial({ uniforms: { ...T.UniformsUtils.clone(T.UniformsLib.fog), tijd, doof, rood, puls: { value: 1 } /* hoe fel alles is: bij de Enraged klopt het mee (woestsfeer.js) */ }, fog: true, toneMapped: false, side: T.DoubleSide,
   vertexShader: `attribute vec3 color; attribute vec2 langs; varying vec3 vK0; varying vec2 vL; varying vec3 vN; varying vec3 vV; varying vec3 vW;
 #include <fog_pars_vertex>
 void main(){ vK0 = color; vW = (modelMatrix * vec4(position, 1.)).xyz; vL = langs; vN = normalMatrix * normal; vec4 mvPosition = modelViewMatrix * vec4(position, 1.); vV = -mvPosition.xyz; gl_Position = projectionMatrix * mvPosition;
 #include <fog_vertex>
 }`,
-  fragmentShader: `uniform float tijd; uniform float doof; uniform float rood; varying vec3 vW; varying vec3 vK0; varying vec2 vL; varying vec3 vN; varying vec3 vV;
+  fragmentShader: `uniform float tijd; uniform float doof; uniform float rood; uniform float puls; varying vec3 vW; varying vec3 vK0; varying vec2 vL; varying vec3 vN; varying vec3 vV;
 #include <common>
 #include <fog_pars_fragment>
 void main(){ vec3 vK = mix(vK0, vec3(1., .07, .03) * (.7 + .3 * vK0.g), max(rood, step(vK0.b * 1.6, vK0.g) * smoothstep(0., .12, rood))); vec3 c; float e = abs(dot(normalize(vN), normalize(vV)));
  if (vL.y > .5) { float r = vL.y - 1., b = .72 + .28 * sin(tijd * 2.1 + vL.x), w = fwidth(r) + .01, pit = 1. - smoothstep(.34 - w, .34 + w, r), ring = smoothstep(.66 - w, .66 + w, r) * (1. - smoothstep(.90 - w, .90 + w, r)); c = vK * .10 + mix(vK, vec3(1.), .55) * pit * 2.1 * b + vK * ring * 1.35; }
  else { float kern = smoothstep(.50, .88, e), f = fract((vL.x - tijd * 5.2) / 9.), g = fract((vL.x - tijd * 3.1) / 5.3 + .4), puls = smoothstep(.70, .985, f) * (1. - smoothstep(.985, 1., f)), klein = smoothstep(.90, .985, g) * (1. - smoothstep(.985, 1., g)); float p = max(puls, klein * .6); c = vK * mix(.16, .62, kern); c += mix(vK * .5, mix(vK, vec3(1.), .62) * 1.9, kern) * p; }
  if (abs(vW.x - ${BUIZEN[0].p.x.toFixed(1)}) < 5.) c *= mix(.05, 1., smoothstep(doof - .5, doof + 2.5, vW.z));
- gl_FragColor = vec4(c, 1.);
+ gl_FragColor = vec4(c * puls, 1.);
 #include <colorspace_fragment>
 #include <fog_fragment>
 }` });

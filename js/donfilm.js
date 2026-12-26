@@ -3,40 +3,43 @@
 import * as T from 'three';
 import { ANKERS } from './wereld.js';
 import { PLEK } from './donplek.js';
+import { DonStem } from './donstem.js';
+import { klink } from './paniek.js';
 const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), klem = (x, a, b) => Math.max(a, Math.min(b, x)), glad = (a, b, x) => { x = klem((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, u) => a + (b - a) * u;
 const NAAM = 'kling-don-1';
 export const gezien = () => { try { return localStorage.getItem(NAAM) === '1'; } catch { return false; } }, vergeet = () => { try { localStorage.removeItem(NAAM); } catch {} }, onthoud = () => { try { localStorage.setItem(NAAM, '1'); } catch {} };
 // ---------------- de momenten ----------------
-export const F = { rook: 0, schouder: 2.1, trots: 4.3, kwaad: 7.6, lucht: 9.5, sip: 11.2, zucht: 14.7, neushoorn: 17.5, rat: 18.9, domino: 20.2, krat: 21.8, ring: 23.1, balk: 25.6, stoer: 28.2, proest: 30.7, schater: 32.2, spelen: 35.0, T: 38.2 };
+// Elk shot is zo lang als zijn opgenomen zin (donstem.json, stem/maak.py). Een nieuwe opname: hier de momenten mee laten schuiven.
+export const F = { rook: 0, schouder: 2.1, trots: 5.5, kwaad: 10.5, lucht: 13.0, sip: 14.5, zucht: 18.6, neushoorn: 23.1, rat: 24.4, domino: 25.8, krat: 27.45, ring: 28.9, balk: 31.5, stoer: 34.2, proest: 36.7, schater: 38.2, spelen: 42.75, T: 46.7 };
 const VER = 3.3; // zo ver staat de held van hem af
 export const Z = [
-  [F.schouder + .15, 'Oh, great. A visitor.', 1.95], [F.trots + .15, 'Don Smolder. Biggest boss in the galaxy.', 3.05], [F.kwaad + .1, 'And then that stupid dev put me HERE.', 3.3], [F.sip + .7, 'I was promised a casino.', 2.7],
-  [F.zucht + .1, 'Fine. This is where you practice your moves.', 2.7], [F.neushoorn + .1, 'Robots. They hit back.', 2.5], [F.domino + .1, 'Stuff. Throw it. Break it.', 2.7], [F.ring + .1, 'Rings. Swing like a monkey.', 2.35], [F.balk + .1, 'Beams. Please fall off.', 2.4],
-  [F.schater + .05, 'HA HA HA HA! Look at you!', 2.7], [F.spelen + .1, 'Have fun in your little playground!', 3.0]
+  [F.schouder + .15, 'Oh, great. A visitor.', 3.1], [F.trots + .15, 'Don Smolder. Biggest boss in the galaxy.', 4.75], [F.kwaad + .1, 'And then that stupid dev put me HERE!', 3.7], [F.sip + .5, 'I was promised... a casino.', 3.4],
+  [F.zucht + .1, 'Fine. This is where you practice your moves.', 4.3], [F.neushoorn + .1, 'Robots. They hit back.', 2.5], [F.domino + .1, 'Stuff. Throw it. Break it.', 2.8], [F.ring + .1, 'Rings. Swing like a monkey.', 2.35], [F.balk + .1, 'Beams. Please fall off.', 2.55],
+  [F.schater + .05, 'HA HA HA HA! Look at you!', 4.4], [F.spelen + .1, 'Have fun in your little playground!', 3.6]
 ];
 const D = [
-  [0, { gez: 'verveeld', kijk: 'opzij', kop: [.02, 0, .04] }], [.55, { kijk: 'camera' }], [F.schouder + .1, { gez: 'verveeld', kijk: null }], [F.schouder + .75, { oogop: 1, kop: [-.10, .12, .10], laag: .6 }], [F.schouder + 1.75, { oogop: 0, laag: 0, gez: 'vies' }],
-  [F.trots, { gez: 'trots', kop: [-.14, 0, -.05], lijf: -.10, R: 'trots', kijk: 'camera' }], [F.trots + 1.6, { gez: 'trots', L: 'open', kop: [-.10, .05, .07] }], [F.trots + 2.9, { L: 'zak', gez: 'gemeen' }],
+  [0, { gez: 'verveeld', kijk: 'opzij', kop: [.02, 0, .04] }], [.55, { kijk: 'camera' }], [F.schouder + .1, { gez: 'verveeld', kijk: null }], [F.schouder + .75, { oogop: 1, kop: [-.10, .12, .10], laag: .6 }], [F.schouder + 2.2, { oogop: 0, laag: 0, gez: 'vies' }],
+  [F.trots, { gez: 'trots', kop: [-.14, 0, -.05], lijf: -.10, R: 'trots', kijk: 'camera' }], [F.trots + 2.2, { gez: 'trots', L: 'open', kop: [-.10, .05, .07] }], [F.trots + 4.45, { L: 'zak', gez: 'gemeen' }],
   [F.kwaad, { gez: 'woest', rood: .6, tril: .5, kop: [.10, 0, 0], lijf: .10, R: 'vuist', kijk: 'camera' }], [F.kwaad + .9, { rood: 1, tril: 1, lijf: .16 }], [F.lucht - .05, { kijk: 'lucht', R: 'hoog', kop: [-.10, 0, 0], lijf: -.06, gez: 'woest' }],
-  [F.sip, { gez: 'huil', kijk: 'neer', rood: 0, tril: 0, laag: 1, lijf: .03, kop: [-.10, 0, .10], R: 'zak' }], [F.sip + .9, { doe: 'traan' }], [F.sip + 1.55, { R: 'veeg', kop: [-.08, 0, .06] }], [F.sip + 3.05, { kop: [-.05, 0, 0], kijk: null }],
-  [F.zucht, { gez: 'verveeld', laag: .3, R: 'open', kijk: 'camera', lijf: 0, kop: [0, 0, -.08] }], [F.zucht + 1.2, { gez: 'verveeld', L: 'schouders', R: 'schouders', kop: [.02, 0, .12], laag: 0 }], [F.zucht + 2.2, { L: 'zak', R: 'zak', gez: 'gemeen' }],
+  [F.sip, { gez: 'huil', kijk: 'neer', rood: 0, tril: 0, laag: 1, lijf: .03, kop: [-.10, 0, .10], R: 'zak' }], [F.sip + .9, { doe: 'traan' }], [F.sip + 1.55, { R: 'veeg', kop: [-.08, 0, .06] }], [F.sip + 3.6, { kop: [-.05, 0, 0], kijk: null }],
+  [F.zucht, { gez: 'verveeld', laag: .3, R: 'open', kijk: 'camera', lijf: 0, kop: [0, 0, -.08] }], [F.zucht + 1.6, { gez: 'verveeld', L: 'schouders', R: 'schouders', kop: [.02, 0, .12], laag: 0 }], [F.zucht + 3.9, { L: 'zak', R: 'zak', gez: 'gemeen' }],
   [F.stoer, { gez: 'verveeld', kijk: null, kop: [0, 0, 0], lijf: 0 }], [F.stoer + .6, { gez: 'verbaasd', kop: [-.05, 0, 0] }], [F.stoer + 1.95, { gez: 'wantrouwig', kop: [.04, 0, .12] }],
   [F.proest, { gez: 'proest', tril: .5, rood: .25, kop: [.06, 0, 0], kijk: 'opzij' }], [F.proest + .65, { tril: 1.6, rood: .75, laag: -.6, kop: [-.04, 0, .05], kijk: null }],
-  [F.schater, { doe: 'schater', tril: 0, laag: 0, rood: .45, L: 'buik', R: 'wijs', lijf: -.10, kop: [-.20, 0, .06] }], [F.schater + 1.0, { lijf: .24, kop: [.05, 0, -.08], R: 'dij' }], [F.schater + 1.9, { lijf: -.06, kop: [-.16, 0, .10], R: 'wijs' }],
-  [F.spelen, { rood: .3, lijf: .05, kop: [0, 0, -.06], R: 'veeg' }], [F.spelen + 1.4, { R: 'wuif', lijf: .02, kop: [-.05, 0, .08] }], [F.spelen + 2.5, { R: 'zak', rood: 0 }]
+  [F.schater, { doe: 'schater', tril: 0, laag: 0, rood: .45, L: 'buik', R: 'wijs', lijf: -.10, kop: [-.20, 0, .06] }], [F.schater + 1.0, { lijf: .24, kop: [.05, 0, -.08], R: 'dij' }], [F.schater + 2.0, { lijf: -.08, kop: [-.18, 0, .06] }], [F.schater + 3.05, { lijf: .06, kop: [-.04, 0, .10], R: 'wijs' }],
+  [F.spelen, { rood: .3, lijf: .05, kop: [0, 0, -.06], R: 'veeg' }], [F.spelen + 2.0, { R: 'wuif', lijf: .02, kop: [-.05, 0, .08] }], [F.spelen + 3.45, { R: 'zak', rood: 0 }]
 ];
 const _p = v3(), _q = v3();
 export class DonFilm {
-  constructor(S) { this.S = S; this.f = null; this.zonP = null; this.naamAan = false; }
+  constructor(S) { this.S = S; this.f = null; this.zonP = null; this.naamAan = false; this.stem = new DonStem(S); }
   // de eerste keer vanzelf
   eerst() { if (this.S.don && !gezien()) this.begin(); }
   // een plek ten opzichte van Don: x = zijn linkerkant, z = naar de held toe
   A(uit, x, y, z) { const s = Math.sin(PLEK.yaw), c = Math.cos(PLEK.yaw); return uit.set(PLEK.x + x * c + z * s, y, PLEK.z - x * s + z * c); }
   begin() {
-    const { S } = this, r = S.riool, h = S.held, d = S.don; if (!d || r.aan || r.film) return; S.wereld.reset(); S.lock.nu = null; S.praat.wis(); S.bericht.weg();
+    const { S } = this, r = S.riool, h = S.held, d = S.don; if (!d || r.aan || r.film) return; S.wereld.reset(); S.lock.nu = null; S.praat.wis(); S.bericht.weg(); this.stem.stop(); this.stem.klaar(); this.praatT = null;
     const q = this.A(v3(), 0, 0, VER), yaw = PLEK.yaw + Math.PI; r.zetHeld(h, { x: q.x, y: 0, z: q.z, yaw }, h.leven); this.yaw = yaw; this.plek = q; this.ds = this.zs = 0; this.gedaan = new Set(); this.los_ = [];
     d.toon(true); d.film = true; d.zegt = null; d.yaw = PLEK.yaw; d.trek = { t: .2, kort: true }; d.wil = { gez: 'verveeld', kop: [0, 0, 0], lijf: 0, kijk: null }; d.x.lach = 0; d.naLach = 0; d.duwT = 9;
-    this.f = r.film = { t: 0, soort: 'don', T: F.T, wat: () => this.wat(), klaar: (held, over) => this.klaar(over) }; const n = S.film.naam; this.naam_ ??= n.innerHTML; n.innerHTML = '<h2>Don Smolder</h2><p>Stuck in the training ground</p><hr>'; S.film.schud = 0;
+    this.f = r.film = { t: 0, soort: 'don', T: F.T, wat: () => this.wat(), klaar: (held, over) => this.klaar(over) }; const n = S.film.naam; this.naam_ ??= n.innerHTML; n.innerHTML = '<h2 class="don">Don Smolder</h2><p>Stuck in the training ground</p><hr>'; S.film.schud = 0;
   }
   // een keer, op dit moment
   op(t, id, f) { if (this.f.t >= t && !this.gedaan.has(id)) { this.gedaan.add(id); f(); } }
@@ -47,20 +50,26 @@ export class DonFilm {
     if (t < F.stoer + 1.0) uit.spring = true; een(F.stoer + .15, 'h1', 'spring1'); een(F.stoer + .62, 'h2', 'spring1'); een(F.stoer + 1.62, 'h3', 'slaan1'); return uit;
   }
   stap(dt) {
-    const { S } = this, f = this.f; if (!f) return; if (S.riool.film !== f) { this.uit(); return; } f.t += dt; const t = f.t, d = S.don, A = S.geluid; this.naamAan = t > F.trots + .5 && t < F.kwaad - .25;
-    while (this.ds < D.length && t >= D[this.ds][0]) d.doeStap(D[this.ds++][1]); while (this.zs < Z.length && t >= Z[this.zs][0]) { const [, tekst, T_] = Z[this.zs++], q = S.praat.zeg(tekst, 'smolder', { wie: 'smolder', voor: 5, T: T_ }); d.zegt = { z: { t: tekst, g: [] }, q, soort: 'film', i: 0, t: 0, plek: [] }; }
+    const { S } = this, f = this.f; if (!f) return; if (S.riool.film !== f) { this.uit(); return; } f.t += dt; const d = S.don, A = S.geluid; this.spreek(); const t = f.t; this.naamAan = t > F.trots + .5 && t < F.kwaad - .25;
+    while (this.ds < D.length && t >= D[this.ds][0]) d.doeStap(D[this.ds++][1]); while (this.zs < Z.length && t >= Z[this.zs][0]) { const [, tekst, T_] = Z[this.zs++], i = this.zs - 1, q = S.praat.zeg(tekst, 'smolder', { wie: 'smolder', voor: 5, T: T_ }); if (this.stem.zin(i)) { q.klok = s => this.stem.letters(i, tekst, s); this.praatT = { i, q }; } d.zegt = { z: { t: tekst, g: [] }, q, soort: 'film', i: 0, t: 0, plek: [] }; }
     /* waar de held naar kijkt: naar Don, en als hij uitgelachen wordt naar de grond */ S.cam.yaw = this.yaw + Math.PI; S.cam.pitch = mix(-.16, .62, glad(F.schater + .7, F.schater + 1.5, t)); S.cam.stil = 0;
     // de robots worden wakker als ze in beeld komen
     for (const [id, van, tot] of [['neushoorn', F.neushoorn, F.rat], ['muis', F.rat, F.domino]]) { const C = S.robots.cirkels.find(c => c.id === id); if (t > van - .6 && t < tot + .1 && C) for (const o of C.robots) { const r = o.robot; r.wakker = klem(glad(van + .15 + r.i * .12, van + .6 + r.i * .12, t), .02, .97); r.oog = t > van + .35 ? .9 * (.6 + .4 * Math.sin(t * 9)) : 0; } }
+    this.op(.1, 'trek', () => klink(S, 'T22', .24, { van: .4 })); this.op(F.neushoorn + .15, 'snuif', () => klink(S, 'O01', .42)); this.op(F.rat + .15, 'piep', () => klink(S, 'Z15', .26)); this.op(F.rat + .6, 'piep2', () => klink(S, 'Z15', .20));
     // de spullen: de planken vallen om, en een bal knalt door de kratten
     this.op(F.domino - .40, 'plank', () => { const o = this.zoek('Plank', 1)[0]; if (o) { o.rb.setLinvel({ x: 0, y: 0, z: -1.8 }, true); o.rb.setAngvel({ x: -3.4, y: 0, z: 0 }, true); } });
-    this.op(F.krat + .02, 'bal', () => { const o = this.zoek('Bal').sort((a, b) => b.half - a.half)[0]; if (!o) return; this.bal = o; o.rb.setTranslation({ x: 1.0, y: 1.25, z: 6 }, true); o.rb.setLinvel({ x: 19, y: 1.2, z: 0 }, true); o.rb.setAngvel({ x: 0, y: 0, z: -9 }, true); o.nieuw = false; o.vp = undefined; A.zoef(.7, .4); });
-    if (this.bal && t < F.ring) { const b = this.bal.rb.translation(); for (const o of this.zoek('Krat')) { if (o.stuk > 0 || Math.abs(o.p[2] - 6) > .6 || o.p[0] < 8) continue; const q = o.rb.translation(); if (Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < 1.55 && (this.nKrat = (this.nKrat || 0) + 1) <= 5) { this.bal.rb.setLinvel({ x: 14, y: 2.5, z: 0 }, true); S.wereld.breek(o, { x: 1, y: .4, z: (q.z - b.z) * .5 }, 17, { x: 9, y: 2, z: 0 }); this.op(0, 'klap', () => { A.klap(.55); S.film.schud = .16; for (const w of this.zoek('Krat')) if (!(w.stuk > 0) && w !== o && Math.abs(w.p[2] - 6) < .6 && w.p[0] > 8) { w.rb.setLinvel({ x: 3 + 4 * Math.random(), y: 2.5 + 2.5 * Math.random(), z: 5 * (Math.random() - .5) }, true); w.rb.setAngvel({ x: 7 * (Math.random() - .5), y: 6 * (Math.random() - .5), z: -5 * Math.random() }, true); } }); } } }
-    this.op(F.ring, 'z1', () => A.zoef(.8, .9)); this.op(F.ring + 1.55, 'z2', () => A.zoef(.6, .7)); this.op(F.balk + 1.95, 'z3', () => A.zoef(.7, .6)); this.touw(t);
+    this.op(F.krat + .02, 'bal', () => { const o = this.zoek('Bal').sort((a, b) => b.half - a.half)[0]; if (!o) return; this.bal = o; o.rb.setTranslation({ x: 1.0, y: 1.25, z: 6 }, true); o.rb.setLinvel({ x: 19, y: 1.2, z: 0 }, true); o.rb.setAngvel({ x: 0, y: 0, z: -9 }, true); o.nieuw = false; o.vp = undefined; klink(S, 'H08', .34, { toon: .75 }, () => A.zoef(.7, .4)); });
+    if (this.bal && t < F.ring) { const b = this.bal.rb.translation(); for (const o of this.zoek('Krat')) { if (o.stuk > 0 || Math.abs(o.p[2] - 6) > .6 || o.p[0] < 8) continue; const q = o.rb.translation(); if (Math.hypot(q.x - b.x, q.y - b.y, q.z - b.z) < 1.55 && (this.nKrat = (this.nKrat || 0) + 1) <= 5) { this.bal.rb.setLinvel({ x: 14, y: 2.5, z: 0 }, true); S.wereld.breek(o, { x: 1, y: .4, z: (q.z - b.z) * .5 }, 17, { x: 9, y: 2, z: 0 }); this.op(0, 'klap', () => { klink(S, 'T06', .5, { toon: .8, na: .05 }, () => A.klap(.55)); S.film.schud = .16; for (const w of this.zoek('Krat')) if (!(w.stuk > 0) && w !== o && Math.abs(w.p[2] - 6) < .6 && w.p[0] > 8) { w.rb.setLinvel({ x: 3 + 4 * Math.random(), y: 2.5 + 2.5 * Math.random(), z: 5 * (Math.random() - .5) }, true); w.rb.setAngvel({ x: 7 * (Math.random() - .5), y: 6 * (Math.random() - .5), z: -5 * Math.random() }, true); } }); } } }
+    this.op(F.ring, 'z1', () => klink(S, 'H08', .30, { toon: .8 }, () => A.zoef(.8, .9))); this.op(F.ring + 1.55, 'z2', () => klink(S, 'H08', .24, { toon: .9 }, () => A.zoef(.6, .7))); this.op(F.balk + 1.95, 'z3', () => klink(S, 'H08', .27, { toon: .85 }, () => A.zoef(.7, .6))); this.touw(t);
     // schateren schudt het beeld een beetje, en bij het proesten ontsnapt er rook uit zijn mondhoeken
     if (t > F.schater && t < F.spelen) S.film.schud = Math.max(S.film.schud, .022 * d.x.schud); if (t > F.proest + .55 && t < F.schater + .25 && (this.pufT = (this.pufT || 0) - dt) < 0) { this.pufT = t > F.schater - .05 ? .02 : .13; const s = Math.random() < .5 ? 1 : -1, G = d.rig, u = G.punt('Kop', v3(s * .15, 2.05, .30)).applyMatrix4(d.w.matrixWorld), ri = v3(s * .8, .25, .55).applyQuaternion(d.w.quaternion).multiplyScalar(t > F.schater - .05 ? 2.2 : 1.1); d.rook.wolk(u, ri, t > F.schater - .05 ? .8 : .45); }
     // op een ander stuk van de training ground: daar hoort de zon ook schaduw te geven
     this.zonP = t >= F.neushoorn && t < F.stoer ? (this.zon_ ??= v3()).copy(this.zonNu || this.plek) : null; if (t >= F.T) S.riool.filmUit(S.held, false);
+  }
+  // zijn stem loopt met het filmpje mee, en hapert het beeld, dan haalt het filmpje de stem in. d.stem = hoe hard hij nu praat, voor zijn mond en zijn lach (smolder.js)
+  spreek() {
+    const p = this.praatT, d = this.S.don, f = this.f; d.stem = null; if (!p) return; const z = this.stem.zin(p.i), van = Z[p.i][0]; let s = f.t - van; if (s > z.d + .25) { this.praatT = null; return; }
+    const g = this.stem.hou(p.i, s); if (g !== null && g > s + .05) { f.t = van + g; s = g; } p.q.t = s; d.stem = this.stem.hard(p.i, g ?? s);
   }
   // het touw waar je zelf aan hangt, bij de ringen
   touw(t) {
@@ -70,7 +79,7 @@ export class DonFilm {
   klaar(over) {
     onthoud(); const { S } = this, d = S.don; S.praat.wis(); if (over) { d.x.lach = 0; d.wil.gez = 'gemeen'; d.hand(0, 'zak'); d.hand(1, 'zak'); } this.uit(); S.cam.yaw = this.yaw + Math.PI; S.cam.pitch = .16; S.cam.stil = 9; d.naLach = over ? 0 : 3.4; if (!over) { d.x.lach = 1; d.wil.gez = 'lach'; } d.rust = 9; d.klapWacht = 1.5; /* sla je het over terwijl de held net neerkomt, dan moppert hij niet meteen */ d.beurt = 1; d.was = true;
   }
-  uit() { const { S } = this, d = S.don; this.f = this.zonP = this.bal = null; this.nKrat = 0; this.naamAan = false; if (this.lijn) this.lijn.visible = false; if (this.naam_) S.film.naam.innerHTML = this.naam_; d.film = false; d.zegt = null; d.traanT = 9; Object.assign(d.wil, { kop: [0, 0, 0], lijf: 0, kijk: null, tril: 0, rood: 0, oogop: 0, laag: 0 }); d.trek = null; for (const k of ['Plank', 'Krat', 'Bal']) for (const o of this.zoek(k)) S.wereld.legTerug(o); }
+  uit() { const { S } = this, d = S.don; this.stem.stop(); this.praatT = null; d.stem = null; this.f = this.zonP = this.bal = null; this.nKrat = 0; this.naamAan = false; if (this.lijn) this.lijn.visible = false; if (this.naam_) S.film.naam.innerHTML = this.naam_; d.film = false; d.zegt = null; d.traanT = 9; Object.assign(d.wil, { kop: [0, 0, 0], lijf: 0, kijk: null, tril: 0, rood: 0, oogop: 0, laag: 0 }); d.trek = null; for (const k of ['Plank', 'Krat', 'Bal']) for (const o of this.zoek(k)) S.wereld.legTerug(o); }
 
   // ---------------- de camera ----------------
   // zet P (waar) en L (waarheen), en geeft de kijkhoek terug. f.rol = het beeld scheef

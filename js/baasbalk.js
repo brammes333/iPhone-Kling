@@ -2,7 +2,7 @@
 const STIJL = `
 #baasbalk{position:fixed;left:50%;top:14px;width:46cqw;max-width:640px;transform:translate(-50%,-14px);opacity:0;transition:opacity .45s,transform .45s cubic-bezier(.2,.8,.2,1);pointer-events:none;z-index:3;filter:drop-shadow(0 1px 5px #1c1826cc);text-align:center}
 #baasbalk.aan{opacity:1;transform:translate(-50%,0)}
-#baasbalk b{display:block;font:italic 700 23px/1 Alegreya,Palatino,serif;color:var(--perzik);letter-spacing:.02em;margin-bottom:5px}
+#baasbalk b{display:block;font:400 23px/1 var(--titel);color:var(--perzik);letter-spacing:.02em;margin-bottom:5px}html body[data-invoer=touch] #baasbalk b{font-family:var(--titel);font-weight:400}
 #baasbalk .rij{display:flex;align-items:center;gap:7px}#baasbalk i{width:11px;height:11px;flex:none;transform:rotate(45deg);background:var(--rood);box-shadow:inset 0 0 0 2px var(--perzik)}
 #baasbalk .bak{position:relative;flex:1;height:15px;background:#2a2836e0;clip-path:polygon(8px 0,calc(100% - 8px) 0,100% 50%,calc(100% - 8px) 100%,8px 100%,0 50%);overflow:hidden}
 #baasbalk .bak span{position:absolute;inset:2px 4px;transform-origin:0 50%;clip-path:polygon(6px 0,calc(100% - 6px) 0,100% 50%,calc(100% - 6px) 100%,6px 100%,0 50%)}

@@ -21,7 +21,7 @@ export class Zwerm {
   constructor(riool) { this.r = riool; this.zet(); }
   get C() { return this.r.cirkel('rioolmuis'); }
   // alles zit nog achter het rooster en er gebeurt niets
-  zet() { Object.assign(this, { loopt: false, klaar: false, t: -9, T0: 9, gulp: 0, gulpT: 99, aan: null, rij: [], eruit: 0 }); }
+  zet() { Object.assign(this, { loopt: false, klaar: false, t: -9, T0: 9, gulp: 0, gulpT: 99, aan: null, rij: [], eruit: 0, nul: 0 }); }
   // het begint (weer). kort = zonder de sprong ervoor
   begin(kort) { this.zet(); const [stil, rommel] = kort ? ZWERM.kort : ZWERM.lang; this.loopt = true; this.T0 = rommel; this.t = -stil - rommel; }
   // al verslagen: het water loopt nog, de buis is leeg
@@ -29,6 +29,8 @@ export class Zwerm {
   levend() { let n = 0; for (const o of this.C?.robots || []) if (leeft(o)) n++; return n; }
   // hoeveel er nog zijn, ook die nog in de buis zitten
   over() { return this.klaar ? 0 : AANTAL - this.eruit + this.levend(); }
+  // hoort de teller in beeld? Zolang het gevecht duurt, en na de laatste rat nog 1,2 tel op 0. `loopt` blijft na het gevecht aan staan: daarom telt hier de fase, anders blijft hij de rest van het spel op 0 staan
+  telt(dt) { this.nul = !this.loopt || this.r.film ? 0 : this.r.fase === 'muis' ? 1.2 : Math.max(0, this.nul - dt); return this.nul > 0; }
   leeg() { return this.klaar || this.loopt && this.eruit >= AANTAL && this.levend() === 0; }
   stap(dt, held) {
     if (!this.loopt || this.klaar || held.flauw) return; const C = this.C, R = this.r.w.vijanden, was = this.t, t = this.t += dt, langs = x => was < x && t >= x, zeg = (d, m) => this.r.zeg(d, m); if (!C?.aan) return;

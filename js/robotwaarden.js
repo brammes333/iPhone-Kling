@@ -46,10 +46,13 @@ export const NEUSHOORN = {
   pauze: 1.5, naSprong: 1, wankel: 1.5,
   // de trap met zijn achterpoot: na zoveel seconden dichtbij hem en meer dan zoveel graden naast zijn neus, of na zoveel klappen binnen zoveel seconden
   hoef: {
-    na: 2, rondjes: .5, terug: .5, hoek: 60, rand: 8, traag: .5, klappen: 3, binnen: 4, // rondjes = zoveel eerder begint hij als je rent, terug = zo snel loopt de teller weer leeg als je er niet staat, traag en rand = zoveel langzamer draait hij zolang de teller loopt, en zoveel graden voor zijn trapgebied houdt hij op
+    na: 2, recht: 174, rondjes: .5, terug: .5, hoek: 60, rand: 8, traag: .5, klappen: 3, binnen: 4, // recht = meer graden dan dit van zijn neus is recht achter hem: dan trapt hij om en om links en rechts, rondjes = zoveel eerder begint hij als je rent, terug = zo snel loopt de teller weer leeg als je er niet staat, traag en rand = zoveel langzamer draait hij zolang de teller loopt, en zoveel graden voor zijn trapgebied houdt hij op
     op: .4, slag: .15, uit: .38, draai: 1.8, wankel: 1,                    // optillen, trappen, terug
     ver: 2.85, reik: 1.3, extra: .60, hop: .95, breed: .85, voor: .13, lijf: .30, rol: { extra: .30, breed: .52 } // ver = tot hoe ver van zijn heup hij trapt, reik = zijn poot, extra = zoveel verder raakt hij nog, hop = zoveel springt zijn achterlijf hooguit mee, breed = zoveel naast de trap raakt hij je nog, voor = zoveel tellen na het optillen raakt hij, daar mikt hij op als je rondjes loopt, lijf = zo ver voor je midden raakt zijn hoef je, rol = zover raakt hij als je net wegrolt of wegdasht
   },
+  // de stamp: hoe ver van zijn midden je dan staat en hoeveel graden naast zijn neus, en zoveel tellen tussen twee stampen. op = op zijn achterpoten, val = neerkomen, open = zo lang staat hij daarna stil. voor = zijn hoeven, vanaf zijn midden
+  // golf: hoe hard, hoe ver, hoe hoog en hoe dik. Raakt hij je dichterbij dan pak, dan draait hij zich om (keer, rad/s), stapt naar je toe (stap, m/s, tot bij) en raakt hij je raak tellen na de golf. Verder weg krijg je adem tellen de tijd nadat je weer kunt bewegen
+  stamp: { van: 2, tot: 9, hoek: 60, tussen: 5, op: .7, val: .12, open: .8, voor: 1.1, golf: { snel: 9, ver: 10, hoog: .35, dik: .5 }, pak: 4.5, raak: 1, keer: 5, stap: 5, bij: 2.1, adem: .5 },
   // tegen een muur gerend
   suf: { T: 3, snel: 7, zak: .15, schud: .5, uitloop: 6.5, max: 30 }, // zo lang versuft, vanaf welke snelheid, hoe ver hij door zijn poten zakt, wakker schudden. En sta ik zo dicht voor een muur, dan rent hij door tot die muur
   rugsteek: 100                                            // zoveel leven kost het zwaard in zijn rug
@@ -79,8 +82,9 @@ export const WORP = { klein: 20, middel: 50, snel: 6 };    // een los voorwerp t
 // ---------------- mijn eigen leven ----------------
 export const MIJ = {
   leven: 100, vrij: .8, neer: 2,                           // zo lang niet nog eens geraakt, en zo lang lig ik als het op is
-  schade: { beet: 8, bol: 12, hoorn: 20, storm: 35, hoef: 15, kroko: 22 }, om: ['hoorn', 'storm', 'hoef', 'kroko'], // bij deze val ik om
+  schade: { beet: 8, bol: 12, hoorn: 20, storm: 35, hoef: 15, kroko: 22, golf: 10 }, om: ['hoorn', 'storm', 'hoef', 'kroko'], // bij deze val ik om
   weg: { hoorn: [7, 3.6], storm: [10.5, 4.4], hoef: [7.8, 3.6], kroko: [4.5, 3.8] },            // hoe hard ik dan achteruit en omhoog vlieg
+  verdoofd: 1.4, verdoofNa: 3,                              // zo lang kan ik niets na de schokgolf van de neushoorn, en zo lang daarna niet nog eens
   buiten: 3                                                // zo ver buiten de lijn sta ik daarna weer
 };
 

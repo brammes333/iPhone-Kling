@@ -24,18 +24,18 @@ export const HoefRegels = {
     const r = o.robot; r.klappen = (r.klappen || []).filter(t => R.tijd - t < W.binnen); if (!r.bijNu || !(r.klappen.length >= W.klappen && VAN[r.st] || r.bij >= W.na - (Math.hypot(held.snel().x, held.snel().z) > 3 ? W.rondjes : 0) && VRIJ[r.st])) return false;
     const v = o.rb.linvel(); return Math.hypot(v.x, v.z) < 3 && this.hoefBij(o, this.hoefMik(o, held, W.op + W.voor));
   },
-  hoefBegin(o, R) { R.geef(o); R.neem(o); o.robot.oog = 0; o.robot.bij = 0; o.robot.hoef = { s: 0, a: Math.PI, vast: Math.PI, hop: 0 }; R.naar(o, 'hef'); R.zeg(o, 'hef'); },
+  hoefBegin(o, R) { R.geef(o); R.neem(o); o.robot.vorig = 'hoef'; o.robot.oog = 0; o.robot.bij = 0; o.robot.hoef = { s: 0, a: Math.PI, vast: Math.PI, hop: 0 }; R.naar(o, 'hef'); R.zeg(o, 'hef'); },
   hoefStap(o, dt, R, held) {
     const r = o.robot, H = r.hoef, t = r.t, p = held.pos(), weg = held.dashT > 0 || held.rolT > 0; /* dash of rol je weg, dan trapt hij naar waar je stond */
     if (r.st === 'hef') { // hij kijkt om, zwaait zijn achterlijf naar je toe en tilt de dichtste poot op. Het laatste stukje ligt de richting vast
-      const mik = this.hoefMik(o, held, Math.max(0, W.op - t) + W.voor), g = gezien(o, mik), hoek = Math.abs(kort(g.yaw - r.yaw)), k = g.x >= 0 ? 1 : -1; zetV(o, 0, 0); if (t < W.op * .75 && !weg) { if (hoek < 2.4) r.yaw -= k * Math.min(2.4 - hoek, W.draai * dt); if (!H.s || t < W.op * .4) H.s = k; const h = this.heup(o, mik, H.s); H.a = H.s * klem(h.a * H.s < 0 ? Math.PI : h.a * H.s, 65 * G, Math.PI); if (h.a * H.s < 0 && h.a * H.s < -2.2) H.a = h.a; H.vast = H.a; H.hop = klem(h.l - W.reik, 0, W.hop); }
+      const mik = this.hoefMik(o, held, Math.max(0, W.op - t) + W.voor), g = gezien(o, mik), hoek = Math.abs(kort(g.yaw - r.yaw)), k = hoek > W.recht * G ? H.recht ??= -(r.laatst || -1) /* recht achter hem: om en om links en rechts */ : g.x >= 0 ? 1 : -1; zetV(o, 0, 0); if (t < W.op * .75 && !weg) { if (hoek < 2.4) r.yaw -= k * Math.min(2.4 - hoek, W.draai * dt); if (!H.s || t < W.op * .4) H.s = k; const h = this.heup(o, mik, H.s); H.a = H.s * klem(h.a * H.s < 0 ? Math.PI : h.a * H.s, 65 * G, Math.PI); if (h.a * H.s < 0 && h.a * H.s < -2.2) H.a = h.a; H.vast = H.a; H.hop = klem(h.l - W.reik, 0, W.hop); }
       o.rb.setRotation(yawQ(r.yaw), true); if (t >= W.op) { H.raak = false; R.naar(o, 'hoef'); R.zeg(o, 'hoef'); } return;
     }
     /* de richting ligt vast, maar binnen de breedte van de trap zwaait zijn hoef echt naar je toe, en zijn achterlijf springt het laatste stukje mee */
     const h = this.heup(o, p, H.s), ver = h.x * Math.sin(H.vast) + h.z * Math.cos(H.vast), zij = Math.abs(h.x * Math.cos(H.vast) - h.z * Math.sin(H.vast)), u = t / W.slag, [breed, extra] = weg ? [W.rol.breed, W.rol.extra] : [W.breed, W.extra] /* rol of dash je net weg, dan zwaait hij er niet achteraan */, kan = zij < breed && ver > -.1 && ver < W.reik + extra + (u < 1 ? H.hop * (1 - u) : 0) && Math.abs(h.y) < .95; if (kan && !H.raak && !weg && u < 1.4) H.a += klem(kort(h.a - H.a), -14 * dt, 14 * dt);
     const a = r.yaw + H.a, d = { x: Math.sin(a), z: Math.cos(a) }, bij = kan && !H.raak && t < W.slag + .07 ? klem(h.l - W.reik - H.hop * Math.max(0, 1 - u), 0, extra - .10) : 0, n = (u < 1 ? H.hop / W.slag : 0) + bij / .045; H.tip = -.20 + 1.29 * glad(0, W.slag, t); /* zo ver is zijn zool nu van zijn heup */ { const [x, z] = R.binnen(o, d.x * n, d.z * n, 2.6); zetV(o, x, z); } o.rb.setRotation(yawQ(r.yaw), true);
     if (!H.raak && t < W.slag + .07) { if (kan && h.l - W.lijf < H.tip) { /* pas als zijn hoef er echt is */ const hoe = held.krijg('hoef', { o, pos: { x: p.x - d.x * .25, y: p.y, z: p.z - d.z * .25 }, van: { x: -d.x, z: -d.z }, richt: d }); if (hoe !== 'niets') H.raak = true; if (hoe === 'tijd') { r.klappen = []; r.wankelD = W.wankel; R.geef(o, NEUSHOORN.pauze); r.naT = NEUSHOORN.pauze; R.naar(o, 'wankel'); R.zeg(o, 'wankel'); return; } } }
-    if (t > W.slag + W.uit) { r.klappen = []; R.geef(o, NEUSHOORN.pauze); r.naT = NEUSHOORN.pauze; R.naar(o, 'loop'); }
+    if (t > W.slag + W.uit) { r.laatst = H.s; r.klappen = []; R.geef(o, NEUSHOORN.pauze); r.naT = NEUSHOORN.pauze; R.naar(o, 'loop'); }
   },
   // ---------------- wat je ziet ----------------
   // de zool van de trappende poot: opgetrokken onder zijn lijf, dan gestrekt naar je toe, en weer neer. Geeft terug hoe ver hij gestrekt is

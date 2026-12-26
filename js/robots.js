@@ -10,6 +10,7 @@ import { ZWERM, spuit } from './zwerm.js';
 import { RingRegels } from './muisring.js';
 import { Vleermuis } from './vleermuis.js';
 import { Neushoorn } from './neushoorn.js';
+import { golvenStap } from './stamp.js';
 import { Krokodil } from './krokodil.js';
 import { Kast } from './kast.js';
 export const SOORTEN = { muis: Muis, vleermuis: Vleermuis, neushoorn: Neushoorn, krokodil: Krokodil, kast: Kast };
@@ -19,7 +20,7 @@ const VRIJ = { touw: 1, worp: 1, val: 1 };
 
 export class Robots {
   constructor(wereld) {
-    this.w = wereld; wereld.vijanden = this; this.aan = true; this.bollen = []; this.kijker = null; this.zaad = 7; this.tijd = 0; this.lijst = [];
+    this.w = wereld; wereld.vijanden = this; this.aan = true; this.bollen = []; this.golven = []; this.kijker = null; this.zaad = 7; this.tijd = 0; this.lijst = [];
     this.cirkels = CIRKELS.map(c => ({ ...c, thuis: { x: c.x, z: c.z, r: c.r }, S: SOORTEN[c.soort || c.id], robots: [], aan: true })); for (const C of this.cirkels) for (let i = 0; i < C.aantal; i++) C.robots.push(this.maak(C, i)); this.reset();
   }
   rnd() { return (this.zaad = this.zaad * 16807 % 2147483647) / 2147483647; }
@@ -33,8 +34,8 @@ export class Robots {
   zet(aan, proef = null) {
     this.aan = aan; for (const C of this.cirkels) { C.aan = aan && (proef ? proef.soort === C.id : !!C.riool === !!this.w.riool?.aan); const T = C.thuis; Object.assign(C, proef && C.aan ? { x: proef.x ?? T.x, z: proef.z ?? T.z, r: proef.r ?? T.r, aantal: proef.aantal ?? C.robots.length } : { x: T.x, z: T.z, r: T.r, aantal: C.robots.length }); } this.reset();
   }
-  reset() { this.bollen.length = 0; this.zaad = 7; this.worp = null; for (const C of this.cirkels) this.cirkelTerug(C); }
-  cirkelTerug(C, held) { Object.assign(C, { binnen: false, t: 0, uitT: 99, beurt: null, beurten: [], rust: .5, dood: 0, laatst: -1 }); C.los = false; if (C.zwerm) for (const o of C.robots) o.robot.eruit = false; this.bollen = this.bollen.filter(b => b.C !== C); for (const o of C.robots) this.terug(o, held); }
+  reset() { this.bollen.length = 0; this.golven.length = 0; this.zaad = 7; this.worp = null; for (const C of this.cirkels) this.cirkelTerug(C); }
+  cirkelTerug(C, held) { Object.assign(C, { binnen: false, t: 0, uitT: 99, beurt: null, beurten: [], rust: .5, dood: 0, laatst: -1 }); C.los = false; if (C.zwerm) for (const o of C.robots) o.robot.eruit = false; this.bollen = this.bollen.filter(b => b.C !== C); this.golven = this.golven.filter(g => g.C !== C); for (const o of C.robots) this.terug(o, held); }
   // de robots van een cirkel met `later` komen nu: elk op zijn eigen plek, en meteen aan het rennen
   laatKomen(C, plek) { C.los = true; for (const o of C.robots) { this.terug(o); const q = plek(o.robot.i); o.robot.yaw = q.yaw; o.robot.wakker = 1; o.rb.setTranslation({ x: q.x, y: q.y + o.hy, z: q.z }, true); this.stuur(o, true); this.naar(o, 'aanloop'); o.robot.zij = q.zij; } }
   // waar hij rust: een paar bij elkaar in het midden
@@ -52,7 +53,7 @@ export class Robots {
 
   // ---------------- een stap: voor de natuurkunde ----------------
   stap(held) {
-    this.w.held = held; if (!this.aan || !held) return; const dt = this.w.world.timestep; this.tijd += dt; for (const C of this.cirkels) if (C.aan) this.cirkelStap(C, held, dt); if (this.bollen.length) this.bolStap(held, dt);
+    this.w.held = held; if (!this.aan || !held) return; const dt = this.w.world.timestep; this.tijd += dt; for (const C of this.cirkels) if (C.aan) this.cirkelStap(C, held, dt); if (this.bollen.length) this.bolStap(held, dt); if (this.golven.length) golvenStap(this, held, dt);
   }
   cirkelStap(C, held, dt) {
     const p = held.pos(), d = Math.hypot(p.x - C.x, p.z - C.z), was = C.binnen; C.d = d; C.binnen = !held.flauw && !(C.id === 'rioolmuis' && this.w.riool?.dut()) /* de buis zit nog dicht */ && (was ? d < C.r + GEBIED.uit : d < C.r); C.t += dt; if (C.binnen !== was) { C.t = 0; this.w.ev.push({ t: 'cirkel', C, binnen: C.binnen }); if (!C.binnen) { C.beurt = null; C.beurten = []; C.uitT = 0; } } C.uitT = C.binnen ? 0 : C.uitT + dt; C.rust = Math.max(0, C.rust - dt);

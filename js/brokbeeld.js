@@ -5,6 +5,7 @@ import { BUIS, BUIZEN } from './rioolkaart.js';
 import { BROK } from './brokken.js';
 import { VOEL } from './trillen.js';
 import { v3, klem, glad, TAU, Bak } from './rioolbak.js';
+import { klink } from './paniek.js';
 const A = BUIZEN[0], los = k => (Math.random() - .5) * 2 * k, _a = v3(), _b = v3(), _q = new T.Quaternion(), _e = new T.Euler(), STOF = new T.Color('#8a9488');
 const VORM = {
   // een roestig vat met twee gele banden en een groene gloed uit de deksel
@@ -33,10 +34,10 @@ export const brokstukken = {
   },
   brokZag(e) {
     const { S } = this, G = S.geluid, P = S.p, p = _a.set(e.pos.x, e.pos.y, e.pos.z), ver = klem(1.15 - p.distanceTo(P) / 34, .1, 1), soort = e.b?.soort || e.soort, wolk = (k, n = 1) => { for (let i = 0; i < n; i++) S.scherf?.wolkje?.(_b.set(p.x + los(.6), p.y, p.z + los(.3)), { x: 0, y: 0, z: 0 }, k, STOF); };
-    if (e.deel === 'brokLos') { if (soort === 'hang') { p.y = A.y + 8; G.kraak(.55 * ver); } else G.snap(.35 * ver); wolk(1.3, 3); for (let i = 0; i < 6; i++) this.spet(_b.set(p.x + los(.7), p.y, p.z + los(.4)), v3(los(1.4), -1, los(1.4)), .7); }
-    else if (e.deel === 'brokValt') { if (e.hard > 6) { this.plons(_b.set(p.x, A.y + BUIS.water, p.z), .8, .5); G.plons(.5 * ver); S.cam.schud = Math.max(S.cam.schud, .05 * ver); } if (soort === 'plank') G.tik(.9 * ver, 190); else { G.blik(.30 * ver); G.klap(.18 * ver); } }
-    else if (e.deel === 'brokHangt') { G.blik(.45 * ver); G.snap(.4 * ver); S.cam.schud = Math.max(S.cam.schud, .04 * ver); for (let i = 0; i < 8; i++) this.spet(_b.set(p.x + los(.8), p.y + .1, p.z), v3(los(1), -1.5, los(1)), .7); wolk(.9, 2); }
-    else if (e.deel === 'brokSchop') { soort === 'plank' ? G.tik(.8, 210) : G.blik(.3); this.plons(_b.set(p.x, A.y + BUIS.water, p.z), .35, .3); }
-    else if (e.deel === 'brokRaak') { G.klap(.5); if (soort === 'plank' || soort === 'krat') G.kraak(.35); else if (soort === 'hang') { G.klap(.25); wolk(1.2, 3); } else G.blik(.7); S.cam.schud = Math.max(S.cam.schud, .13); S.voel(VOEL.brok()); S.vonk.spat(p, { x: 0, y: .3, z: -1 }, soort === 'plank' || soort === 'krat' ? 5 : 16, 1); for (let i = 0; i < 22; i++) this.spet(_b.set(p.x + los(.5), p.y + los(.2), p.z), v3(los(3.4), 1.5 + Math.random() * 3.5, 4 + Math.random() * 5), .7 + Math.random()); }
+    const K = { plank: 'V16', vat: 'V17', buis: 'V08', hang: 'V18' }[soort], hoor = (hard, o, oud) => klink(S, K, hard, { pos: { x: p.x, y: p.y, z: p.z }, ver: 14, ...o }, oud); /* plank, vat, ijzer, ketting */ if (e.deel === 'brokLos') { if (soort === 'hang') { p.y = A.y + 8; const d = e.b.i % 2; /* de ruk in de opname valt samen met het moment dat hij stil hangt */ hoor(.62, { deel: d, van: d ? .60 : .39 }, () => G.kraak(.55 * ver)); } else hoor(.16, { toon: 1.25 }, () => G.snap(.35 * ver)); wolk(1.3, 3); for (let i = 0; i < 6; i++) this.spet(_b.set(p.x + los(.7), p.y, p.z + los(.4)), v3(los(1.4), -1, los(1.4)), .7); }
+    else if (e.deel === 'brokValt') { if (e.hard > 6) { this.plons(_b.set(p.x, A.y + BUIS.water, p.z), .8, .5); S.cam.schud = Math.max(S.cam.schud, .05 * ver); } hoor(e.hard > 6 ? .46 : .18, { toon: e.hard > 6 ? .95 : 1.12 }, () => { if (e.hard > 6) G.plons(.5 * ver); if (soort === 'plank') G.tik(.9 * ver, 190); else { G.blik(.30 * ver); G.klap(.18 * ver); } }); }
+    else if (e.deel === 'brokHangt') { if (!S.klank?.kan('V18')) { G.blik(.45 * ver); G.snap(.4 * ver); } S.cam.schud = Math.max(S.cam.schud, .04 * ver); for (let i = 0; i < 8; i++) this.spet(_b.set(p.x + los(.8), p.y + .1, p.z), v3(los(1), -1.5, los(1)), .7); wolk(.9, 2); }
+    else if (e.deel === 'brokSchop') { hoor(.34, { toon: 1.06 }, () => soort === 'plank' ? G.tik(.8, 210) : G.blik(.3)); this.plons(_b.set(p.x, A.y + BUIS.water, p.z), .35, .3); }
+    else if (e.deel === 'brokRaak') { klink(S, 'V19', .72, {}, () => { G.klap(.5); if (soort === 'plank' || soort === 'krat') G.kraak(.35); else if (soort === 'hang') G.klap(.25); else G.blik(.7); }); if (K && soort !== 'hang') hoor(.30, { toon: .92 }); if (soort === 'hang') wolk(1.2, 3); S.cam.schud = Math.max(S.cam.schud, .13); S.voel(VOEL.brok()); S.vonk.spat(p, { x: 0, y: .3, z: -1 }, soort === 'plank' || soort === 'krat' ? 5 : 16, 1); for (let i = 0; i < 22; i++) this.spet(_b.set(p.x + los(.5), p.y + los(.2), p.z), v3(los(3.4), 1.5 + Math.random() * 3.5, 4 + Math.random() * 5), .7 + Math.random()); }
   }
 };
