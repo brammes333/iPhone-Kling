@@ -1,0 +1,22 @@
+// Zijn houding bij de klap naar de grond: met twee handen boven zijn hoofd, strak naar beneden, en diep door zijn knieen als het zwaard de grond raakt.
+// Waar hij en het zwaard zijn staat in klap.js. Zijn rechterarm volgt het heft in steekhouding.js, hier komt zijn linkerhand erbij.
+import * as T from 'three';
+import { ritme } from './lichaam.js';
+const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), klem = (x, a, b) => Math.max(a, Math.min(b, x)), glad = (a, b, x) => { x = klem((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, G = 180 / Math.PI;
+export const KLAPSTAND = { clip: 'SprKat', clipF: .45, val: 'SprHoog', valF: .5, op: -8, buig: 38, diep: 6, hurk: .34 };
+export const KlapHouding = {
+  klapClip(tik) {
+    const s = this.held.klap, A = this.anim.a, C = KLAPSTAND; if (!s) return 0; const q = s.zw.hand; if (q) this.kijkDoel = v3(this.P.x + s.f.x * 1.2, this.P.y - .9, this.P.z + s.f.z * 1.2);
+    if (s.fase === 'raak') { A.LandDiep.f = C.hurk + .60 * Math.max(s.op || 0, .55 * (s.hel || 0)); tik('LandDiep'); return 40; } A[C.clip].f = C.clipF; A[C.val].f = C.valF; if (s.fase === 'op') { tik(C.clip); return 26; } const n = glad(.15, .75, s.u); A.LandDiep.f = C.hurk + .33 * (s.hel || 0); tik(C.val, 1 - n); tik('LandDiep', n); return s.u > 0 ? 70 : 26;
+  },
+  klapStand(Qd, yaw) { const s = this.held.klap; if (!s || s.fase === 'raak') return 0; const e = this.euA ??= new T.Euler(0, 0, 0, 'YXZ'); e.set((s.fase === 'op' ? -4 * glad(0, .1, s.t) : -4 + 18 * glad(.2, .9, s.u)) / G, yaw, 0); Qd.setFromEuler(e); return 30; },
+  klapRomp(dt) {
+    const s = this.held.klap, W = this.kl ??= { w: 0, b: 0 }, C = KLAPSTAND, g = s ? null : this.rugNu(), twee = s || g?.twee, wil = !s ? g ? this.rugBuig(g) : 0 : s.fase === 'op' ? C.op * glad(0, .12, s.t) : s.fase === 'neer' ? C.op + (C.buig * (1 - .7 * (s.hel || 0)) - C.op) * glad(.15, 1, s.u) : C.diep * (1 - (s.op || 0)); W.b += (wil - W.b) * (1 - Math.exp(-(s || g ? 45 : 12) * dt)); W.w = klem(W.w + (twee ? dt / (g?.dood ? .30 : .08) : -dt / (this.doodA > 0 ? .30 : .14)), 0, 1); if (Math.abs(W.b) < .1 && !(W.op > .1)) return; for (const [n, k] of [['Spine', .30], ['Spine2', .30], ['Spine3', .22], ['Chest', .18]]) this.extra(n, W.b * k); const op = W.op = (W.op || 0) + ((s?.vuist && s.fase === 'raak' ? 34 * (1 - (s.op || 0)) : g?.vuist ? 30 * (g.neer || 0) * (1 - (g.op || 0)) : 0) - (W.op || 0)) * (1 - Math.exp(-18 * dt)); for (const [n, k] of [['Neck', .3], ['Neck2', .3], ['Head', .4]]) this.extra(n, (-W.b * .55 - op) * k); /* met zijn vuisten op de grond zit hij lager: dan tilt hij zijn hoofd op */
+  },
+  // zijn linkerhand pakt het heft onder zijn rechterhand vast
+  klapArm(dt) {
+    const W = this.kl, g = this.rugNu(), s = this.held.klap || (g?.twee ? g : null); if (!W || W.w < .02) return; const { L } = this, w = glad(0, 1, W.w), H = L.plek((s ? s.vuist : W.vuist) ? 'RightPalm' : 'Weapon', v3()), d = s?.zw.d ? v3(s.zw.d.x, s.zw.d.y, s.zw.d.z) : W.d; if (!d) return; W.d = d.clone(); const y = this.yh, links = v3(Math.cos(y), 0, -Math.sin(y)), voor = v3(Math.sin(y), 0, Math.cos(y));
+    if (s?.vuist || W.vuist && !s) { W.vuist = true; const p = H.clone().addScaledVector(links, .12), palm = v3(0, -1, 0).addScaledVector(voor, -Math.max(0, -d.y) * 1.5), pool = links.clone().multiplyScalar(.9).addScaledVector(voor, .1).add(v3(0, -.2, 0)); for (let i = 0; i < 3; i++) { this.reik('Left', 'Palm', p, w, pool); this.zetHand('Left', d, palm, w); } return; }
+    W.vuist = false; if (this.doodA > 0) { /* bij de laatste klap draait zijn linkerschouder net zo mee als de rechter (steekhouding.js) */ const r = H.clone().sub(L.plek('LeftUpperArm', v3())).normalize(), up = ritme(Math.acos(klem(-r.y, -1, 1)) * G); for (const [b, x] of [['LeftShoulder', [0, Math.max(0, up - 20) * .15, up * .5]], ['LeftScapula', [up, up * .3, 0]]]) { const o = L.b[b].quaternion.clone(); L.zetD(b, L.maak(b, x, new T.Quaternion())); L.klem(b); L.b[b].quaternion.slerpQuaternions(o, L.b[b].quaternion.clone(), w); } L.b.LeftShoulder.updateWorldMatrix(false, true); } const p = H.addScaledVector(d, -.10), S = L.plek('LeftUpperArm', v3()), f = p.clone().sub(S).normalize().addScaledVector(links, -.5).normalize(); this.greep('Left', p, f, links.clone().multiplyScalar(-.6).addScaledVector(d, -.2).addScaledVector(voor, .5), this.doodA > 0 ? links.clone().multiplyScalar(.9).addScaledVector(voor, -.05).add(v3(0, -.45, 0)) : links.clone().multiplyScalar(.85).addScaledVector(voor, .35).add(v3(0, -.3, 0)), w);
+  }
+};

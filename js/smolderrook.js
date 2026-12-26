@@ -1,0 +1,29 @@
+// De rook van de sigaar van Don Smolder: twee dunne linten die van de punt omhoog kringelen, en dikke hoekige wolken als hij uitblaast. Alleen beeld.
+import * as T from 'three';
+const N = 34, STAP = .085, LEEF = N * STAP, W = 26, v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), _a = v3(), _b = v3(), _c = v3(), klem = (x, a, b) => Math.max(a, Math.min(b, x)), glad = (a, b, x) => { x = klem((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+const stof = () => new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide });
+export class Lint {
+  constructor(scene, fase, breed, dicht) { Object.assign(this, { fase, breed, dicht, L: [], t: 0, na: fase * STAP }); const g = this.g = new T.BufferGeometry(), n = N * 2; g.setAttribute('position', new T.BufferAttribute(new Float32Array(n * 3), 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(n * 4), 4).setUsage(T.DynamicDrawUsage)); const ix = []; for (let i = 0; i < N - 1; i++) { const a = 2 * i; ix.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } g.setIndex(ix); this.m = new T.Mesh(g, stof()); this.m.frustumCulled = false; this.m.renderOrder = 4; scene.add(this.m); }
+  stap(dt, punt, wind, cam, kracht) {
+    const L = this.L; this.t += dt; this.na += dt; while (this.na >= STAP) { this.na -= STAP; L.unshift({ p: punt.clone(), v: v3(0, .34 + .1 * Math.random(), 0), t: 0, k: kracht, h: Math.random() * 6.3 }); if (L.length > N - 1) L.pop(); }
+    for (const q of L) { q.t += dt; const u = q.t / LEEF, s = this.t * 1.1 + this.fase * 2.4; /* hoe hoger, hoe meer hij slingert en meewaait */ q.p.x += (q.v.x + wind.x * .10 * u + Math.sin(q.p.y * 6.5 - s * 2.2) * .20 * glad(.05, .6, u)) * dt; q.p.z += (q.v.z + wind.z * .10 * u + Math.cos(q.p.y * 5.2 - s * 1.7) * .16 * glad(.05, .6, u)) * dt; q.p.y += q.v.y * (1 - .35 * u) * dt; }
+    const P = this.g.attributes.position.array, C = this.g.attributes.color.array, A = [{ p: punt, t: 0, k: kracht, h: 0 }, ...L]; for (let i = 0; i < N; i++) {
+      const q = A[Math.min(i, A.length - 1)], a = A[Math.max(0, Math.min(i, A.length - 1) - 1)], b = A[Math.min(i + 1, A.length - 1)], u = klem(q.t / LEEF, 0, 1); _a.copy(b.p).sub(a.p); _b.copy(cam).sub(q.p); _c.crossVectors(_a, _b); if (_c.lengthSq() < 1e-9) _c.set(1, 0, 0); _c.normalize(); const w = this.breed * (.10 + 1.25 * u + .35 * Math.sin(q.h) * u) * (.75 + .25 * Math.sin(i * 1.7 + this.fase));
+      for (const k of [0, 1]) { const j = 2 * i + k, z = k ? -1 : 1, li = (k ? .80 : 1) * (.92 + .16 * Math.sin(q.h * 3)); P[3 * j] = q.p.x + _c.x * w * z; P[3 * j + 1] = q.p.y + _c.y * w * z; P[3 * j + 2] = q.p.z + _c.z * w * z; C[4 * j] = .60 * li; C[4 * j + 1] = .52 * li; C[4 * j + 2] = .49 * li; C[4 * j + 3] = i >= A.length - 1 ? 0 : this.dicht * q.k * glad(0, .05, u) * (1 - glad(.35, 1, u)); }
+    } this.g.attributes.position.needsUpdate = this.g.attributes.color.needsUpdate = true;
+  }
+}
+export class Rook {
+  constructor(scene) {
+    this.linten = [new Lint(scene, 0, .075, .62), new Lint(scene, .5, .050, .46)]; const b = new T.IcosahedronGeometry(1, 0).toNonIndexed(), p = b.attributes.position; this.nv = p.count; this.bol = p.array.slice(); this.nor = []; for (let i = 0; i < p.count; i += 3) { const a = v3().fromBufferAttribute(p, i), c = v3().fromBufferAttribute(p, i + 1), d = v3().fromBufferAttribute(p, i + 2); this.nor.push(c.sub(a).cross(d.sub(a)).normalize()); }
+    const g = this.g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(new Float32Array(W * this.nv * 3), 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(W * this.nv * 4), 4).setUsage(T.DynamicDrawUsage)); this.m = new T.Mesh(g, stof()); this.m.material.side = T.FrontSide; this.m.frustumCulled = false; this.m.renderOrder = 5; scene.add(this.m); this.w = []; this.t = 0;
+  }
+  // een wolkje uit zijn mond: p = waar, d = waarheen (met snelheid), k = hoe dik
+  wolk(p, d, k = 1) { if (this.w.length >= W) this.w.shift(); const r = () => Math.random() - .5; this.w.push({ p: p.clone(), v: v3(d.x + r() * .30, d.y + r() * .22, d.z + r() * .30), t: 0, T: 1.7 + Math.random() * 1.1, r: (.075 + .05 * Math.random()) * k, q: new T.Quaternion().setFromEuler(new T.Euler(r() * 6, r() * 6, r() * 6)), s: [1 + r() * .5, .8 + r() * .4, 1 + r() * .5], dr: r() * 1.2, li: .9 + .2 * Math.random() }); }
+  toon(a) { this.m.visible = a; for (const l of this.linten) l.m.visible = a; if (!a) { this.w.length = 0; for (const l of this.linten) l.L.length = 0; } }
+  stap(dt, punt, wind, cam, kracht = 1) {
+    this.t += dt; for (const l of this.linten) l.stap(dt, punt, wind, cam, kracht); const P = this.g.attributes.position.array, C = this.g.attributes.color.array; for (let i = this.w.length - 1; i >= 0; i--) if ((this.w[i].t += dt) > this.w[i].T) this.w.splice(i, 1); let n = 0;
+    for (const q of this.w) { const u = q.t / q.T, rem = Math.exp(-2.3 * dt); q.v.multiplyScalar(rem); q.v.y += .42 * dt; q.p.x += (q.v.x + wind.x * .06 * u) * dt; q.p.y += q.v.y * dt; q.p.z += (q.v.z + wind.z * .06 * u) * dt; q.q.multiply(new T.Quaternion().setFromAxisAngle(_a.set(.3, 1, .2).normalize(), q.dr * dt)); const r = q.r * (.35 + 1.9 * Math.sqrt(u)), al = .27 * glad(0, .10, u) * (1 - glad(.35, 1, u)); for (let i = 0; i < this.nv; i++) { _a.set(this.bol[3 * i] * q.s[0], this.bol[3 * i + 1] * q.s[1], this.bol[3 * i + 2] * q.s[2]).applyQuaternion(q.q).multiplyScalar(r).add(q.p); const j = n++; P[3 * j] = _a.x; P[3 * j + 1] = _a.y; P[3 * j + 2] = _a.z; if (i % 3 === 0) { _b.copy(this.nor[i / 3]).applyQuaternion(q.q); this.li_ = q.li * (.80 + .22 * _b.y + .10 * _b.x); } C[4 * j] = .66 * this.li_; C[4 * j + 1] = .58 * this.li_; C[4 * j + 2] = .54 * this.li_; C[4 * j + 3] = al; } }
+    this.g.setDrawRange(0, n); this.m.visible = n > 0; this.g.attributes.position.needsUpdate = this.g.attributes.color.needsUpdate = true;
+  }
+}

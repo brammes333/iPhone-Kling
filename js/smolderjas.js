@@ -1,0 +1,31 @@
+// De jas van Don Smolder als stof: een raster van knopen (kolommen van zijn linkerrand achterom naar de rechter, rijen van zijn schouders naar de zoom) dat in de wereld hangt.
+// Zijn schouders dragen hem. Lager trekt elke knoop met steeds minder kracht naar zijn plek, dus hij zwaait na, waait mee en ligt om zijn benen. Het laken (gemaakt in blender/smolder.py) hangt met u, v en h aan die knopen.
+import * as T from 'three';
+const H = 1 / 120, KRACHT = [0, 0, 0, 900, 300, 165, 100, 66, 46, 36], klem = (x, a, b) => x < a ? a : x > b ? b : x; // hoe hard een rij naar zijn plek trekt (0 = zit vast)
+export class Jas {
+  constructor(d, mat) {
+    const { nr, nc, knoop, uvh, kleur } = d, n = nr * nc, V = uvh.length / 3; Object.assign(this, { nr, nc, n, V, rest: 0, t: 0, eerst: true }); this.r0 = knoop.map(p => new T.Vector3(...p)); this.P = new Float64Array(n * 3); this.O = new Float64Array(n * 3); this.D = new Float64Array(n * 3); this.N = new Float64Array(n * 3);
+    const L = this.L = [], add = (a, b, k) => L.push([a, b, this.r0[a].distanceTo(this.r0[b]), k]); for (let r = 0; r < nr; r++) for (let c = 0; c < nc; c++) { const i = r * nc + c; if (c < nc - 1) add(i, i + 1, .5); if (r < nr - 1) add(i, i + nc, 1); if (c < nc - 1 && r < nr - 1) { add(i, i + nc + 1, .25); add(i + 1, i + nc, .25); } if (r < nr - 2) add(i, i + 2 * nc, .12); if (c < nc - 2) add(i, i + 2, .08); }
+    this.ij = new Uint16Array(V * 4); this.g4 = new Float32Array(V * 4); this.h = new Float32Array(V); for (let i = 0; i < V; i++) { const u = klem(uvh[3 * i], 0, nc - 1), v = klem(uvh[3 * i + 1], 0, nr - 1), c = Math.min(nc - 2, Math.floor(u)), r = Math.min(nr - 2, Math.floor(v)), a = u - c, b = v - r; this.ij.set([r * nc + c, r * nc + c + 1, (r + 1) * nc + c, (r + 1) * nc + c + 1], i * 4); this.g4.set([(1 - a) * (1 - b), a * (1 - b), (1 - a) * b, a * b], i * 4); this.h[i] = uvh[3 * i + 2]; }
+    const g = this.geo = new T.BufferGeometry(); this.pos = new Float32Array(V * 3); this.nor = new Float32Array(V * 3); g.setAttribute('position', new T.BufferAttribute(this.pos, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('normal', new T.BufferAttribute(this.nor, 3).setUsage(T.DynamicDrawUsage)); g.setAttribute('color', new T.BufferAttribute(new Float32Array(kleur), 3)); this.mesh = new T.Mesh(g, mat); this.mesh.castShadow = this.mesh.receiveShadow = true; this.mesh.frustumCulled = false;
+  }
+  // doel(i, uit) = waar knoop i zou hangen als de jas van plank was. bol = [{ a, b, r }]: benen en handen waar hij omheen valt. wind = v3
+  stap(dt, doel, bol, wind) {
+    const { P, O, D, n, nc, nr } = this, q = new T.Vector3(); for (let i = 0; i < n; i++) { doel(i, q); D[3 * i] = q.x; D[3 * i + 1] = q.y; D[3 * i + 2] = q.z; }
+    if (this.eerst) { P.set(D); O.set(D); this.eerst = false; } this.rest = Math.min(this.rest + dt, 6 * H); this.t += dt;
+    while (this.rest >= H) {
+      this.rest -= H; const rem = Math.exp(-3.2 * H); for (let r = 0; r < nr; r++) { const k = KRACHT[r]; for (let c = 0; c < nc; c++) {
+        const i = 3 * (r * nc + c); if (!k) { for (let x = 0; x < 3; x++) { O[i + x] = P[i + x]; P[i + x] = D[i + x]; } continue; }
+        const rand = Math.min(c, nc - 1 - c), los = rand === 0 ? .62 : rand === 1 ? .8 : 1, w = 2.7 * (r / (nr - 1)) ** 2, fl = .85 + .65 * Math.sin(this.t * 2.6 + c * .7 - r * .35) + .45 * Math.sin(this.t * 5.1 + c * 1.9 + r), a = [wind.x * w * fl, .25 * w * Math.abs(wind.x) * Math.sin(this.t * 3 + c), wind.z * w * fl]; // de rand waait het meest, met vlagen
+        for (let x = 0; x < 3; x++) { const p = P[i + x], v = (p - O[i + x]) * rem; O[i + x] = p; P[i + x] = p + klem(v, -.09, .09) + (k * los * (D[i + x] - p) + a[x]) * H * H; }
+      } }
+      for (let it = 0; it < 2; it++) for (const [a, b, l, s] of this.L) { const i = 3 * a, j = 3 * b, x = P[j] - P[i], y = P[j + 1] - P[i + 1], z = P[j + 2] - P[i + 2], d = Math.sqrt(x * x + y * y + z * z) || 1e-6, e = d > l ? (d - l) / d * .5 * s : (d - l) / d * .5 * s * .35, va = a < 3 * nc, vb = b < 3 * nc; if (va && vb) continue; const ka = va ? 0 : vb ? 2 : 1, kb = vb ? 0 : va ? 2 : 1; P[i] += x * e * ka; P[i + 1] += y * e * ka; P[i + 2] += z * e * ka; P[j] -= x * e * kb; P[j + 1] -= y * e * kb; P[j + 2] -= z * e * kb; }
+      for (let i = 3 * nc * 3; i < 3 * n; i += 3) { for (const B of bol) { const bx = B.b.x - B.a.x, by = B.b.y - B.a.y, bz = B.b.z - B.a.z, u = klem(((P[i] - B.a.x) * bx + (P[i + 1] - B.a.y) * by + (P[i + 2] - B.a.z) * bz) / (bx * bx + by * by + bz * bz || 1), 0, 1), x = P[i] - B.a.x - bx * u, y = P[i + 1] - B.a.y - by * u, z = P[i + 2] - B.a.z - bz * u, d = Math.sqrt(x * x + y * y + z * z); if (d < B.r && d > 1e-5) { const f = (B.r - d) / d * .5; P[i] += x * f; P[i + 1] += y * f * .3; P[i + 2] += z * f; } } if (P[i + 1] < (this.grond ?? .04)) P[i + 1] = this.grond ?? .04; }
+    }
+  }
+  beeld() {
+    const { P, N, n, nc, nr, ij, g4, h, pos, nor, V } = this; for (let r = 0; r < nr; r++) for (let c = 0; c < nc; c++) { const i = r * nc + c, a = 3 * (r ? i - nc : i), b = 3 * (r < nr - 1 ? i + nc : i), d = 3 * (c ? i - 1 : i), e = 3 * (c < nc - 1 ? i + 1 : i), vx = P[b] - P[a], vy = P[b + 1] - P[a + 1], vz = P[b + 2] - P[a + 2], ux = P[e] - P[d], uy = P[e + 1] - P[d + 1], uz = P[e + 2] - P[d + 2], x = vy * uz - vz * uy, y = vz * ux - vx * uz, z = vx * uy - vy * ux, l = Math.sqrt(x * x + y * y + z * z) || 1; N[3 * i] = x / l; N[3 * i + 1] = y / l; N[3 * i + 2] = z / l; }
+    for (let i = 0; i < V; i++) { let x = 0, y = 0, z = 0, a = 0, b = 0, c = 0; for (let k = 0; k < 4; k++) { const w = g4[4 * i + k], j = 3 * ij[4 * i + k]; if (!w) continue; x += w * P[j]; y += w * P[j + 1]; z += w * P[j + 2]; a += w * N[j]; b += w * N[j + 1]; c += w * N[j + 2]; } const l = Math.sqrt(a * a + b * b + c * c) || 1; a /= l; b /= l; c /= l; pos[3 * i] = x + a * h[i]; pos[3 * i + 1] = y + b * h[i]; pos[3 * i + 2] = z + c * h[i]; nor[3 * i] = a; nor[3 * i + 1] = b; nor[3 * i + 2] = c; }
+    this.geo.attributes.position.needsUpdate = this.geo.attributes.normal.needsUpdate = true;
+  }
+}

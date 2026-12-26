@@ -1,0 +1,12 @@
+// Scenes in het hoofdmenu: elk filmpje meteen bekijken, zonder het spel over te spelen. Er wordt dan niets bewaard (S.kijkje, zie rioolZag in spel.js): je plek in het verhaal, je tijden en wat je verdiend hebt blijven zoals ze waren. Na het filmpje speel je gewoon door vanaf daar.
+// Een nieuw filmpje erbij: een regel in SCENES, en in start wat er klaar moet staan. De knoppen maakt hoofdmenu.js zelf.
+import { BUIZEN, KROKODIL, bodemY } from './rioolkaart.js';
+const plekInBuis = l => ({ x: BUIZEN[3].p.x, y: bodemY(0) + .03, z: BUIZEN[3].p.z + l });
+export const SCENES = [['opening', 'The chase'], ['sprong', 'Into the rat room'], ['kroko', 'Meet Robo Croc'], ['genade', 'The last hit'], ['bom', 'The stun bomb'], ['buis', 'Don and Pinch'], ['don', "Don's intro"], ['woest', 'Enraged: start'], ['eind', 'Enraged: last hit']];
+// level, speel en een (een beeld verder, zonder dat er iets van te zien is) komen uit spel.js
+export function start(id, S, { level, speel, een }) {
+  const r = S.riool, h = S.held; if (id === 'opening') { level(true, false, true); return; } if (id === 'don') { level(false); S.donfilm.begin(); return; } if (id === 'woest') { speel('woest'); return; }
+  level(true, false, false, id === 'sprong' ? { fase: 'ren', punt: 'begin' } : { fase: 'baas', punt: 'baas' }); S.opening.warm(); h.levenVol(); const o = r.cirkel('krokodil').robots[0], weg = () => { o.leven.nu = 0; o.stuk = Infinity; o.rb.setEnabled(false); };
+  /* hij ligt al op de hoop, met zijn laatste beetje leven */ const lig = () => { for (let i = 0; i < 3; i++) een(); /* eerst wakker */ o.robot.wakker = 1; o.robot.S.legNeer(o, S.robots, h); const q = o.robot.S.naastPlek(o, 1); r.zetHeld(h, { x: q.x, y: q.y + .05, z: q.z, yaw: o.robot.yaw + Math.PI }, h.leven); for (let i = 0; i < 40 && o.robot.st !== 'suf'; i++) een(); een(); o.leven.nu = KROKODIL.genade; o.robot.ronde = KROKODIL.rondes - 1; };
+  if (id === 'sprong') r.sprongIn(h); else if (id === 'kroko') { r.filmZag = false; r.filmIn(h); } else if (id === 'genade') { lig(); o.robot.genade = S.robots.tijd || 1e-3; r.genadeIn(o, h); } else if (id === 'bom') { weg(); r.bomIn(h); } else if (id === 'buis') { weg(); r.w.stun.verdiend = true; r.fase = 'klaar'; r.ratten = 2; r.hek('uitB', false); r.buisW = 1.2; r.zetHeld(h, { ...plekInBuis(9), yaw: 0 }, h.leven); /* eerst zelf naar het licht lopen */ } else if (id === 'eind') { r.weer('woest', h, false); lig(); r.eindIn(o, h); }
+}
