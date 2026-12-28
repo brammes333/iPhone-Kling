@@ -18,7 +18,7 @@ export const BlokRegels = {
   },
   // beschermt hij aan die kant? Tegen een kogel is dat ruimer. 0 = nee, 1 = ja, 2 = precies op tijd
   blokt(van, soort) { const b = this.blok, W = soort === 'bol' ? BLOK.bol : BLOK; if (!b || Math.abs(kort(Math.atan2(van.x, van.z) - b.yaw)) > W.hoek * G) return 0; return b.tijd && b.sinds <= W.optijd ? 2 : 1; },
-  blokRaak(soort, tijd, q) { const b = this.blok, W = BLOK[soort]; b.schok = 0; b.hard = { beet: .5, bol: .45, hoorn: 1, storm: 1.2, hoef: 1.1 }[soort]; if (W?.schuif && !(tijd && soort !== 'storm')) this.schuif = { d: { x: q.richt.x, z: q.richt.z }, v: 2 * W.schuif / W.T, T: W.T, t: 0 }; this.ev.push({ t: 'blok', deel: 'raak', soort, tijd: tijd && soort !== 'storm', pos: q.pos, van: { ...q.van }, vuist: this.wapen === 'vuisten' }); },
+  blokRaak(soort, tijd, q) { const b = this.blok, W = BLOK[soort]; b.schok = 0; b.hard = { beet: .5, bol: .45, hoorn: 1, storm: 1.2, hoef: 1.1, poot: 1.1 }[soort]; if (W?.schuif && !(tijd && soort !== 'storm')) this.schuif = { d: { x: q.richt.x, z: q.richt.z }, v: 2 * W.schuif / W.T, T: W.T, t: 0 }; this.ev.push({ t: 'blok', deel: 'raak', soort, tijd: tijd && soort !== 'storm', pos: q.pos, van: { ...q.van }, vuist: this.wapen === 'vuisten' }); },
   // achteruit schuiven na een zware klap: zijn voeten blijven aan de grond en hij komt vanzelf tot stilstand
   blokSchuif(v, dt) { const s = this.schuif; if (!s) return v; s.t += dt; if (s.t >= s.T || !this.opGrond || this.omverT > 0 || this.dashT > 0 || this.rolT > 0) { this.schuif = null; return s.t >= s.T ? { x: 0, y: v.y, z: 0 } : v; } const n = s.v * (1 - s.t / s.T); return { x: s.d.x * n, y: v.y, z: s.d.z * n }; }
 };

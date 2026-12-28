@@ -2,6 +2,7 @@
 // Dezelfde regels en getallen staan in HeldController.cs (Unity). Meters, seconden, kilo's.
 import { HaakRegels } from './haak.js';
 import { KlimRegels } from './klim.js';
+import { LadderRegels } from './ladderstap.js';
 import { TrapGang } from './trapgang.js';
 import { SlagRegels } from './slag.js';
 import { SteekRegels } from './steek.js';
@@ -60,14 +61,14 @@ export class Held {
     this.tast = new R.Ball(0.2); this.losB = null; this.telt = k => { const b = k.parent(); return !(this.losB !== null && b?.handle === this.losB) && !(b?.isDynamic() && this.wereld.van?.(b)?.robot?.klein) && !(this.sliding && b?.isDynamic() && (this.wereld.van?.(b)?.m ?? 99) < 60); }; // wat aan het touw draait, is geen grond en geen muur. En glijdend klimt hij niet op kleine losse dingen
      this.ev = []; this.reset();
   }
-  reset(p = this.start) { this.spoelT = 0; if (this.vlucht?.smak) this.vlucht = null; this.smak = null; this.slag = this.slagZet = this.steek = this.aanval = this.naAanval = this.klap = this.prik = this.kwak = null; this.wapen = this.bomWapen || this.wapen || 'zwaard'; this.bomWapen = this.bomWorp = this.bomWeg = this.bomGooi = null; this.bomHand = false; this.wapenWil = null; this.wapenT = 0; this.steekWil = false; this.slaanBuf = 0; this.sprintAan = false; this.sprintK = this.sprintUit = this.vaartN = 0; this.sliding = null; this.sprintNa = this.slidingW = 0; this.slidingHoud = false; this.zit = this.zitDruk = this.zitNa_ = null; this.zitT = this.zitKijk = 0; this.blok = null; this.blokT = 9; this.blokNa = 0; this.levenVol();
+  reset(p = this.start) { this.plak = null; this.traagK = 1; this.spoelT = 0; if (this.vlucht?.smak) this.vlucht = null; this.smak = null; this.slag = this.slagZet = this.steek = this.aanval = this.naAanval = this.klap = this.prik = this.kwak = null; this.wapen = this.bomWapen || this.wapen || 'zwaard'; this.bomWapen = this.bomWorp = this.bomWeg = this.bomGooi = null; this.bomHand = false; this.wapenWil = null; this.wapenT = 0; this.steekWil = false; this.slaanBuf = 0; this.sprintAan = false; this.sprintK = this.sprintUit = this.vaartN = 0; this.sliding = null; this.sprintNa = this.slidingW = 0; this.slidingHoud = false; this.zit = this.zitDruk = this.zitNa_ = null; this.zitT = this.zitKijk = 0; this.blok = null; this.blokT = 9; this.blokNa = 0; this.levenVol();
     this.lijf.setTranslation({ x: p.x, y: p.y + CFG.zweefhoogte, z: p.z }, true); this.lijf.setLinvel({ x: 0, y: 0, z: 0 }, true);
     Object.assign(this, { grond: null, opGrond: false, luchtT: 0, sprongT: 9, springBuf: 0, rolBuf: 0, gesprongen: false, dashT: 0, dashWacht: 0, naT: 0, luchtDash: true, rolT: 0, laag: false, zweeft: false, superT: 0,
       zwem: null, sleur: null, sleurNa: 9, stuw: null, sprongDoel: null, rolMin: 0, hoogte_: CFG.zweefhoogte, gepakt: null, haak: null, rond: null, nadraai: null, gooide: null, muurY: null, dashAf: 0, uitloopT: 0, naDashT: 9, luchtS: 0, kijk: { x: 0, z: 1 }, hoek: 0, dubbel: true, saltoT: 0, achterT: 0, klim: null, mantel: null, wankelT: 0, omverT: 0, wens3: null, klimWacht: 0, duwT: 0, kijkSlot: 0, bank: 0, trek: 0, wens: null, G: 1, val: 0, dashRicht: { x: 0, z: 1 } });
     this.naDubbel = false; this.zetLaag(false);
     Object.assign(this, { dash: null, front: { x: 0, z: 1 }, frontT: 0, rol: null, rolKant: 1, duik: null, hurk: false, sprong: 'stand', been: 1, boog: null, vastP: null, luchtTop: 99, aanloop: null, zijT: 0, uitT: 0, landRem: 0, hadInp: false, startW: 0, keerW: 0, vl: null, klok: 0, trap: null, trapY: null, balk: null, rand: null, struikelT: 0, bonk: 0, vang: null, vangT: 9, trapS: null, naRolT: 0, wiebelW: 0, duwtje: null, knalK: null });
   }
-  pos() { return this.lijf.translation(); } snel() { return this.lijf.linvel(); }
+  pos() { return this.lijf.translation(); } snel() { const v = this.lijf.linvel(), m = this.mee; return m && !this.meeIn ? { x: v.x - m.x, y: v.y - m.y, z: v.z - m.z } : v; } /* mee = de vaart van de trein of auto onder hem (stadrit.js): zijn eigen snelheid telt vanaf het dak */ zetSnel(v) { const m = this.mee; this.lijf.setLinvel(m && !this.meeIn ? { x: v.x + m.x, y: v.y + m.y, z: v.z + m.z } : v, true); }
   zetLaag(aan) {                                     // rollen: de capsule krimpt tot een bol van 0,6 m
     this.laag = aan; this.vorm.setHalfHeight(aan ? 0.02 : CFG.cilinder); this.vorm.setTranslationWrtParent({ x: 0, y: aan ? -0.30 : 0, z: 0 });
   }
@@ -77,7 +78,7 @@ export class Held {
     const h = this.world.castShape(start, Q0, OMLAAG, this.tast, 0, CFG.zweefhoogte + CFG.plakafstand + 0.1, true, undefined, undefined, undefined, this.lijf, this.telt);
     if (!h) return null;
     const toi = h.time_of_impact ?? h.timeOfImpact, punt = h.witness1; let n = h.normal1;
-    const r = this.world.castRayAndGetNormal(new this.R.Ray({ x: punt.x, y: punt.y + 0.15, z: punt.z }, OMLAAG), 0.4, true, undefined, undefined, undefined, this.lijf, this.telt);
+    /* raakt hij een rand, voel dan een centimeter naar binnen: precies op de rand is het de ene stap de bovenkant en de volgende de zijkant, en dan stuitert hij */ const r = this.world.castRayAndGetNormal(new this.R.Ray({ x: punt.x - n.x * 0.012, y: punt.y + 0.15, z: punt.z - n.z * 0.012 }, OMLAAG), 0.4, true, undefined, undefined, undefined, this.lijf, this.telt);
     if (r && r.normal.y > 0.2) n = r.normal;
     if (n.y < Math.cos(CFG.maxHelling * Math.PI / 180)) return null;
     const lijf = h.collider.parent(), dyn = lijf && lijf.isDynamic() ? lijf : null;
@@ -88,7 +89,7 @@ export class Held {
   duw(v) { if (this.grond?.lijf) this.grond.lijf.applyImpulseAtPoint(V.mul(v, -CFG.massa), this.grond.punt, true); } // actie = -reactie
 
   stap(dt, i) {
-    i = this.smakInvoer(this.blokInvoer(this.aanvalInvoer(this.zitInvoer(this.levenInvoer(i, dt), dt)), dt), dt); this.stapWapen(dt, i); i = this.bomInvoer(i, dt); const c = CFG, p = this.pos(), v0 = this.snel(); let v = { ...v0 };
+    if (this.wereld.spin?.aan) i = this.wereld.spin.invoer(i); i = this.smakInvoer(this.blokInvoer(this.aanvalInvoer(this.zitInvoer(this.levenInvoer(i, dt), dt)), dt), dt); this.stapWapen(dt, i); i = this.bomInvoer(i, dt); const c = CFG, p = this.pos(), v0 = this.snel(); let v = { ...v0 };
     this.wens3 = null; this.wankelT -= dt; this.omverT -= dt; if (this.omverT > 0) { if (this.omverT < c.omverDuur - 0.35 && (i.spring1 || i.rol1 || i.dash1)) this.omverT = 0; else i = { x: 0, z: 0 }; } // omver: na een derde seconde mag je zelf opspringen
     if (this.gepakt) return this.stapGepakt(dt, p); if (this.spoelT > 0 && !this.zwem) { /* de vloedgolf neemt hem mee: een vaste boog tot in het water */ this.spoelT -= dt; this.opGrond = false; this.grond = null; this.luchtT = .2; this.sprongT += dt; this.klok++; this.lijf.setLinvel({ x: this.spoelV.x, y: this.lijf.linvel().y - c.g * dt, z: this.spoelV.z }, true); return; } if (this.sprongDoel && (this.sprongDoel.t -= dt) < 0) this.sprongDoel = null; if (this.sleur && !this.sleurAf(dt, i, p)) return this.stapSleur(dt, i, p); this.sleurNa += dt; if (this.zwem) return this.stapZwem(dt, i, p);
     if (this.mantel) { this.slag = null; return this.stapMantel(dt, p); }
@@ -107,7 +108,7 @@ export class Held {
     if (this.sprongT < 0.12 || (g && !this.opGrond && v.y - g.v.y > 1) || (g && g.afst > c.zweefhoogte + (this.opGrond ? c.plakafstand : 0.03)) || (vast && this.haak.soort !== 'krat' && this.haak.soort !== 'punt' && this.haak.hop) || this.aanvalLos() || this.klapLos()) g = null;
     const was = this.opGrond; this.grond = g; this.opGrond = !!g; this.naRolT -= dt; this.wiebelW -= dt;
     if (g) { if (!was) { this.val = Math.max(0, g.v.y - v.y); this.saltoT = 0; if (this.val > 7) this.stoot(p, null, (this.val - 5) * c.landStoot); if (this.naT > 0) this.naT = 0; if (this.klap) this.ev.push({ t: 'land', kracht: 6, hoogte: this.klap.hoog, soort: 'klap', s: 0 }); else v = this.land(p, v, inp, g); this.zweeft = false; } this.luchtT = 0; this.gesprongen = false; this.luchtDash = this.dubbel = true; this.muurY = null; this.steekWil = false; }
-    else this.luchtT += dt;
+    else { this.luchtT += dt; /* met de vaart van een dash van een trap of helling af zonder te springen: dan neemt hij de vaart omhoog niet mee, anders vliegt hij boven aan de trap door */ if (was && this.dashAf > 0 && !this.gesprongen && this.sprongT > .12 && v.y > 1.6 && !vast && !this.aanval && !this.klap && !this.klim) v.y = 1.6; }
     this.stapSliding(dt, i, p, v, inp, Math.min(1, Math.hypot(i.x, i.z)));
 
     // --- haak: afvuren, vliegen, loslaten ---
@@ -202,7 +203,7 @@ export class Held {
       if (this.balk && this.rolT <= 0 && !this.vastP) [rx, rz] = this.opBalk(p, rx, rz, inp, dt, dasht); else if (this.rand && (!inp || this.sliding) && !dasht && s < 3 && this.rolT <= 0 && !this.vastP) [rx, rz] = this.opRand(rx, rz, s, dt);
       if (muur) { const in_ = (rx - ox) * muur.x + (rz - oz) * muur.z, te = in_ - c.duwKracht / c.massa * dt; if (te > 0) { rx -= muur.x * te; rz -= muur.z * te; } }
       const a = { x: rx - ox, y: 0, z: rz - oz }; this.duw(a); v.x = rx + g.v.x; v.z = rz + g.v.z;
-      const hn = g.vorm || g.helling || g.n, vyVlak = -(hn.x * rx + hn.z * rz) / hn.y + g.v.y, fout = c.zweefhoogte - g.afst; let ay = c.veer * fout - c.demping * (v.y - vyVlak);
+      const snel_ = Math.hypot(rx, rz), na_ = this.dashAf > 0, hn = !(na_ && snel_ > 9) && g.vorm || g.helling || g.n, steil = -(hn.x * rx + hn.z * rz) / hn.y, top_ = Math.max(1.3 * snel_, 4.5), vyVlak = (na_ && g.vorm ? klem(steil, -top_, top_) : steil) + g.v.y, /* zo hard als na een dash past zijn lijf niet meer in de treden: dan gaf een steile trede hem 35 m/s omhoog, en vloog hij 22 m de lucht in */ fout = c.zweefhoogte - g.afst; let ay = c.veer * fout - c.demping * (v.y - vyVlak);
       if (vast && !krat && this.haak && this.haak.soort !== 'punt' && this.trek > c.massa * c.g * 0.6) ay = Math.max(0, ay);
       const vy = v.y + ay * dt; this.duw({ x: 0, y: vy - v.y + c.g * dt, z: 0 }); v.y = vy; this.G = 1;
     } else {
@@ -384,7 +385,7 @@ export class Held {
     this.world.contactPairsWith(this.vorm, k => { const o = w.van(k.parent()); if (!o || o.robot || (this.haak?.lijf && this.haak.lijf.handle === o.rb.handle)) return; const vo = V.dot(o.v0, u), rel = vo - V.dot(this.wens3, u); if (rel > 0.1 && vo > 0) { const f = l * Math.min(1, vo / rel); if (f > klap) { klap = f; wie = o; } } });
     if (!wie) return this.knalTegen(-(d.x * this.wens3.x + d.z * this.wens3.z) / (Math.hypot(this.wens3.x, this.wens3.z) || 1)); som.x += u.x * klap; som.y += u.y * klap; som.z += u.z * klap; klap = V.len(som); u = V.mul(som, 1 / klap);
     const c = CFG; this.duwRicht = { x: u.x, z: u.z }; if (klap > 0.45 && klap < c.wankelKlap && this.wankelT <= 0 && this.klok - (this.duwtje || -99) > 40) { this.duwtje = this.klok; this.ev.push({ t: 'duwtje', klap }); } if (klap < c.wankelKlap || this.wankelT > c.wankelDuur * 0.6) return; const h = Math.hypot(u.x, u.z), om = klap > c.omverKlap; if (h > 0.2) this.kijk = { x: -u.x / h, z: -u.z / h };
-    som.x = som.y = som.z = 0; this.los(); this.klim = this.vl = this.boog = this.duik = this.vastP = null; this.dashT = this.zijT = 0; this.zweeft = false; if (this.rolT > 0 || this.laag) this.stopRol(); this.kijkSlot = om ? c.omverDuur : c.wankelDuur * 0.8; if (om) { this.omverT = c.omverDuur; this.lijf.setLinvel({ x: v.x, y: Math.max(v.y, 2.2), z: v.z }, true); this.sprongT = 0; } this.wankelT = om ? 0 : c.wankelDuur; this.ev.push({ t: om ? 'omver' : 'wankel', klap, wie });
+    som.x = som.y = som.z = 0; this.los(); this.klim = this.vl = this.boog = this.duik = this.vastP = null; this.dashT = this.zijT = 0; this.zweeft = false; if (this.rolT > 0 || this.laag) this.stopRol(); this.kijkSlot = om ? c.omverDuur : c.wankelDuur * 0.8; if (om) { this.omverT = c.omverDuur; this.zetSnel({ x: v.x, y: Math.max(v.y, 2.2), z: v.z }); this.sprongT = 0; } this.wankelT = om ? 0 : c.wankelDuur; this.ev.push({ t: om ? 'omver' : 'wankel', klap, wie });
   }
 
   zweef(v, inp, dt) {                                // lift staat loodrecht op de luchtstroom, weerstand ertegenin: hoogte wordt snelheid en andersom
@@ -404,4 +405,4 @@ export class Held {
   bijnaGrond(p, v) { return v.y < -1 && !!this.world.castRay(new this.R.Ray(p, OMLAAG), CFG.zweefhoogte + Math.min(0.5, -v.y * 0.05), true, undefined, undefined, undefined, this.lijf); }
 
 }
-Object.assign(Held.prototype, HaakRegels, KlimRegels, TrapGang, SlagRegels, SteekRegels, AanvalRegels, KlapRegels, PrikRegels, KwakRegels, WapenRegels, SlidingRegels, ZitRegels, LevenHeld, BlokRegels, ZwemRegels, SleurRegels, BomRegels, { smakOver: SmakRegels.smakOver, smakInvoer: SmakRegels.smakInvoer });
+Object.assign(Held.prototype, HaakRegels, KlimRegels, LadderRegels, TrapGang, SlagRegels, SteekRegels, AanvalRegels, KlapRegels, PrikRegels, KwakRegels, WapenRegels, SlidingRegels, ZitRegels, LevenHeld, BlokRegels, ZwemRegels, SleurRegels, BomRegels, { smakOver: SmakRegels.smakOver, smakInvoer: SmakRegels.smakInvoer });

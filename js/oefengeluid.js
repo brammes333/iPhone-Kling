@@ -65,7 +65,7 @@ export class OefenGeluid {
 
   // ---------------- elk beeld ----------------
   stap(dt, dtEcht) {
-    const { S } = this, K = S.klank; if (!K.ac || S.heldgeluid.spoelt) return; const thuis = !S.riool.aan, film = S.riool.film?.soort; this.t += dt; this.rust = Math.max(0, this.rust - dtEcht);
+    const { S } = this, K = S.klank; if (!K.ac || S.heldgeluid.spoelt) return; const thuis = !S.riool.aan && !S.spin?.aan && !S.stad?.aan && !S.plek, film = S.riool.film?.soort; this.t += dt; this.rust = Math.max(0, this.rust - dtEcht);
     if (thuis !== this.thuis) { this.thuis = thuis; this.stil(); } if (thuis) K.lus('T01', OG.T01[0] * (film ? .5 : 1), { vlug: .8 });
     if (!film || film === 'don') this.beesten(K); if (S.held.verdoofT > 0) K.demp(.4); /* je oren suizen: de rest is even ver weg */
     if (!thuis) return; this.golf(K); if (dt > 0) this.spullen(K, dt); this.poppen();

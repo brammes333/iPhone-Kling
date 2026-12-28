@@ -1,4 +1,4 @@
-// Zijn houding met de stunbom, alles met rechts (de standen zelf staan in bomgreep.js): hem achter zijn cape vandaan pakken en weer wegstoppen, rustig in zijn hand houden, onderhands rollen zoals bij bowlen, bovenhands gooien, en hem hoog de lucht in brengen. De regels staan in stunbom.js.
+// Zijn houding met de stunbom, alles met rechts (de standen zelf staan in bomgreep.js): hem van zijn heup pakken en weer terughangen, rustig in zijn hand houden, onderhands rollen zoals bij bowlen, bovenhands gooien, en hem hoog de lucht in brengen. De regels staan in stunbom.js.
 import * as T from 'three';
 import { STUN } from './robotwaarden.js';
 import { bomMaat } from './krimp.js';
@@ -23,13 +23,13 @@ export const BomHouding = {
   bomVast() { const h = this.held, W = h.bomWeg; return !!h.bomHand && h.bomT > Q.heup || !!W && W.t < Q.klik * W.T; },
   // het midden van de bom in zijn hand, nadat alles op zijn plek staat
   bomPlek(uit) { const B = this.bh; return this.L.plek('RightPalm', uit).addScaledVector(B.n, -STUN.straal * B.maat * .96); },
-  // hangt hij aan zijn riem, dan valt zijn cape eroverheen (bult in cape.js): iets ruimer dan de bom zelf, want het doek heeft maar zeven punten naast elkaar
+  // hangt hij aan zijn riem? Hij zit op zijn rechterheup, naast de rand van zijn cape: die hoeft er niet overheen
   bomHangt() { const B = this.held.wereld?.stun; return !!this.bomFilm || !!B?.heeft && !B.kwijt && B.st === 'weg' && !this.bomVast(); }, /* bomFilm: in het filmpje heeft hij hem net vastgeklikt */
   bomStof() {
-    if (this.bultF) { this.cape.bult = this.bultF; return; } const h = this.held, W = h.bomWeg, B = this.bh, uit = W && W.t > .46 * W.T, aan = this.bomHangt(), S = h.wereld?.stun, in_ = S?.st === 'terug' && S.t > .60 * STUN.terug; if (B) B.duw = uit && W.t < .84 * W.T ? 5.8 * (Q.weg / W.T) ** 1.2 : 0; /* bij het wegstoppen waait zijn cape even op, zodat zijn hand eronder kan */
-    if (!aan && !uit && !in_ && !(h.bomHand && h.bomT < Q.heup + .12)) { this.cape.bult = null; return; } const K = this.cape.bult ??= { p: v3() }; if (!aan && in_) { K.p.set(S.p.x, S.p.y, S.p.z); K.r = STUN.straal * STUN.klein + .03; return; } if (!aan) { this.bomPlek(K.p); K.r = STUN.straal * B.maat + .03; return; } /* en zolang zijn hand daar is valt hij over zijn hand */ this.riemPlek(K.p); K.r = STUN.straal * STUN.klein + .016;
+    /* hij is een stukje van zijn lijf (Vrij): zijn arm, zijn zwaard, zijn cape en de flappen van zijn riem gaan eromheen. Is zijn hand ermee bezig, dan gaat alleen de cape opzij */ this.cape.bult = this.bultF || null; const h = this.held, W = h.bomWeg, K = this.bomKap, S = h.wereld?.stun, C = this.bomLijf ??= this.vrij.bij('Hips', RIEMP), bezig = !!(h.bomHand || W || h.bomWorp), r = STUN.straal * STUN.klein, F = this.bomPad; if (this.bh) this.bh.duw = 0;
+    C.r = this.bomHangt() && !bezig && !F ? r : 0; if (C.r || this.bomVast()) return; if (F) { K.a.copy(F.p); K.r = F.r; } else if (S?.st === 'terug' && S.t > .60 * STUN.terug) { K.a.set(S.p.x, S.p.y, S.p.z); K.r = r; } else if (this.bomHangt()) { this.riemPlek(K.a); K.r = r; } K.b.copy(K.a).y += .01;
   },
-  // achter op zijn riem, rechts van het midden, tegen zijn rug aan. q = hoe hij daar hangt
+  // aan zijn riem, op zijn rechterheup. q = hoe hij daar hangt
   riemPlek(uit, q) { const b = this.L.b.Hips; b.getWorldQuaternion(_h).multiply(this.L.inv.Hips); if (q) q.copy(_h).multiply(HANG); return this.L.plek('Hips', uit).add(_s.set(...RIEMP).applyQuaternion(_h)); }
 };
 const _s = v3(), _h = new T.Quaternion(), HANG = new T.Quaternion().setFromEuler(new T.Euler(-.35, 0, .30));

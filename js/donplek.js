@@ -6,6 +6,7 @@ import { cil, doos, kleur, stukMat } from './voorwerpen.js';
 import { HOOP } from './wereld.js';
 import { Lint } from './smolderrook.js';
 import { klink } from './paniek.js';
+import { loterij } from './knip.js';
 const G = Math.PI / 180, v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), klem = (x, a, b) => Math.max(a, Math.min(b, x)), glad = (a, b, x) => { x = klem((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, kort = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const PLEK = { x: -5.5, z: 1, yaw: 1.75 }; // waar hij staat, en hij kijkt naar het begin van de training ground
 // ---------------- de kring ----------------
@@ -22,7 +23,7 @@ export const achterTroon = (x, z) => { const dx = x - PLEK.x, dz = z - PLEK.z, l
 // ---------------- zijn letters ----------------
 // elke letter is een paar streken met een dikke kwast, in een vakje van w breed en 1 hoog (0 = boven)
 const S_ = { A: [.62, [0, 1, .31, 0, .62, 1], [.12, .62, .52, .60]], C: [.56, [.56, .16, .30, 0, .04, .28, .02, .70, .28, 1, .56, .84]], D: [.58, [.04, 0, .04, 1], [0, .02, .36, .06, .58, .48, .36, .96, 0, 1]], E: [.50, [.50, .02, .03, 0, .03, 1, .50, .97], [.03, .49, .42, .47]], G: [.62, [.56, .16, .30, 0, .04, .28, .02, .72, .30, 1, .58, .84, .58, .54, .34, .55]], I: [.14, [.07, 0, .07, 1]], K: [.56, [.04, 0, .04, 1], [.54, 0, .06, .56, .56, 1]], L: [.48, [.04, 0, .04, 1, .48, .97]], M: [.74, [.02, 1, .08, 0, .37, .60, .66, 0, .72, 1]], N: [.60, [.03, 1, .03, 0, .57, 1, .57, 0]], O: [.64, [.32, 0, .05, .22, .03, .74, .32, 1, .60, .74, .60, .22, .32, 0]], P: [.52, [.04, 1, .04, 0, .44, .06, .50, .30, .40, .52, .06, .54]], R: [.56, [.04, 1, .04, 0, .44, .06, .50, .28, .38, .50, .06, .52, .54, 1]], S: [.52, [.50, .14, .26, 0, .04, .22, .22, .46, .48, .70, .26, 1, .02, .84]], T: [.60, [0, .02, .60, 0], [.30, .01, .31, 1]], U: [.60, [.03, 0, .05, .74, .30, 1, .55, .74, .57, 0]], W: [.80, [.01, 0, .20, 1, .40, .34, .60, 1, .79, 0]], Y: [.60, [.01, 0, .30, .50, .59, 0], [.30, .48, .29, 1]], B: [.54, [.04, 0, .04, 1], [.02, .02, .42, .10, .44, .36, .06, .48, .50, .62, .48, .90, .02, .99]], "'": [.12, [.09, 0, .05, .24]], ' ': [.34] };
-let zaad = 41; const rnd = () => (zaad = zaad * 16807 % 2147483647) / 2147483647 - .5;
+let zaad = 41; loterij(() => zaad, n => { zaad = n; }); const rnd = () => (zaad = zaad * 16807 % 2147483647) / 2147483647 - .5;
 // krimp = hij heeft geen ruimte meer over: naar het eind wordt alles smaller en kleiner
 function schrijf(c, tekst, x, y, h, { krimp = 0, k = '#f4ead2', dik = .17, scheef = .06, druip = .16 } = {}) {
   c.lineCap = c.lineJoin = 'round'; c.strokeStyle = c.fillStyle = k; const n = tekst.length; for (let i = 0; i < n; i++) {

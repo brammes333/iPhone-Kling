@@ -1,0 +1,18 @@
+// Meer ruimte voor de camera in de kleine winkel. Staat de held met zijn rug naar een muur, dan mag de camera door die muur heen naar buiten, en alles wat dan tussen de camera en de held zit (de muur, het schap, de etalage) tekenen we even niet: je kijkt naar binnen als in een poppenhuis.
+// Dat gaat met twee snijvlakken (een voor links en rechts, een voor voor en achter) op de stoffen van de winkel zelf. De held, Kling, Cam en de klant worden nooit doorgesneden. Tijdens een filmpje staat het uit.
+import * as T from 'three';
+import { WINKEL as W } from './winkel.js';
+const VER = 1e5, BUITEN = new T.Color('#150e0b'); /* wat je ziet waar de muur open is */
+export class Snee {
+  // groepen = waar de stoffen in zitten
+  constructor(plek, groepen, hemel) { this.plek = plek; this.hemel = hemel; const { S } = plek; this.x = new T.Plane(new T.Vector3(1, 0, 0), VER); this.z = new T.Plane(new T.Vector3(0, 0, 1), VER); this.aan = false; const L = [this.x, this.z]; for (const g of groepen) g.traverse(o => { if (!o.material) return; for (const m of [o.material].flat()) if (!m.isShaderMaterial) m.clippingPlanes = L; }); if (S.gloed.ren) S.gloed.ren.localClippingEnabled = true; /* donkere wanden om de winkel heen: van buiten langs de muren kijkend zie je anders een stuk lucht. Van binnen zie je hem nooit */ const voor = [], zij = [], z = W.z1 + .16, V = (x0, y0, x1, y1, q = z) => voor.push(x0, y0, q, x1, y0, q, x1, y1, q, x0, y0, q, x1, y1, q, x0, y1, q), a = W.x1 + .04, h = W.h + .06; /* tot aan de ruiten: daar wordt ook het randje van de voorgevel weggesneden */ V(-90, -40, -5.02, 70); V(5.02, -40, 90, 70); V(-a, h, a, 70); V(-a, -40, a, -.12); V(-90, -40, -4.9, 70, W.z0 - .1); V(4.6, -40, 90, 70, W.z0 - .1); for (const s of [-a, a]) zij.push(s, -40, -90, s, -40, z, s, 70, z, s, -40, -90, s, 70, z, s, 70, -90); /* de voorste verdwijnt alleen als de voorgevel weg is, die opzij alleen als hun eigen muur weg is */ for (const [q, vlak] of [[voor, this.z], [zij, this.x]]) { const e = new T.BufferGeometry(); e.setAttribute('position', new T.Float32BufferAttribute(q, 3)); const m = new T.Mesh(e, new T.MeshBasicMaterial({ color: BUITEN, side: T.DoubleSide, fog: false, toneMapped: false, clippingPlanes: [vlak] })); m.frustumCulled = false; plek.g.add(m); } this.p = new T.Vector3(); }
+  uit() { this.x.constant = this.z.constant = VER; this.hemel.visible = true; this.grond(false); }
+  grond(aan) { if (aan === this.aan) return; this.aan = aan; const { S } = this.plek; if (this.plek.aan) S.scene.background = aan ? BUITEN : this.plek.g.fog.color; }
+  // elk beeld: staat de camera voorbij een wand, of midden in wat ertegenaan staat? kant = welke kant we houden, op = waar we snijden
+  stap(camera, held) {
+    const O = this.plek.OFF, { x, y, z } = this.plek.lok(camera.position, this.p), dicht = y < 3.2; let kx = 0, ox = 0, kz = 0, oz = 0; if (dicht) {
+      if (x < -5.0) { kx = 1; ox = -4.98; } else if (x > 4.70 && z > -.25 && z < 1.75) { kx = -1; ox = 4.68; } else if (x > W.x1 - .12) { kx = -1; ox = W.x1 - .10; }
+      if (z > W.z1 - .14) { kz = -1; oz = Math.abs(x - .1) > 1.3 ? Math.max(3.76, Math.min(W.z1 - .11, held.z + .45)) /* nooit de vloer onder zijn voeten */ : W.z1 - .11; } else if (z < -4.06 && x > 2.55) { kz = 1; oz = -4.05; } else if (z < -4.26) { kz = 1; oz = -4.24; } } this.hemel.visible = kz >= 0; /* door een muur die weg is zie je geen lucht */
+    if (kx) { this.x.normal.set(kx, 0, 0); this.x.constant = -kx * (ox + O.x); } else this.x.constant = VER; if (kz) { this.z.normal.set(0, 0, kz); this.z.constant = -kz * (oz + O.z); } else this.z.constant = VER; this.grond(!!(kx || kz));
+  }
+}

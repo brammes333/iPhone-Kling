@@ -12,7 +12,14 @@ export const CIRKELS = [
   { id: 'rioolvleer', soort: 'vleermuis', riool: true, x: KAMERS.vleermuis.x, z: KAMERS.vleermuis.z, r: 12.4, kleur: '#b06bff', aantal: 2, hoog: 4.6, ver: [6.5, 9.5], plafond: 8.36, balk: 135 * Math.PI / 180 },
   { id: 'rioolrat', soort: 'muis', riool: true, x: BUIZEN[3].p.x, z: BUIZEN[3].p.z + 6, r: 10.6, kleur: '#ff9a3c', aantal: 3, later: true, rond: [1.9, 2.9] }, // drie ratten in de uitgangsbuis, na de scene met de stunbom. later = ze komen pas als riool.js dat zegt
   { id: 'rioolkast', soort: 'kast', riool: true, ...(q => ({ x: q.x, z: q.z }))(inHal(HAL.kast.l, 0, HAL.kast.zij)), y: HAL.dam.y, r: HAL.kast.r, kleur: '#ff6a2e', aantal: 1 }, // y = de vloer waar hij op staat
-  { id: 'krokodil', soort: 'krokodil', riool: true, x: KAMERS.baas.x, z: KAMERS.baas.z, r: 27, kleur: '#62ff2e', aantal: 1 }
+  { id: 'krokodil', soort: 'krokodil', riool: true, x: KAMERS.baas.x, z: KAMERS.baas.z, r: 27, kleur: '#62ff2e', aantal: 1 },
+  // de stad (plek: 'stad'): de NESTEN uit stadkaart.js, in maten van de wereld (de stad ligt op z -850). y = de grond daar, dus hier hoeft de grond niet op 0 te liggen en ook niet vlak te zijn. terug, ver_ = zoveel tellen blijven ze weg, en pas als je zo ver weg bent. Geen lijn op de grond
+  { id: 'stadpuin', soort: 'muis', plek: 'stad', nest: 'puin', x: 47.6, y: 4.33, z: -895.5, r: 9, kleur: '#ff9a3c', aantal: 3, herstel: 6, rond: [3, 4.8], terug: 50, ver_: 42 },
+  { id: 'stadspoor', soort: 'vleermuis', plek: 'stad', nest: 'spoor', x: -52.2, y: 3.02, z: -874.93, r: 13, kleur: '#b06bff', aantal: 2, herstel: 15, hoog: 7.4, ver: [5, 8], plafond: 11.36, balk: Math.PI / 2, terug: 60, ver_: 46 },
+  { id: 'stadkanaal', soort: 'muis', plek: 'stad', nest: 'kanaal', x: -14, y: -10.3, z: -780, r: 10, kleur: '#ff9a3c', aantal: 3, herstel: 6, rond: [3.5, 5.5], terug: 50, ver_: 42 },
+  { id: 'stadriool', soort: 'muis', plek: 'stad', nest: 'riool', x: -72, y: -10.3, z: -781, r: 10, kleur: '#ff9a3c', aantal: 4, herstel: 6, rond: [3.5, 5.5], terug: 50, ver_: 42 },
+  // de vechtkuil onder de bar (kooispel.js): de grote neushoorn. plafond = hij blijft wakker als jij hoog aan de wand hangt
+  { id: 'kooi', soort: 'kooineus', plek: 'kooi', x: 1700, y: 0, z: -1000, r: 13, kleur: '#ff3a1e', aantal: 1, herstel: 0, terug: 1e9, plafond: 8.5 }
 ];
 export const GEBIED = {
   wakker: .8,            // zo lang duurt wakker worden
@@ -82,7 +89,7 @@ export const WORP = { klein: 20, middel: 50, snel: 6 };    // een los voorwerp t
 // ---------------- mijn eigen leven ----------------
 export const MIJ = {
   leven: 100, vrij: .8, neer: 2,                           // zo lang niet nog eens geraakt, en zo lang lig ik als het op is
-  schade: { beet: 8, bol: 12, hoorn: 20, storm: 35, hoef: 15, kroko: 22, golf: 10 }, om: ['hoorn', 'storm', 'hoef', 'kroko'], // bij deze val ik om
+  schade: { beet: 8, bol: 12, hoorn: 20, storm: 35, hoef: 15, kroko: 22, golf: 10 }, om: ['hoorn', 'storm', 'hoef', 'kroko', 'poot' /* van de robotspin */], // bij deze val ik om
   weg: { hoorn: [7, 3.6], storm: [10.5, 4.4], hoef: [7.8, 3.6], kroko: [4.5, 3.8] },            // hoe hard ik dan achteruit en omhoog vlieg
   verdoofd: 1.4, verdoofNa: 3,                              // zo lang kan ik niets na de schokgolf van de neushoorn, en zo lang daarna niet nog eens
   buiten: 3                                                // zo ver buiten de lijn sta ik daarna weer
@@ -94,7 +101,7 @@ export const BLOK = {
   bolTerug: 25, bolSnel: 20,                               // schade van een teruggeslagen bol, en hoe hard die teruggaat
   bol: { hoek: 110, optijd: .45, ver: 1.25 },              // tegen kogels is het veel ruimer dan tegen een monster: graden links en rechts, hoe lang het nog op tijd is, en zo ver voor hem slaat hij ze al weg
   muis: { ver: 3, duizelig: 1, optijd: 2 },
-  hoorn: { schuif: .5, T: .22 }, hoef: { schuif: 2, T: .40 }, storm: { deel: .5, schuif: 4, T: .55 },
+  hoorn: { schuif: .5, T: .22 }, hoef: { schuif: 2, T: .40 }, poot: { schuif: 2, T: .40 }, storm: { deel: .5, schuif: 4, T: .55 },
   tik: { kg: 11, ver: 1.5, hoek: 75, snel: 13, op: 4.2 }   // losse dingen wegslaan: tot zoveel kilo, zo ver, en hoe hard
 };
 // de stunbom (stunbom.js). hand = waar hij loskomt uit zijn rechterhand: naar links (min is rechts), boven zijn voeten, naar voren. los = zoveel tellen na het drukken, T = de hele worp, loop = zo hard kan hij ondertussen lopen

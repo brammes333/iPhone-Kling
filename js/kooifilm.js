@@ -1,0 +1,126 @@
+// De twee filmpjes van de vechtkuil: wakker worden (tot het hek opengaat en de neushoorn brult) en het einde (hij wordt gespaard, en Don maakt van de held zijn hulpje).
+// Een film is hier een rij stukken: { s: camera (SHOT), z: zin, T: minstens zo lang, na: stilte erna, doe: bij het begin, bij: elk beeld }. Een stuk is klaar als zijn zin echt uitgesproken is, dus met de opnames erbij schuift alles vanzelf mee. Overslaan kan op elk moment: klaar() zet alles zoals het daarna hoort.
+import { v3, klem, glad } from './rioolbak.js';
+import { mix } from './plek.js';
+import { KOOI as K, PLAATS } from './kooi.js';
+import { STAAT } from './kooiloge.js';
+import { klink } from './paniek.js';
+import { ligStand } from './lighouding.js';
+import { klok, uitslag } from './woest.js';
+const PI = Math.PI, LY = K.loge.y, KOP = { don: [STAAT.don.x, LY + 2.12, STAAT.don.z], pinch: [PLAATS.pinch.x, PLAATS.pinch.y + .80, PLAATS.pinch.z], sledge: [PLAATS.sledge.x, LY + 2.0, PLAATS.sledge.z], vinnie: [PLAATS.vinnie.x, LY + 2.2, PLAATS.vinnie.z] };
+// waar de camera staat, waar hij heen kijkt en zijn beeldhoek, in maten van de kuil. u = tellen sinds de camera daar staat
+export const SHOT = {
+  zwart: () => [[0, .5, 8], [0, .3, 6], 40],
+  gezicht: u => [[-.98 + .03 * u, .22, 4.98], [-.10, .19, 5.62], 34],
+  rug: u => [[1.55, .62 - .02 * u, 7.05], [.02, .30, 6.20], 40],
+  opkijk: u => [[.40, .20, 4.55 - .02 * u], [0, .30, 6.0], 40],
+  lampen: u => [[-.9 + .06 * u, .42, 8.75], [.1, 4.9 - .25 * glad(0, 3, u), -5], 66],
+  sta: u => [[-1.15 - .04 * u, .85, 4.15], [0, 1.0, 6.45], 43],
+  wijd: u => [[mix(6.7, 6.2, glad(0, 5, u)), 6.6, 7.0], [-.4, 2.2, -3.4], 64],
+  don: u => [[1.55 - .10 * u, LY + .95, -7.9], [.12, LY + 1.52, -12], 43],
+  dondicht: u => [[-.62 + .03 * u, LY + 1.92, -9.95 - .03 * u], [KOP.don[0] - .02, KOP.don[1] - .06, KOP.don[2]], 29],
+  donlaag: u => [[.75, LY - .15, -9.3], [KOP.don[0], KOP.don[1] - .35, KOP.don[2]], 37],
+  loge: u => [[.10, LY + 1.7, -6.9 + .05 * u], [-.10, LY + 1.35, -12.4], 48],
+  pinch: u => [[-1.02, LY + 1.36, -10.25], [KOP.pinch[0] + .03, KOP.pinch[1] - .10, KOP.pinch[2]], 27],
+  sledge: u => [[-1.95 - .04 * u, LY + 1.85, -9.75], [KOP.sledge[0] - .08, KOP.sledge[1] - .12, KOP.sledge[2]], 35],
+  held: u => [[-.50, 1.62, 4.72 + .03 * u], [0, 1.27, 6.4], 27],
+  heldlaag: u => [[.74, 1.02, 4.62 + .02 * u], [0, 1.27, 6.4], 29],
+  schouder: u => [[.92 - .02 * u, 1.62, 8.25 - .05 * u], [-.12, 1.22, 3.2], 42],
+  snuit: u => [[-2.25, .85, -.25 - .06 * u], [.02, 1.80, -3.7], 39],
+  hek: u => [[1.9, .55, -6.1], [-.05, 1.85, -11.9], 50],
+  ogen: u => [[.62, 1.66 - .01 * u, 9.6 - .06 * u], [.10, 1.62, -9.5], 21],
+  tunnel: u => [[-.35, 1.0, -7.3 + .12 * u], [0, 1.95, -14], 41],
+  uit: u => [[2.7, .38, -5.0 + .16 * u], [0, 1.75, -9.4 + .9 * u], 54],
+  brul: u => [[-2.45, .85, 1.35 - .22 * u], [.05, 2.25, -4.0], 50]
+};
+export class KooiFilm {
+  constructor(spel) { this.sp = spel; this.S = spel.S; this.L = null; }
+  get r() { return this.sp.neus.robot; }
+  uit() { this.L = null; this.hou = null; this.inTunnel = false; this.S.fig && (this.S.fig.filmKijk = null); this.sp.tempo = 1; this.sp.stilte = 1; this.botsNeus(true); if (this.wapen_) { this.S.held.wapen = this.wapen_; this.wapen_ = null; } }
+  botsNeus(aan) { const rb = this.sp.neus.rb, d = this.r.st === 'dood'; for (let i = 0; i < rb.numColliders(); i++) rb.collider(i).setEnabled(aan && !(d && i === 1)); }
+  robot() { return !!this.L; } // tijdens een film regelt de film zelf wat je hoort
+  get ligt() { return this.ligT < 1.7; }
+  kijkt(p) { const { S, sp } = this; if (!S.fig) return; S.fig.filmKijk = p ? sp.wer(v3(...p), this.kp ??= v3()) : null; }
+  // ---------------- de rij afspelen ----------------
+  speel(naam, L, klaar) { const { S, sp } = this; this.L = L; this.i = -1; this.shot = L[0].s; this.shotT = 0; this.klaar_ = klaar; this.loopt = null; S.praat.wis?.(); const Y = Math.atan2(S.held.kijk.x, S.held.kijk.z); this.f = sp.film(naam, 900, { na: .01, wat: () => ({ x: this.loopt?.x || 0, z: this.loopt?.z || 0, wacht: true, blokY: this.Y ?? Y, blik: this.Y ?? Y, ...(this.wapen1 ? { wapen1: this.wapen1 } : {}) }), klaar: over => { this.L = null; this.wapen1 = null; if (S.praat.nu) S.praat.weg(); S.praat.wis?.(); klaar(over); } }); this.volgende(); }
+  volgende() { const { sp } = this, b = this.b = this.L[++this.i]; if (!b) { this.f.t = this.f.T; return; } this.bT = this.naT = 0; this.gedaan = new Set(); if (b.s && b.s !== this.shot) { this.shot = b.s; this.shotT = 0; } this.q = b.z ? sp.loge.zeg(b.z, 4, 'zeker') : null; if (this.q && b.z[0] === 'K') sp.bultK = 1; b.doe?.(this.q); }
+  op(t, id, f) { if (this.bT >= t && !this.gedaan.has(id)) { this.gedaan.add(id); f(); } }
+  naarShot(n) { if (n !== this.shot) { this.shot = n; this.shotT = 0; } }
+  stap(dt) { if (!this.L || !this.sp.f) return; this.bT += dt; this.shotT += dt; const b = this.b; if (this.inTunnel) this.neus(dt); this.hou?.(); b?.bij?.(this.bT, dt); if (!this.L || !b) return; if (this.q && !this.sp.loge.klaar(this.q)) { this.naT = 0; return; } this.naT += dt; if (this.bT >= (b.T || 0) && (!b.tot || b.tot() || this.bT > 9) && this.naT >= (b.na ?? .3)) this.volgende(); }
+  erna() { const w = this.nogKlaar; if (w) { this.nogKlaar = null; w(); } }
+  camera(t, P, L) { const { sp } = this, [p, l, f] = SHOT[this.shot]?.(this.shotT) || this.eigen(this.shot, this.shotT); P.set(p[0] + sp.OFF.x, p[1] + sp.OFF.y, p[2] + sp.OFF.z); L.set(l[0] + sp.OFF.x, l[1] + sp.OFF.y, l[2] + sp.OFF.z); return f; }
+
+  // ---------------- wakker worden ----------------
+  // kort = je speelt het gevecht los na (Fights): hij staat al, alleen het hek gaat open en de neushoorn komt binnen
+  begin(kort = false) {
+    const { S, sp } = this, { kooi, loge } = sp, G = S.geluid, h = S.held, r = this.r, zw = k => { sp.zwart.style.opacity = klem(k, 0, 1); }; sp.fase = 'film'; this.ligT = 1.0; kooi.alleLampen(.15); kooi.logeK = .05; kooi.tunnelK = 0; sp.wild = .1; zw(1); sp.stilte = .25; this.neusZ = -16.6; this.neusV = 0; this.inTunnel = true; r.eigenK = 0; r.oogK = 0; this.Y = PI;
+    /* hij ligt met zijn gezicht in het zand (lighouding.js), en staat straks zelf op */ h.vlucht = { kooi: true, af: { get x() { return S.p.x; }, get y() { return sp.OFF.y; }, get z() { return S.p.z; } }, tijd: () => this.ligT, stand: t => ligStand(t, Math.sin(sp.t * 2.6), PI) }; const lig = (tot, snel) => (t, dt) => { this.ligT = Math.min(tot, this.ligT + dt * snel); };
+    const slaan = i => { kooi.lampK[i] = 1; kooi.dim(); klink(S, 'J34', .8, { toon: .94 + .03 * i }, () => { G.klap(.45); G.blik(.25); }); sp.schud(.03); };
+    const L = [
+      { s: 'zwart', T: 1.5, na: 0, doe: () => { G.klap(.25); }, bij: t => { zw(1); } },
+      { s: 'gezicht', z: 'HX01', na: .7, bij: t => { /* zijn ogen gaan open, vallen nog een keer dicht */ zw(1 - glad(.25, .75, t) + .85 * glad(1.0, 1.25, t) * (1 - glad(1.35, 1.8, t))); } },
+      { s: 'gezicht', z: 'KX01', na: .35, doe: () => zw(0), bij: t => { if (t > 1.6) this.naarShot('rug'); } },
+      { s: 'gezicht', z: 'HX02', na: .4 },
+      { s: 'rug', z: 'KX02', na: .5 },
+      { s: 'opkijk', T: 1.5, na: 0, bij: lig(1.62, .55) },
+      { s: 'lampen', T: 4.3, na: 0, bij: (t, dt) => { this.ligT = Math.min(1.93, this.ligT + dt * .075); /* hij komt langzaam op een knie */ [4, 0, 2, 5, 1, 3].forEach((i, n) => this.op(.45 + n * .42, 'l' + n, () => slaan(i))); this.op(2.75, 'loge', () => { kooi.logeK = 1; kooi.dim(); klink(S, 'J34', .9, { toon: 1.15 }, () => { G.klap(.5); G.ping?.(.4); }); }); this.op(2.95, 'juich', () => { sp.wild = 1.4; sp.stilte = 1; klink(S, 'J31', .8, {}, () => G.stem(210, 260, 1.8, .13, { hz: 23, diep: .8, toon: 900, ruis: .95, op: .3 })); loge.juich(); }); } },
+      { s: 'sta', T: 1.9, na: 0, doe: () => this.kijkt(KOP.don), bij: (t, dt) => { this.ligT += dt * .78; if (this.ligT > 2.73 && h.vlucht?.kooi) h.vlucht = null; } },
+      { s: 'don', z: 'DX01', na: .3, bij: t => { this.ligT += 1 / 60; if (this.ligT > 2.73 && h.vlucht?.kooi) h.vlucht = null; const n = this.q?.n || 0; if (n > 41) this.naarShot('wijd'); if (n > 52 || !this.q) this.naarShot('donlaag'); this.op(.1, 'w', () => { sp.wild = 1; }); } },
+      { s: 'pinch', z: 'PX01', na: .3 },
+      { s: 'dondicht', z: 'DX02', na: .45, doe: () => { sp.wild = .3; }, bij: () => { if ((this.q?.n || 0) > 58) this.naarShot('donlaag'); } },
+      { s: 'held', z: 'HX03', na: .7, doe: () => { sp.stilte = .35; } },
+      { s: 'dondicht', z: 'DX03', na: .8, bij: t => { sp.stilte = 1; if ((this.q?.n || 0) > 40) { this.naarShot('loge'); this.op(0, 'lach', () => { sp.wild = 1.4; loge.allen([['pinch', { gez: 'trots', L: 'loop', R: 'loop' }], ['vinnie', { gez: 'lach', R: 'toppen', nader: .3 }], ['sledge', { gez: 'lach', L: 'buik', R: 'buik' }]], 3); klink(S, 'J31', .55, {}, () => G.stem(200, 230, 1.4, .10, { hz: 9, diep: .9, toon: 900, ruis: .9, op: .1 })); }); } } },
+      { s: 'dondicht', z: 'DX04', na: .5 },
+      { s: 'sledge', z: 'SX01', na: .1, doe: () => { sp.wild = .5; loge.doe('sledge', { L: 'deur', R: 'deur', lijf: [.2, -.1, 0] }); }, bij: t => { kooi.wiel.rotation.z += .012; } },
+      { s: 'hek', T: 3.2, na: 0, doe: () => { klink(S, 'J35', .9, {}, () => { G.kraak(.7); G.blik(.4); }); kooi.tunnelK = .18; kooi.dim(); }, bij: (t, dt) => { const u = glad(.2, 2.6, t), stap = u + .012 * Math.sin(t * 19) * (t < 2.6 ? 1 : 0); kooi.zetHek(klem(stap, 0, 1), t < 2.6 ? 1 : 0); kooi.wiel.rotation.z += dt * 2.4 * (t < 2.6 ? 1 : 0); this.op(.9, 'k1', () => { if (!S.klank?.kan('J35')) G.blik(.25); }); this.op(1.7, 'k2', () => { if (!S.klank?.kan('J35')) G.kraak(.5); }); this.op(2.62, 'dicht', () => { sp.schud(.08); if (!S.klank?.kan('J35')) G.klap(.8); }); } },
+      { s: 'sledge', z: 'SX02', na: .3 },
+      { s: 'ogen', z: 'KX03', na: .25, doe: () => { this.botsNeus(false); this.neusV = 0; r.oogK = 0; sp.stilte = .3; this.kijkt([0, 1.8, -13]); kooi.tunnelK = 0; kooi.dim(); }, bij: (t, dt) => { r.oogK = .8 * (t < .5 ? 0 : t < .62 ? 1 : t < .8 ? .2 : 1); r.oogG = r.oogK * 1.15; this.op(.5, 'o', () => { klink(S, 'J36', .35, { toon: .7 }, () => G.grom(.9)); }); if (t > .9) this.neusV = .55; if (t > 2.4) this.naarShot('tunnel'); } },
+      { s: 'uit', T: 2, na: 0, tot: () => this.neusZ >= -4.45, bij: (t, dt) => { this.neusV = mix(this.neusV, 3.6, 1 - Math.exp(-2 * dt)); kooi.tunnelK = .35 * glad(0, 1, t); kooi.dim(); r.oogG = .9 * (1 - glad(-13, -9.5, this.neusZ)); r.eigenK = glad(-13, -9.5, this.neusZ); sp.stilte = .7; } },
+      { s: 'brul', T: 2.5, na: 0, bij: (t, dt) => { r.eigenK = 1; r.oogG = 0; const u = glad(.35, .6, t) * (1 - glad(2.1, 2.5, t)); r.oog = u; r.oogK = 1; r.pose = { y: -.06 * glad(.0, .35, t) + .10 * u, p: .12 * glad(0, .35, t) - .24 * u, ro: 0, z: -.1 * glad(0, .35, t) + .18 * u, kx: .38 * glad(0, .35, t) - .86 * u, ky: .22 * Math.sin(t * 3.1) * u, kz: .08 * Math.sin(t * 5) * u, tr: 1.1 * u }; this.op(.38, 'brul', () => { klink(S, 'J36', 1, {}, () => G.brul(1.25)); sp.schud(.26); sp.wild = 1.5; sp.stilte = 1; loge.juich(); }); if (t > .4 && t < 1.9) sp.schud(.10); } },
+      { s: 'schouder', z: 'KX04', na: .25, doe: () => { this.kijkt([0, 2.0, -4.4]); r.pose = null; loge.donStaat(false); }, bij: (t, dt) => { const n = this.q?.n || 0; if (n > 47 && n < 74) this.naarShot('snuit'); else if (n >= 74) this.naarShot('heldlaag'); if (t > 1.2) kooi.zetHek(1 - glad(1.2, 1.9, t), t < 1.9 ? .6 : 0); this.op(1.9, 'dicht', () => { G.klap(.5); sp.schud(.04); }); } }
+    ];
+    const K_ = [
+      { s: 'hek', z: 'SX01', T: 2.9, na: 0, doe: () => { this.ligT = 3; kooi.alleLampen(1); kooi.logeK = 1; sp.wild = .8; sp.stilte = .8; this.neusZ = -15.4; this.botsNeus(false); loge.doe('sledge', { L: 'deur', R: 'deur', lijf: [.2, -.1, 0] }); klink(S, 'J35', .9, {}, () => { G.kraak(.7); G.blik(.4); }); kooi.tunnelK = .18; kooi.dim(); this.kijkt([0, 1.9, -12]); }, bij: (t, dt) => { zw(1 - glad(0, .45, t)); kooi.zetHek(klem(glad(.1, 2.2, t) + .012 * Math.sin(t * 19) * (t < 2.2 ? 1 : 0), 0, 1), t < 2.2 ? 1 : 0); kooi.wiel.rotation.z += dt * 2.4 * (t < 2.2 ? 1 : 0); r.oogK = .8 * glad(.5, .7, t); r.oogG = r.oogK * 1.15; if (t > 1.5) this.neusV = .8; this.op(2.22, 'dicht', () => { sp.schud(.08); if (!S.klank?.kan('J35')) G.klap(.8); }); } },
+      ...L.filter(b => b.s === 'uit' || b.s === 'brul')
+    ]; if (kort) { h.vlucht = null; this.ligT = 3; }
+    this.speel('kooibegin', kort ? K_ : L, over => { zw(0); this.inTunnel = false; if (h.vlucht?.kooi) h.vlucht = null; this.Y = null; this.kijkt(null); r.pose = null; r.oogK = 1; r.eigenK = 1; r.oogG = 0; sp.stilte = 1; this.botsNeus(true); if (over) { sp.zetHeld(sp.start); h.vlucht = null; } if (S.kijkje) { S.plekken.verder('kooi'); return; } sp.vecht(); });
+  }
+  // de neushoorn loopt langs een vaste lijn uit de tunnel
+  neus(dt, tot = -4.4) { const { sp } = this, o = sp.neus, r = o.robot; if (this.neusZ >= tot) { this.neusZ = tot; this.neusV = 0; } this.neusZ += this.neusV * dt; r.yaw = 0; r.y0 = .02; o.rb.setTranslation({ x: sp.OFF.x, y: .02 + o.hy, z: sp.OFF.z + this.neusZ }, true); o.rb.setLinvel({ x: 0, y: 0, z: this.neusV }, true); o.rb.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true); }
+
+  // waar zijn goede oog is, in maten van de kuil
+  oogPlek() { const M = this.sp.neus.vorm3, q = this.op_ ??= v3(); if (!M?.kop) return q.set(1, .6, 0); M.kop.updateWorldMatrix(true, false); return this.sp.lok(M.kop.localToWorld(q.set(.30, .125, .52)), q); }
+
+  // ---------------- het einde ----------------
+  // los = hij komt uit Scenes: dan ligt de neushoorn er meteen
+  einde(los = false) {
+    const { S, sp } = this, { kooi, loge } = sp, G = S.geluid, h = S.held, o = sp.neus, r = this.r, R = S.robots, zw = k => { sp.zwart.style.opacity = klem(k, 0, 1); }; sp.fase = 'einde'; sp.tempo = 1; S.baas.wis(); zw(0); kooi.logeK = 1; kooi.lampK.forEach((k, i) => { kooi.lampK[i] = Math.max(k, .55); }); /* de gebroken lampen komen half terug: je moet gezichten zien */ kooi.dim(); if (los) { r.ronde = 3; kooi.herstel([]); for (let i = 0; i < K.N; i++) if (i !== 12 && ![2, 6, 9, 15, 18, 22].includes(i)) kooi.breek(i); }
+    const Q = this.eindQ = sp.lok(o.rb.translation(), v3()), a0 = r.yaw; let ligt = !los; const N = { x: .2, z: -1.6, yaw: .42 }, H = { x: 0, z: 0 }, leg = () => { /* hij blijft daar liggen, ook als de cirkel net opnieuw begon */ if (r.st !== 'dood') { o.leven.nu = 0; R.naar(o, 'dood'); r.S.valt(o); } if (r.t < 5) { r.t = 5; r.val1 = true; } const q = o.rb.translation(); if (Math.hypot(q.x - sp.OFF.x - N.x, q.z - sp.OFF.z - N.z) > .05 || Math.abs(r.yaw - N.yaw) > .01) sp.zetNeus(N.x, N.z, N.yaw); }, neer = () => { /* tijdens een ander beeld: hij ligt voor de rest in het midden, de held bij zijn kop */ sp.zetNeus(N.x, N.z, N.yaw); leg(); this.hou = leg; const vx = Math.sin(N.yaw), vz = Math.cos(N.yaw); H.x = N.x + vx * 3.9 - vz * .55; H.z = N.z + vz * 3.9 + vx * .55; const yaw = Math.atan2(N.x + vx * 1.6 - H.x, N.z + vz * 1.6 - H.z); sp.zetHeld({ x: H.x, y: .02, z: H.z, yaw }); h.vlucht = null; this.Y = yaw; this.Hy = yaw; this.kijkt([N.x + vx * 1.7, .9, N.z + vz * 1.7]); };
+    this.eigen = (n, u) => { const vx = Math.sin(N.yaw), vz = Math.cos(N.yaw), kx = N.x + vx * 1.75, kz = N.z + vz * 1.75; switch (n) {
+      case 'neer': { const p = this.eindP ??= sp.p; const dx = Q.x - p.x, dz = Q.z - p.z, l = Math.hypot(dx, dz) || 1, zx = -dz / l, zz = dx / l, m = [(Q.x + p.x) / 2, (Q.z + p.z) / 2], s = Math.hypot(m[0] + zx * 6, m[1] + zz * 6) < Math.hypot(m[0] - zx * 6, m[1] - zz * 6) ? 1 : -1; return [[klem(m[0] + zx * 6.4 * s, -9.5, 9.5), 1.5 + .06 * u, klem(m[1] + zz * 6.4 * s, -9.5, 9.5)], [m[0], .9, m[1]], 48]; }
+      case 'erbij': return [[H.x + 2.4 - .06 * u, 1.0, H.z + 2.2], [mix(H.x, kx, .5), .95, mix(H.z, kz, .5)], 47];
+      case 'nee': return [[kx * .35 + H.x * .65 - .75, 1.22, kz * .55 + H.z * .45], [H.x, 1.47, H.z], 25];
+      case 'zegdicht': return [[H.x - .52 + .02 * u, 1.53, H.z - 1.12 + .02 * u], [H.x, 1.45, H.z], 32]; /* zijn gezicht: hier zegt hij het echt */
+      case 'zeg': return [[H.x - 1.0 + .03 * u, 1.70, H.z - 1.75], [H.x, 1.50, H.z], 36];
+      case 'over': return [[H.x + 1.0, 1.12, H.z + 1.95 + .05 * u], [-.25, 3.7, -12], 50];
+      case 'oog': { const e = this.oogPlek(); return [[e.x + vx * 1.05 + vz * .85 - .03 * u, e.y + .55, e.z + vz * 1.05 - vx * .85], [e.x - .04, e.y + .02, e.z - .04], 32]; }
+      case 'twee': { const s = Math.sin(this.Hy ?? 0), c = Math.cos(this.Hy ?? 0); return [[H.x - s * 1.55 + c * .75, 1.75, H.z - c * 1.55 - s * .75], [H.x + s * .3, 1.32, H.z + c * .3], 38]; }
+      case 'hoog': return [[-.6, 8.3 + .05 * u, 8.0], [.1, .6, -2.2], 58]; default: return SHOT.wijd(u); } };
+    const stil = () => { sp.stilte = .12; }, L = [
+      ...(los ? [] : [{ s: 'neer', T: 2.6, na: 0, doe: () => { this.eindP = sp.p; sp.wild = .1; sp.stilte = .1; klink(S, 'J33', .7, {}, null); }, bij: t => { this.op(.1, 'zak', () => klink(S, 'J47', .8, { pos: { ...o.rb.translation() } }, () => { G.grom(.8); G.sis?.(0); })); this.kijkt([Q.x, .8, Q.z]); } }]),
+      { s: 'don', z: 'DX11', na: .9, doe: () => { loge.donStaat(true); loge.allen([['pinch', { gez: 'schrik', L: 'hap', R: 'hap' }], ['vinnie', { gez: 'benieuwd', R: 'keel' }], ['sledge', { gez: 'sip', L: 'vuisten', R: 'vuisten' }]], 6); neer(); stil(); }, bij: () => { if ((this.q?.n || 0) > 5) this.naarShot('dondicht'); } },
+      { s: 'erbij', T: 1.7, na: 0, bij: t => { this.op(.5, 'weg', () => { this.wapen_ = 'zwaard'; this.wapen1 = 'vuisten'; }); this.op(.6, 'een', () => { this.wapen1 = null; }); } },
+      { s: 'nee', z: 'HX06', na: .8, bij: t => { if (t > .1) { this.kijkt(KOP.don); } } },
+      { s: 'zeg', z: 'HX07', na: .6, doe: () => { const y = Math.atan2(-H.x, -12 - H.z); this.Y = this.Hy = y; }, bij: () => { const n = this.q?.n || 0; if (n > 24 && n < 52) this.naarShot('over'); else if (n >= 52) { this.naarShot(n < 62 ? 'zeg' : 'zegdicht'); if (n < 60) this.kijkt([N.x + Math.sin(N.yaw) * 1.7, .8, N.z + Math.cos(N.yaw) * 1.7]); else this.kijkt(KOP.don); } } },
+      { s: 'oog', T: 2.5, na: 0, bij: t => { r.oogG = .55 * (r.oogOp || 0); r.oogOp = .42 * glad(.7, 1.0, t) * (t > 1.15 && t < 1.27 ? .2 : 1) * (.9 + .1 * Math.sin(t * 5)); this.op(.7, 'z', () => klink(S, 'J36', .16, { toon: .6 }, () => G.grom(.35))); } },
+      { s: 'sledge', z: 'SX05', na: .7 },
+      { s: 'dondicht', z: 'DX12', na: 1.2, doe: () => { this.kijkt(KOP.don); }, bij: () => { const n = this.q?.n || 0; this.naarShot(n > 20 && n < 41 ? 'donlaag' : 'dondicht'); } },
+      { s: 'loge', T: 1.3, na: 0 },
+      { s: 'dondicht', z: 'DX13', na: .7 },
+      { s: 'twee', z: 'KX20', na: .35, doe: () => { this.kijkt([H.x * .5, 1.4, -6]); } },
+      { s: 'zeg', z: 'HX08', na: .5 },
+      { s: 'hoog', T: 4.4, na: 0, doe: () => { this.kijkt([N.x, .8, N.z]); }, bij: t => { [3, 0, 5, 1, 2, 4].forEach((i, n) => this.op(.7 + n * .42, 'l' + n, () => { kooi.lampK[i] = 0; r.eigenK = 1 - (n + 1) / 6.5; if (n === 5) kooi.logeK = 0; kooi.dim(); klink(S, 'J34', .6, { toon: .8 }, () => { G.klap(.35); G.tik(.7, 500); }); })); r.oogOp = .42; zw(glad(3.5, 4.2, t)); } }
+    ];
+    /* los nagespeeld: alleen dat hij hem spaart, zonder het gesprek over het werk */ const kort = sp.apart && !los, K_ = kort ? L.filter(b => ['neer', 'erbij', 'nee', 'oog', 'sledge', 'hoog'].includes(b.s) || b.z === 'DX11') : L; this.speel('kooieinde', K_, () => { zw(1); this.hou = null; this.kijkt(null); sp.fase = 'klaar'; if (this.wapen_) { h.wapen = this.wapen_; this.wapen_ = null; } if (kort) { S.plekken.menu(uitslag('kooi', 'Robo Rhino beaten', sp.klokT)); return; } if (!S.kijkje) { if (sp.klokT > 0) klok('kooi', sp.klokT); S.plekken.bewaar({ kooi: true }); } S.plekken.einde({ kop: 'To be continued', tekst: 'You start tomorrow.<br>Nobody said what the job is.' }); });
+  }
+}

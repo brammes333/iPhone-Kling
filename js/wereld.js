@@ -113,7 +113,7 @@ export function reken(o) {                          // alles wat uit vorm en sto
 // De levende wereld: vaste blokken, losse voorwerpen, luchtstoten, klappen en terugzetten
 export class Wereld {
   constructor(R, g) {
-    this.R = R; const w = this.world = new R.World({ x: 0, y: -g, z: 0 }), M = R.CoefficientCombineRule; this.opHandle = new Map(); this.ev = [];
+    this.R = R; const w = this.world = new R.World({ x: 0, y: -g, z: 0 }), M = R.CoefficientCombineRule; /* na elke stap loopt Rapier alle vormen van de hele stad na, voor het geval een zacht lichaam gescheurd is. Die zijn hier niet: dat scheelt bijna een kwart van de rekentijd */ w.mapNewSoftBodies = () => {}; this.opHandle = new Map(); this.ev = [];
     const vast = w.createRigidBody(R.RigidBodyDesc.fixed()); for (const b of B) { b.q = quat(b.r); w.createCollider(R.ColliderDesc.cuboid(b.s[0] / 2, b.s[1] / 2, b.s[2] / 2).setTranslation(...b.p).setRotation(b.q).setFriction(.9).setFrictionCombineRule(M.Min).setRestitution(0).setRestitutionCombineRule(M.Max), vast); }
     this.los = LOS.slice(0, MAX_LOS).map(o => this.maak({ ...o }));
   }

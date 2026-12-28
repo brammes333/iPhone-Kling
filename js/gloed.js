@@ -38,6 +38,9 @@ void main() {
   gl_FragColor = vec4(clamp(c, 0., 1.), 1.);
 }`;
 
+/* waar het spel met deze gloed tekent: overal in het verhaal. Alleen het oefenveld gaat rechtstreeks naar het scherm. Het spel, het pauzemenu en het laden op de achtergrond kijken allemaal hier */
+export const gloedAan = S => !!(S.riool.aan || S.spin.aan || S.stad.aan || S.plek);
+const LEEG = new T.Object3D(); /* elke keer dat er ergens iets aan een tafereel gehangen wordt telt bij_ op: alleen dan kan er een nieuwe lamp zijn */ let bij_ = 0; { const X = T.Object3D.prototype, oud = X.add; X.add = function (...a) { bij_++; return oud.apply(this, a); }; }
 export class Gloed {
   constructor(ren) {
     this.ren = ren; this.wijd = 0; this.zuinig = false; this.kan = null; this.w = this.h = 0; this.tel = 0;
@@ -57,7 +60,16 @@ export class Gloed {
     const { ren } = this; try { const gl = ren.getContext(); if (!ren.extensions.has('EXT_color_buffer_float') && !ren.extensions.has('EXT_color_buffer_half_float')) return false; this.maak(); let goed = true; for (const d of [this.beeld, this.trap[0]]) { ren.setRenderTarget(d); if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE) goed = false; } ren.setRenderTarget(null); if (!goed) this.weg(); return goed; } catch (e) { ren.setRenderTarget(null); this.weg(); return false; }
   }
   stap(stof, bron, doel, b) { const q = stof.uniforms; q.a.value = bron.texture; q.px.value.set(1 / bron.width, 1 / bron.height); if (b) q.b.value = b.texture; this.vel.material = stof; this.ren.setRenderTarget(doel); this.ren.render(this.sc, this.oog); }
-  teken(scene, camera, aan) {
+  /* alle stoffen tegelijk laten klaarzetten door de videokaart, voor hetzelfde beeld als waar teken op tekent: een voor een, bij het eerste beeld, duurt ruim twee keer zo lang */ klaarzetten(scene, camera) { const { ren } = this; if (this.kan === false) { ren.compile(scene, camera); return; } if (!this.w) { const m = ren.getDrawingBufferSize(new T.Vector2()); this.w = m.x; this.h = m.y; } if (this.kan === null) this.kan = this.kijkOfHetKan(); if (this.kan && !this.beeld) this.maak(); const oud = ren.getRenderTarget(); ren.setRenderTarget(this.kan ? this.beeld : null); ren.compile(scene, camera); ren.setRenderTarget(oud); }
+  /* tijdens het laden (achtergrond.js): de grote beelden alvast maken, en de vier stappen van de gloed zelf laten klaarzetten */
+  vooraf() { const { ren } = this; if (!this.w) { const m = ren.getDrawingBufferSize(new T.Vector2()); this.w = m.x; this.h = m.y; } if (this.kan === null) this.kan = this.kijkOfHetKan(); if (!this.kan) return; if (!this.beeld) this.maak(); const oud = ren.getRenderTarget(); for (const [stof, doel] of [[this.helder, this.trap[0]], [this.neer, this.trap[0]], [this.op, this.trap[0]], [this.slot, null]]) { this.vel.material = stof; ren.setRenderTarget(doel); ren.compile(this.sc, this.oog); } ren.setRenderTarget(oud); }
+  /* three tekent de schaduwen met het aantal lampen van het vorige beeld. Kom je ergens waar meer of minder lampen zijn, dan maakt hij alleen voor dat ene beeld nieuwe programma's, en staat het beeld stil. Daarom hoort hij het hier eerst */
+  lampen(scene, camera) { let n = 0; if (this.lampB !== bij_ || this.lampT !== scene) { this.lampB = bij_; this.lampT = scene; this.lampL = []; this.lampT_ = new Set(); scene.traverse(o => { if (o.isLight) { this.lampL.push(o); let p = o; while (p.parent && p.parent !== scene) p = p.parent; this.lampT_.add(p); } }); } for (const o of this.lampL) { let p = o; while (p && p.visible && p !== scene) p = p.parent; if (p === scene && scene.visible) n += (o.isPointLight ? 1 : o.isDirectionalLight ? 1e3 : o.isHemisphereLight ? 1e6 : 1e8) * (o.castShadow ? 101 : 1); } if (n === this.lampN && scene === this.lampS) return; this.lampN = n; this.lampS = scene; this.ren.compile(LEEG, camera, scene); }
+  /* vaste dingen en losse spullen die verder weg zijn dan de camera kan kijken. three loopt ze anders elk beeld allemaal langs, voor het beeld en nog eens voor elke schaduw. Alleen tijdens het tekenen staan ze even uit, en nooit iets met een lamp erin (dan zou het aantal lampen veranderen) */
+  verVan(vast, los) { const bak = new T.Box3(); this.los_ = los; this.vast_ = vast.map(o => { bak.makeEmpty().setFromObject(o); const b = bak.isEmpty() ? null : bak.getBoundingSphere(new T.Sphere()); return b && [o, b.center, b.radius + 5]; }).filter(Boolean); }
+  verweg(scene, camera) { const uit = [], c = camera.position, d = camera.far + 110; if (!this.vast_ || camera.parent) return uit; const kijk = (o, p, r) => { if (o.visible && p.distanceToSquared(c) > (d + r) ** 2 && o.parent === scene && !this.lampT_.has(o)) { o.visible = false; uit.push(o); } }; for (const [o, p, r] of this.vast_) kijk(o, p, r); for (const { m3 } of this.los_) if (m3) kijk(m3, m3.position, 12); return uit; }
+  teken(scene, camera, aan) { this.lampen(scene, camera); const uit = this.verweg(scene, camera); try { this.teken_(scene, camera, aan); } finally { for (const o of uit) o.visible = true; } }
+  teken_(scene, camera, aan) {
     const { ren } = this; if (!aan || this.kan === false) { if (this.beeld) this.weg(); ren.render(scene, camera); return; }
     if (!this.w) { const m = ren.getDrawingBufferSize(new T.Vector2()); this.w = m.x; this.h = m.y; }
     if (this.kan === null && !(this.kan = this.kijkOfHetKan())) { ren.render(scene, camera); return; }

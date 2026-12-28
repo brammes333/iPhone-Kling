@@ -138,7 +138,7 @@ export class Riool {
   genadeUit(o, kant, held, over) {
     const R = this.w.vijanden, r = o.robot, q = r.S.naastPlek(o, kant), pos = r.S.mikPunt(o); if (held) { held.vlucht = null; if (over) { held.geenBots?.(o.rb, false); held.naLos = null; this.zetHeld(held, { ...q, y: q.y + .02, yaw: r.yaw + kant * .53 }, held.leven); } held.genees?.(KROKODIL.herstel, pos); } o.leven.nu = 0; o.stuk = Infinity; o.rb.setEnabled(false); Object.assign(r, { st: 'weg', kopV: null, spartel: 0 }); R.zeg(o, 'kill', { herstel: KROKODIL.herstel, film: true });
   }
-  filmUit(held, over = true) { const f = this.film; if (!f) return; this.film = null; if (held) held.vrijT = 1.2; f.klaar?.(held, over); this.zeg('film', { aan: false, soort: f.soort }); if (f.soort === 'genade' && held && this.bomKan()) this.bomIn(held); }
+  filmUit(held, over = true) { const f = this.film; if (!f) return; this.film = null; if (over) this.stilTril?.(); /* overgeslagen: dan trilt er niets na */ if (held) held.vrijT = 1.2; f.klaar?.(held, over); this.zeg('film', { aan: false, soort: f.soort }); if (f.soort === 'genade' && held && this.bomKan()) this.bomIn(held); }
   kamerIn(p, K, r) { return Math.hypot(p.x - K.x, p.z - K.z) < r && p.y > 0; }
   naarFase(f, punt, held) { this.fase = f; if (punt && punt !== this.punt) { this.punt = punt; const q = PUNTEN[punt]; if (held) held.start = { x: q.x, y: q.y || 0, z: q.z }; this.zeg('punt', { id: punt }); } }
   faseStap(held, p, dt) {

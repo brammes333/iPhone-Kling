@@ -1,5 +1,7 @@
 // Klimmen van rots naar rots op de klimobjecten, en opvangen, glijden en afspringen op gewone muren.
 // Bij het klimmen kiest het spel per greep eerst een voet, dan duwt dat been, en dan pas gaat de hand. Er staan altijd drie punten vast.
+import { LADDER } from './ladder.js';
+import { GANG } from './ladderstap.js';
 import { CFG, V, sprongSnelheid } from './fysica.js';
 import { WANDEN } from './wereld.js';
 const klem = (x, a, b) => Math.max(a, Math.min(b, x)), glad = (a, b, x) => { x = klem((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, OMLAAG = { x: 0, y: -1, z: 0 };
@@ -10,17 +12,19 @@ export const KLIM = {
 };
 export const KlimRegels = {
   // ---------------- muur en rand zoeken ----------------
-  muurStraal(p, y, d, afst) { const h = this.world.castRayAndGetNormal(new this.R.Ray({ x: p.x, y: p.y + y, z: p.z }, { x: d.x, y: 0, z: d.z }), afst, true, undefined, undefined, undefined, this.lijf, k => !k.parent()?.isDynamic()); return h && Math.abs(h.normal.y) < 0.35 && h.normal.x * d.x + h.normal.z * d.z < -0.55 ? { d: h.timeOfImpact, n: h.normal } : null; },
+  muurStraal(p, y, d, afst) { const h = this.world.castRayAndGetNormal(new this.R.Ray({ x: p.x, y: p.y + y, z: p.z }, { x: d.x, y: 0, z: d.z }), afst, true, undefined, undefined, undefined, this.lijf, k => !k.parent()?.isDynamic() && !k.rijdt); return h && Math.abs(h.normal.y) < 0.35 && h.normal.x * d.x + h.normal.z * d.z < -0.55 ? { d: h.timeOfImpact, n: h.normal } : null; },
   // hoogte van de rand boven deze plek van de muur, of null
   randBoven(p, n, d, laag, hoog) { const x = p.x - n.x * (d + .12), z = p.z - n.z * (d + .12), t = this.straalNeer(x, p.y + hoog, z, hoog - laag); return t !== null && t > 1e-4 ? p.y + hoog - t : null; },
   mantelNaar(p, d, af, laag = -.35, hoog = 1.45) { const n = { x: -d.x, z: -d.z }, y = this.randBoven(p, n, af, laag, hoog); if (y === null) return false; const o = { x: p.x + d.x * (af + .34), z: p.z + d.z * (af + .34) }, r = this.straalNeer(o.x, y + .5, o.z, .9); if (r === null || r < .05) return false; this.zetMantel(p, { x: o.x, y: y + .5 - r + CFG.zweefhoogte + .01, z: o.z }, { x: p.x + d.x * af, y: y + .5 - r, z: p.z + d.z * af, n }); return true; },
   zetMantel(p, naar, rand, T = CFG.mantelDuur) { this.mantel = { t: 0, T, van: { ...p }, naar, rand }; this.klim = null; this.kijk = { x: -rand.n.x, z: -rand.n.z }; this.ev.push({ t: 'optrekken' }); },
   zoekKlim(dt, i, p, v, inp, dasht) {
-    if (this.klimWacht > 0 || dasht || this.rolT > 0 || this.zweeft || this.saltoT > 0 || this.omverT > 0 || this.wankelT > 0) return; const vh = Math.hypot(v.x, v.z), d = inp || (vh > 1.5 ? { x: v.x / vh, z: v.z / vh } : this.gesprongen && !this.opGrond && v.y < -.5 ? this.kijk : null); if (!d) { return; }
+    if (this.klimWacht > 0 || dasht || this.rolT > 0 || this.zweeft || this.saltoT > 0 || this.omverT > 0 || this.wankelT > 0) return; const vh = Math.hypot(v.x, v.z), d = inp || (vh > 1.5 ? { x: v.x / vh, z: v.z / vh } : this.gesprongen && !this.opGrond && v.y < -.5 ? this.kijk : null); if (this.vanBoven(p, v, vh)) return; if (!d) { return; }
     if (this.opGrond) { if (inp && !this.haak) { const W = this.wandBij(p, inp, .66); if (W && !this.hurk) this.pakRots(p, W); } return; } // op de grond alleen bij een klimobject
     if (this.sprong === 'kat' && v.y < 5 && this.luchtT > .1) { this.pakWand(p, this.kijk, .6); return; }
     if (this.luchtT > .08 && v.y < 6.5 && this.straalNeer(p.x, p.y, p.z, CFG.zweefhoogte + .30) === null) this.pakWand(p, d, inp ? .74 : .52);
   },
+  // hij stapt rustig over de rand waar een ladder hangt: dan draait hij zich om en pakt hem
+  vanBoven(p, v, vh) { if (this.opGrond || this.gesprongen || this.haak || vh > 5.2 || v.y > .5 || this.luchtT > .5) return false; for (const W of WANDEN) { if (!W.ladder) continue; const x = p.x - W.p[0], z = p.z - W.p[2], af = x * W.n.x + z * W.n.z, u = x * W.e.x + z * W.e.z; if (af < .12 || af > .95 || Math.abs(u) > .55 || p.y > W.top + CFG.zweefhoogte + .1 || p.y < W.top - .9) continue; if (this.pakRots({ x: p.x, y: Math.min(p.y, W.top - .24 - GANG.hang), z: p.z }, W)) return true; } return false; },
   // eerst een rots, dan een rand, dan gewoon de muur
   pakWand(p, d, bereik = .74) {
     const W = this.wandBij(p, d, bereik + .12); if (W && this.pakRots(p, W)) return true; const w = this.muurStraal(p, 0, d, bereik) || this.muurStraal(p, -.35, d, bereik); if (!w) return false; const l = Math.hypot(w.n.x, w.n.z), n = { x: w.n.x / l, z: w.n.z / l }, v = this.snel();
@@ -80,12 +84,13 @@ export const KlimRegels = {
   uVan(W, p) { return (p.x - W.p[0]) * W.e.x + (p.z - W.p[2]) * W.e.z; },
   rotsY(g) { return g.y + g.dy; },                   // bovenkant, waar vingers en tenen op rusten
   pakRots(p, W) {
+    if (W.ladder) return this.pakLadder(p, W);
     const u = this.uVan(W, p), y = p.y + KLIM.hang - .04, v = this.snel(); let best = null; for (let a = 0; a < W.g.length; a++) { const A = W.g[a]; if (Math.abs(A.u - (u - .22)) > .62 || Math.abs(A.y - y) > .62) continue; for (let b = 0; b < W.g.length; b++) { const B = W.g[b]; if (Math.abs(B.u - (u + .22)) > .62 || Math.abs(B.y - y) > .62 || a === b && A.s !== 'groot' || B.u - A.u < (a === b ? 0 : .12) || B.u - A.u > .95 || Math.abs(A.y - B.y) > .7) continue; const s = Math.hypot(A.u - u + .22, A.y - y) + Math.hypot(B.u - u - .22, B.y - y) + (a === b ? .3 : 0) + Math.abs(A.y - B.y) * .3; if (!best || s < best.s) best = { s, a, b }; } }
     if (!best) return false; this.klim = { rots: true, W, n: W.n, H: [best.a, best.b], F: [null, null], L: best.a === best.b ? 1 : W.g[best.a].y > W.g[best.b].y ? 0 : 1, stap: null, vu: 0, vy: klem(v.y, -5, 4), rust: 0, t: 0, u, y: p.y, af: Math.max(.3, (p.x - W.p[0]) * W.n.x + (p.z - W.p[2]) * W.n.z), zak: 0, kijkU: 0, kijkY: 0 }; this.muurAf = KLIM.af; this.kijk = { x: -W.n.x, z: -W.n.z }; this.dubbel = this.luchtDash = true; this.muurY = null; this.knalTegen(-(v.x * W.n.x + v.z * W.n.z)); this.beginKlim(); const B = this.lijfDoel(this.klim); this.klim.F = [this.voetPlek(0, B.u, B.y, .64), this.voetPlek(1, B.u, B.y, .76)]; this.ev.push({ t: 'klim' }); return true;
   },
   H(k, i) { const q = k.H[i]; return typeof q === 'number' ? k.W.g[q] : q; },
   // waar zijn lichaam hoort te hangen bij deze handen: onder de hoogste hand, bijna gestrekt
-  lijfDoel(k, H = [this.H(k, 0), this.H(k, 1)]) { const a = H[0], b = H[1], h = Math.max(this.rotsY(a), this.rotsY(b)), l = Math.min(this.rotsY(a), this.rotsY(b)); return { u: (a.u + b.u) / 2, y: h - KLIM.hang + klem((l - h) * .10, -.05, 0) }; },
+  lijfDoel(k, H = [this.H(k, 0), this.H(k, 1)]) { if (k.W.ladder) return this.ladderLijf(k, H); const a = H[0], b = H[1], h = Math.max(this.rotsY(a), this.rotsY(b)), l = Math.min(this.rotsY(a), this.rotsY(b)); return { u: (a.u + b.u) / 2, y: h - KLIM.hang + klem((l - h) * .10, -.05, 0) }; },
   // een rots voor de voet, en anders de zool plat tegen de wand
   voetPlek(f, u, y, laag, zij = .19) {
     const W = this.klim.W, wu = u + (f ? zij : -zij), wy = y - .08 - laag, z = f ? 1 : -1; let best = null; for (let i = 0; i < W.g.length; i++) { const g = W.g[i], du = (g.u - u) * z, gy = this.rotsY(g); if (du < -.02 || du > .50) continue; const s = Math.abs(g.u - wu) * 1.1 + Math.abs(gy - wy) * 1.25; if (Math.abs(gy - wy) < .27 && (!best || s < best.s)) best = { s, i }; } if (best && best.s < .42) { const g = W.g[best.i]; return { u: g.u, y: this.rotsY(g), i: best.i }; } return { u: wu, y: Math.max(W.p[1] + .06, wy), i: -1 };
@@ -94,15 +99,16 @@ export const KlimRegels = {
   kiesRots(k, h, du, dy) {
     const W = k.W, A = this.H(k, h), O = this.H(k, 1 - h), z = h ? 1 : -1, ay = this.rotsY(A), oy = this.rotsY(O), mu = (A.u + O.u) / 2; let best = null; const kan = W.g.map((g, i) => i); const proef = (g, id) => {
       const gy = this.rotsY(g), pu = g.u - A.u, py = gy - ay, pr = pu * du + py * dy, sep = (g.u - O.u) * z, zelf = id === k.H[1 - h]; if (pr < .13 || pr > 1.02 || Math.abs(gy - oy) > .80 || sep > .98 || sep < (Math.abs(du) > .5 ? -.42 : -.12)) return; if (zelf && !(g.s === 'groot' || g.s === 'rand' || Math.abs(du) > .5)) return; const lijn = Math.abs(du) > Math.abs(dy) ? Math.abs(gy - Math.max(ay, oy)) * .8 : Math.abs(g.u - (mu + z * .23)) * 1.1, s = Math.abs(pr - (Math.abs(du) > .5 ? .55 : .62)) + lijn + (sep < .06 ? .35 : 0) + (zelf ? .25 : 0) - (g.s === 'groot' ? .05 : g.s === 'klein' ? -.04 : 0); if (!best || s < best.s) best = { s, id }; };
+    /* op een ladder echt hand voor hand: deze hand gaat de andere voorbij, tot een sport erboven (of eronder), en blijft aan zijn eigen kant */ if (W.ladder && Math.abs(dy) > .5) { const wil = oy + Math.sign(dy) * LADDER.sport; for (const i of kan) if (Math.abs(this.rotsY(W.g[i]) - wil) < .1 && W.g[i].u * z > 0) return { s: 0, id: i }; }
     for (const i of kan) proef(W.g[i], i); if (dy > .5 && W.top - ay < 1.02 && W.top - ay > .05) { const g = { u: klem(mu + z * .20, -W.b / 2 + .1, W.b / 2 - .1), y: W.top, dy: 0, s: 'rand' }, r = best; best = null; if (Math.abs(W.top - oy) <= .95) best = { s: 0, id: g }; best = best && (!r || W.top - ay < .72) ? best : r || best; } return best;
   },
   stapRots(dt, i, p, inp, mag) {
     const k = this.klim, W = k.W, n = W.n, naar = { x: -n.x, z: -n.z }; k.t += dt; this.kijk = { ...naar }; const iu = inp ? inp.x * W.e.x + inp.z * W.e.z : 0, iy = inp ? inp.x * naar.x + inp.z * naar.z : 0;
     if (k.vlieg) return this.stapDyno(dt, p);
     if (i.spring1 && !k.dyno) { if (inp && mag > .3) { const c = this.kiesVer(k, iu, iy); if (c) { k.dyno = { t: 0, ...c }; k.stap = null; this.ev.push({ t: 'dyno' }); } } if (!k.dyno) return this.afzetVan(dt, inp && iy < .3 ? inp : null); }
-    if (k.dyno && this.zakDyno(dt, p, k)) return;
+    if (k.dyno && this.zakDyno(dt, p, k)) return; if (W.ladder && !k.dyno) return this.stapLadder(dt, p, iy, !!inp && mag > .2 && Math.abs(iu) <= Math.abs(iy) * 2.1, mag);
     // --- een nieuwe greep ---
-    if (!k.stap && !k.dyno && inp && mag > .2 && k.t > .22) { let du = 0, dy = 0; if (Math.abs(iu) > Math.abs(iy) * 2.1) du = Math.sign(iu); else { dy = Math.sign(iy); du = Math.abs(iu) > .42 ? Math.sign(iu) * .55 : 0; const l = Math.hypot(du, dy); du /= l; dy /= l; } this.beginGreep(k, du, dy, p, mag); }
+    if (!k.stap && !k.dyno && inp && mag > .2 && k.t > .22 && !(W.ladder && Math.abs(iu) > Math.abs(iy) * 2.1)) { let du = 0, dy = 0; if (W.ladder) dy = Math.sign(iy); /* een ladder gaat alleen op en neer */ else if (Math.abs(iu) > Math.abs(iy) * 2.1) du = Math.sign(iu); else { dy = Math.sign(iy); du = Math.abs(iu) > .42 ? Math.sign(iu) * .55 : 0; const l = Math.hypot(du, dy); du /= l; dy /= l; } this.beginGreep(k, du, dy, p, mag); }
     k.rust = k.stap || k.dyno || inp ? 0 : k.rust + dt; const s = k.stap; let D = this.lijfDoel(k), duw = 0;
     if (s) {
       s.t += dt / s.T; const u = s.t, b = glad(...KLIM.duw, u); D = { u: s.B0.u + (s.B1.u - s.B0.u) * glad(.05, .75, u) + (s.vh - .5) * .05 * Math.sin(Math.PI * klem(u / .6, 0, 1)), y: s.B0.y + (s.B1.y - s.B0.y) * b + .035 * Math.sin(Math.PI * klem((u - .45) / .55, 0, 1)) }; duw = b;
@@ -114,15 +120,15 @@ export const KlimRegels = {
     k.duw = duw; this.naarPlek(dt, p, k, D);
   },
   // lichaam met een veer naar zijn plek: na elke greep zakt hij licht in
-  naarPlek(dt, p, k, D, stijf = 1) { const W = k.W, u = this.uVan(W, p), af = (p.x - W.p[0]) * W.n.x + (p.z - W.p[2]) * W.n.z, w = (k.t < .3 ? 210 : 330) * stijf, d = (k.t < .3 ? 24 : 32); k.vu += (w * (D.u - u) - d * k.vu) * dt; k.vy += (w * (D.y - p.y) - d * k.vy) * dt; const va = klem((KLIM.af - af) * 12, -4, 4); this.muurAf = af; k.u = u; k.y = p.y; this.lijf.setLinvel({ x: W.e.x * k.vu + W.n.x * va, y: k.vy, z: W.e.z * k.vu + W.n.z * va }, true); },
+  naarPlek(dt, p, k, D, stijf = 1) { const W = k.W, u = this.uVan(W, p), af = (p.x - W.p[0]) * W.n.x + (p.z - W.p[2]) * W.n.z, w = (k.t < .3 ? 210 : 330) * stijf, d = (k.t < .3 ? 24 : 32); k.vu += (w * (D.u - u) - d * k.vu) * dt; k.vy += (w * (D.y - p.y) - d * (k.vy - (D.vy || 0))) * dt; const va = klem(((k.afW ?? KLIM.af) - af) * 12, -4, 4); this.muurAf = af; k.u = u; k.y = p.y; this.lijf.setLinvel({ x: W.e.x * k.vu + W.n.x * va, y: k.vy, z: W.e.z * k.vu + W.n.z * va }, true); },
   beginGreep(k, du, dy, p, mag) {
     const A = this.H(k, 0), B = this.H(k, 1), a = this.rotsY(A), b = this.rotsY(B); let h = Math.abs(du) > .8 ? ((B.u - A.u) > .52 ? (du > 0 ? 0 : 1) : (du > 0 ? 1 : 0)) : Math.abs(a - b) < .06 ? 1 - k.L : dy > 0 ? (a < b ? 0 : 1) : (a > b ? 0 : 1);
     let c = this.kiesRots(k, h, du, dy); if (!c || c.s > .75) { const c2 = this.kiesRots(k, 1 - h, du, dy); if (c2 && (!c || c2.s < c.s - .1)) { c = c2; h = 1 - h; } } 
     if (!c) { if (dy < -.5) { const g = this.straalNeer(p.x, p.y, p.z, 1.75); if (g !== null) return this.klimAf({ x: k.n.x * .8, y: -1, z: k.n.z * .8 }, 'neerzet', .5); } if (!k.vol) this.ev.push({ t: 'klimvol' }); k.vol = true; return; } k.vol = false;
-    const H = [this.H(k, 0), this.H(k, 1)]; H[h] = typeof c.id === 'number' ? k.W.g[c.id] : c.id; const B1 = this.lijfDoel(k, H), B0 = { u: k.u, y: k.y }, lg = f => dy < -.3 ? .80 : Math.abs(du) > .8 ? .72 : .66, mis = [0, 1].map(f => { const F = k.F[f]; if (!F) return 9; const q = this.voetPlek(f, B1.u, B1.y, lg(f)); return Math.hypot(F.u - q.u, (F.y - q.y) * 1.2) + (f !== h ? .08 : 0); }), f = mis[0] > mis[1] ? 0 : 1; /* de voet die het verst achterblijft gaat eerst */
+    const H = [this.H(k, 0), this.H(k, 1)]; H[h] = typeof c.id === 'number' ? k.W.g[c.id] : c.id; const B1 = this.lijfDoel(k, H), B0 = { u: k.u, y: k.y }, lg = f => dy < -.3 ? .80 : Math.abs(du) > .8 ? .72 : .66, mis = [0, 1].map(f => { const F = k.F[f]; if (!F) return 9; const q = this.voetPlek(f, B1.u, B1.y, lg(f)); return Math.hypot(F.u - q.u, (F.y - q.y) * 1.2) + (f !== h ? .08 : 0); }), f = k.W.ladder && Math.abs(dy) > .5 ? 1 - h /* op een ladder: linkerhand met rechtervoet, en andersom */ : mis[0] > mis[1] ? 0 : 1; /* de voet die het verst achterblijft gaat eerst */
     if (dy < -.3 && B1.y - CFG.zweefhoogte < k.W.p[1] + .06) return this.klimAf({ x: k.n.x * .9, y: -.8, z: k.n.z * .9 }, 'neerzet', .5);
     const fd = this.voetPlek(f, B1.u, B1.y, lg(f)); { const o = k.F[1 - f]; if (o && Math.hypot(o.u - B1.u, o.y - (B1.y - .105)) > .86) k.F[1 - f] = null; } // te ver weg: dat been komt los en hangt opzij als tegengewicht
-     k.stap = { t: 0, T: KLIM.duur - (KLIM.duur - KLIM.snel) * glad(.55, .95, mag), h, vh: h, hDoel: c.id, hVan: k.H[h], f, fDoel: fd, fVan: k.F[f], B0, B1, du, dy, fNeer: false, hNeer: false }; this.ev.push({ t: 'reik', kant: h ? -1 : 1 });
+     k.stap = { t: 0, T: (KLIM.duur - (KLIM.duur - KLIM.snel) * glad(.55, .95, mag)) * (k.W.tempo || 1), h, vh: h, hDoel: c.id, hVan: k.H[h], f, fDoel: fd, fVan: k.F[f], B0, B1, du, dy, fNeer: false, hNeer: false }; this.ev.push({ t: 'reik', kant: h ? -1 : 1 });
   },
   overRand(p, k) { const W = k.W, u = klem(this.uVan(W, p), -W.b / 2 + .3, W.b / 2 - .3), r = this.opWand(W, u, W.top, 0), o = this.opWand(W, u, W.top, -.36), t = this.straalNeer(o.x, W.top + .5, o.z, .9); this.zetMantel(p, { x: o.x, y: W.top + .5 - (t ?? .5) + CFG.zweefhoogte + .01, z: o.z }, { x: r.x, y: W.top, z: r.z, n: { ...W.n } }, .72); },
   // ---------------- sprong naar een verre rots ----------------

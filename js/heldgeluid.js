@@ -1,7 +1,9 @@
 // Wat je hoort van de held zelf (H..), zijn kreten (C..), Kling (K..) en het spel (I..). De opnames speelt klank.js af, de lijst staat in docs/geluid-elevenlabs.md. Hier staat alleen: wanneer, en hoe hard.
 // zag(e) krijgt elke gebeurtenis van de held, wereld(e) die van de wereld, en stap(dt) loopt elk beeld, na de houding van de held. In het openingsfilmpje en in de sprong zwijgt hij: die maken hun eigen geluid (straatgeluid.js, openriool.js, sprong.js). In alle andere filmpjes hoor je hem gewoon.
 import { KAMERS, HAL, langsHal } from './rioolkaart.js';
+import { GALM2 } from './klank.js';
 import { ondiep } from './voetwater.js';
+import { vloer } from './deelgeluid.js';
 const EIGEN = { Muis: 'Z19', Vleermuis: 'F06', Neushoorn: 'O13' }; /* staal op deze beesten maakt hun eigen geluid */
 const klem = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, u) => a + (b - a) * klem(u, 0, 1), VOET = ['Left', 'Right'], zwijgt = f => f === 'opening' || f === 'sprong';
 // hoe hard alles is, bij elkaar. Stappen het zachtst, de slam het hardst
@@ -28,7 +30,7 @@ export class HeldGeluid {
   }
   // in welke ruimte hij is, voor de galm. De opening, de eerste buis en de rattenkamer regelen dat zelf
   plek() {
-    const { S } = this, r = S.riool; if (!r.aan) { S.klank.plek = 'droog'; return; } if (r.film?.soort === 'opening' || r.fase === 'ren' || r.fase === 'muis') return; const p = S.p, a = langsHal(p);
+    const { S } = this, r = S.riool; if (!r.aan) { S.klank.plek = GALM2[S.stem?.deel2?.()] || 'droog'; return; } if (r.film?.soort === 'opening' || r.fase === 'ren' || r.fase === 'muis') return; const p = S.p, a = langsHal(p);
     S.klank.plek = Object.values(KAMERS).some(k => Math.hypot(p.x - k.x, p.z - k.z) < k.r + .5) || r.fase === 'gang' && a.l > 0 && a.l < HAL.l && Math.abs(a.zij) < HAL.half + 1 ? 'zaal' : 'buis';
   }
 
@@ -39,9 +41,10 @@ export class HeldGeluid {
       case 'sprong': if (!e.golf) this.h('H04', HG.sprong, { deel: Math.random() < .5 ? 0 : 2 /* de andere twee beginnen te laat */ }); this.kreet('C01'); break;
       case 'super': this.h('H04', HG.sprong * 1.3, { deel: 0, toon: .9 }); this.kreet('C01'); break;
       case 'losSprong': case 'afzet': this.h('H04', HG.sprong, { deel: 2 }); this.kreet('C01'); break;
+      case 'greep': if (h.klim?.W?.ladder) this.h('X58', .15, { lang: .55, toon: .96 + .1 * Math.random() }, .16); break;
       case 'dyno': case 'optrekken': this.h('H11', HG.cape); this.kreet('C01'); break;
-      case 'dubbel': this.h('H05', HG.dubbel); break; case 'flip': this.h('H11', HG.cape * 1.4); break;
-      case 'dash': case 'luchtdash': this.h('H08', HG.dash, { toon: 1 + .04 * (h.vaartN || 0) }); break;
+      case 'dubbel': this.h('H35', HG.dubbel, { toon: 1.08, wissel: .04 }); break; case 'flip': this.h('H11', HG.cape * 1.4); break;
+      case 'dash': case 'luchtdash': this.h('H35' /* zijn raketlaarzen: de eigenaar koos deze mix zelf (geluid/boosters, nummer 13) */, HG.dash, { toon: 1 + .04 * (h.vaartN || 0), wissel: .04 }); break;
       case 'rol': this.h('H10', HG.rol[+this.nat(S.p)]); break;
       case 'land': this.land(e); break;
       case 'smak': if (e.deel === 'plat') { this.h('H07', HG.hard[1]); this.kreet('C04', 1, 1); } break;
@@ -97,7 +100,7 @@ export class HeldGeluid {
     for (const k of VOET) {
       const f = this.S.fig.voeten.f[k], was = this.st[k]; if (f.stap === was || f.st !== 'staat') continue; this.st[k] = f.stap; if (was === undefined || stil || !h.opGrond || h.zwem || h.sleur || h.flauw || h.rolT > 0 || h.sliding || t - (this.landT ?? -9) < .13) continue;
       const w = this.S.riool.aan ? ondiep(f.p.x, f.p.z) : null, nat = w !== null && f.p.y < w + .02, kamer = nat && ['muis', 'vleermuis'].some(n => Math.hypot(f.p.x - KAMERS[n].x, f.p.z - KAMERS[n].z) < KAMERS[n].r), P = HG.stap;
-      const id = !nat ? 'H01' : kamer ? 'H03' : 'H02', hard = vh < .6 ? P[0] : vh < 7.4 ? mix(P[1], P[2], (vh - 1.5) / 5.9) : mix(P[2], P[3], (vh - 7.4) / 6); if (t - (this.stapT ?? -9) < .10) continue; const q = S_(this, id, hard * (.88 + .24 * Math.random()), f.p); if (q) this.stapT = t;
+      const wat = nat || this.S.riool.aan ? null : vloer(this.S, f.p), id = wat ? wat.id : !nat ? 'H01' : kamer ? 'H03' : 'H02', hard = (wat?.k ?? 1) * vh < .6 ? P[0] : vh < 7.4 ? mix(P[1], P[2], (vh - 1.5) / 5.9) : mix(P[2], P[3], (vh - 7.4) / 6); if (t - (this.stapT ?? -9) < .10) continue; if (id === null) { this.stapT = t; continue; } const q = S_(this, id, hard * (.88 + .24 * Math.random()), f.p); if (q) this.stapT = t;
     }
   }
   haak(h, dt, t) {

@@ -13,7 +13,8 @@ import { Neushoorn } from './neushoorn.js';
 import { golvenStap } from './stamp.js';
 import { Krokodil } from './krokodil.js';
 import { Kast } from './kast.js';
-export const SOORTEN = { muis: Muis, vleermuis: Vleermuis, neushoorn: Neushoorn, krokodil: Krokodil, kast: Kast };
+import { Kooineus } from './kooineus.js';
+export const SOORTEN = { muis: Muis, vleermuis: Vleermuis, neushoorn: Neushoorn, krokodil: Krokodil, kast: Kast, kooineus: Kooineus };
 const klem = (x, a, b) => Math.max(a, Math.min(b, x)), TAU = 2 * Math.PI, LOS = 0xfffffffd, VAST = 0xffffffff, groep = o => o.robot.S.groepen ?? (o.robot.klein ? LOS : VAST); // LOS: deze robot en de held lopen door elkaar heen, zodat hij nooit op een muis stapt
 // staten waarin een robot niet zelf stuurt: hij hangt aan het touw, vliegt weg, valt of ligt
 const VRIJ = { touw: 1, worp: 1, val: 1 };
@@ -32,7 +33,7 @@ export class Robots {
   // ---------------- aan, uit en terug naar het begin ----------------
   // welke cirkels meedoen. Geen lijst = allemaal. In een proef kan een cirkel met minder robots en op een andere plek staan
   zet(aan, proef = null) {
-    this.aan = aan; for (const C of this.cirkels) { C.aan = aan && (proef ? proef.soort === C.id : !!C.riool === !!this.w.riool?.aan); const T = C.thuis; Object.assign(C, proef && C.aan ? { x: proef.x ?? T.x, z: proef.z ?? T.z, r: proef.r ?? T.r, aantal: proef.aantal ?? C.robots.length } : { x: T.x, z: T.z, r: T.r, aantal: C.robots.length }); } this.reset();
+    this.aan = aan; for (const C of this.cirkels) { C.aan = aan && (proef ? proef.soort === C.id : !!C.riool === !!this.w.riool?.aan && (C.plek || null) === (this.w.hier?.id || null)); /* plek = de cirkel hoort bij een plek van het tweede deel (S.hier.id), zoals 'stad' */ const T = C.thuis; Object.assign(C, proef && C.aan ? { x: proef.x ?? T.x, z: proef.z ?? T.z, r: proef.r ?? T.r, aantal: proef.aantal ?? C.robots.length } : { x: T.x, z: T.z, r: T.r, aantal: C.robots.length }); } this.reset();
   }
   reset() { this.bollen.length = 0; this.golven.length = 0; this.zaad = 7; this.worp = null; for (const C of this.cirkels) this.cirkelTerug(C); }
   cirkelTerug(C, held) { Object.assign(C, { binnen: false, t: 0, uitT: 99, beurt: null, beurten: [], rust: .5, dood: 0, laatst: -1 }); C.los = false; if (C.zwerm) for (const o of C.robots) o.robot.eruit = false; this.bollen = this.bollen.filter(b => b.C !== C); this.golven = this.golven.filter(g => g.C !== C); for (const o of C.robots) this.terug(o, held); }
@@ -43,9 +44,11 @@ export class Robots {
   // een robot heel en slapend op zijn plek. Is de held daar, dan aan de andere kant van de cirkel
   terug(o, held) {
     const r = o.robot, C = r.C, S = r.S, n = r.i / Math.max(1, C.aantal) * TAU + .6, p = held?.pos(); if (!C.aan || r.i >= C.aantal || C.later && !C.los) { if (o.stuk !== Infinity) { o.stuk = Infinity; o.rb.setEnabled(false); } return; } if (C.zwerm) { if (r.eruit) spuit(o, this); else { o.stuk = Infinity; o.rb.setEnabled(false); r.st = 'wacht'; r.oog = 0; } return; } /* de zwerm begint in de buis */ const was = o.stuk > 0;
-    let x = C.x, z = C.z; if (p && Math.hypot(p.x - x, p.z - z) < GEBIED.afstand + S.plek + 1) { const a = Math.atan2(C.x - p.x, C.z - p.z), l = Math.min(C.r - S.plek - 3, GEBIED.afstand + S.plek + 1.5); const bol = new this.w.R.Ball(S.soort === 'zwaar' ? 2.4 : .6), y = S.soort === 'zwaar' ? 2.6 : .8, plek = b => [C.x + Math.sin(b) * l, C.z + Math.cos(b) * l]; for (let i = 0; i < 16; i++) { [x, z] = plek(a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .3); if (Math.hypot(p.x - x, p.z - z) >= GEBIED.afstand && !this.muurTussen({ x, y: 1.6, z }, { x: p.x, y: Math.max(p.y, 1), z: p.z }) && !this.w.world.intersectionWithShape({ x, y, z }, { x: 0, y: 0, z: 0, w: 1 }, bol, undefined, undefined, undefined, undefined, k => !k.parent()?.isDynamic())) break; if (i === 15) [x, z] = plek(a); } /* nooit in of achter een muur */ } x += Math.sin(n) * S.plek; z += Math.cos(n) * S.plek;
-    o.stuk = 0; o.rb.setEnabled(true); if (was || held) o.nieuw = true; o.p = [x, o.hy, z]; geefLeven(o); Object.assign(r, { st: 'rust', t: 0, yaw: n, wakker: 0, naT: 0, oog: 0, flits: 0, vliegt: false, trekt: 0, stilT: 0, stun: 0, plat: 0, dood: false, tik: {}, vers: true }); S.begin?.(o, this); this.stuur(o, true); o.rb.setTranslation({ x, y: o.hy, z }, true); o.rb.setLinvel({ x: 0, y: 0, z: 0 }, true); o.rb.setAngvel({ x: 0, y: 0, z: 0 }, true); for (let i = 0; i < o.rb.numColliders(); i++) o.rb.collider(i).setCollisionGroups(groep(o));
+    let x = C.x, z = C.z; if (p && Math.hypot(p.x - x, p.z - z) < GEBIED.afstand + S.plek + 1) { const a = Math.atan2(C.x - p.x, C.z - p.z), l = Math.min(C.r - S.plek - 3, GEBIED.afstand + S.plek + 1.5); const bol = new this.w.R.Ball(S.soort === 'zwaar' ? 2.4 : .6), g0 = C.plek ? C.y : 0, y = g0 + (S.soort === 'zwaar' ? 2.6 : .8), plek = b => [C.x + Math.sin(b) * l, C.z + Math.cos(b) * l]; for (let i = 0; i < 16; i++) { [x, z] = plek(a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * .3); if (Math.hypot(p.x - x, p.z - z) >= GEBIED.afstand && !this.muurTussen({ x, y: g0 + 1.6, z }, { x: p.x, y: Math.max(p.y, g0 + 1), z: p.z }) && !this.w.world.intersectionWithShape({ x, y, z }, { x: 0, y: 0, z: 0, w: 1 }, bol, undefined, undefined, undefined, undefined, k => !k.parent()?.isDynamic())) break; if (i === 15) [x, z] = plek(a); } /* nooit in of achter een muur */ } x += Math.sin(n) * S.plek; z += Math.cos(n) * S.plek;
+    o.stuk = 0; o.rb.setEnabled(true); if (was || held) o.nieuw = true; r.y0 = C.plek ? this.grond(x, C.y + 1.5, z, C.grond?.(x, z) ?? C.y) + .02 : 0; o.p = [x, r.y0 + o.hy, z]; geefLeven(o); Object.assign(r, { st: 'rust', t: 0, yaw: n, wakker: 0, naT: 0, oog: 0, flits: 0, vliegt: false, trekt: 0, stilT: 0, stun: 0, plat: 0, dood: false, tik: {}, vers: true }); S.begin?.(o, this); this.stuur(o, true); o.rb.setTranslation({ x, y: C.plek ? o.p[1] : o.hy, z }, true); o.rb.setLinvel({ x: 0, y: 0, z: 0 }, true); o.rb.setAngvel({ x: 0, y: 0, z: 0 }, true); for (let i = 0; i < o.rb.numColliders(); i++) o.rb.collider(i).setCollisionGroups(groep(o));
   }
+  // hoe hoog de vaste grond is onder een punt. Alleen voor cirkels met een plek (de stad): daar is de grond niet vlak, en r.y0 houdt hem bij onder elke robot
+  grond(x, y, z, anders, held) { const h = this.w.world.castRay(new this.w.R.Ray({ x, y, z }, { x: 0, y: -1, z: 0 }), 14, true, undefined, undefined, undefined, held?.lijf, k => !k.parent()?.isDynamic()); return h ? y - h.timeOfImpact : anders; }
   // zelf sturen: hij draait dan alleen zoals wij dat zeggen. Anders tuimelt hij als elk ander ding
   stuur(o, zelf) { const r = o.robot; if (r.stuurt === zelf && !zelf) return; r.stuurt = zelf; o.rb.lockRotations(zelf, true); o.rb.setGravityScale(zelf && r.S.zweeft ? 0 : 1, true); if (zelf) o.rb.setRotation(yawQ(r.yaw), true); }
   naar(o, st) { const r = o.robot; r.st = st; r.t = 0; return r; }
@@ -56,16 +59,17 @@ export class Robots {
     this.w.held = held; if (!this.aan || !held) return; const dt = this.w.world.timestep; this.tijd += dt; for (const C of this.cirkels) if (C.aan) this.cirkelStap(C, held, dt); if (this.bollen.length) this.bolStap(held, dt); if (this.golven.length) golvenStap(this, held, dt);
   }
   cirkelStap(C, held, dt) {
-    const p = held.pos(), d = Math.hypot(p.x - C.x, p.z - C.z), was = C.binnen; C.d = d; C.binnen = !held.flauw && !(C.id === 'rioolmuis' && this.w.riool?.dut()) /* de buis zit nog dicht */ && (was ? d < C.r + GEBIED.uit : d < C.r); C.t += dt; if (C.binnen !== was) { C.t = 0; this.w.ev.push({ t: 'cirkel', C, binnen: C.binnen }); if (!C.binnen) { C.beurt = null; C.beurten = []; C.uitT = 0; } } C.uitT = C.binnen ? 0 : C.uitT + dt; C.rust = Math.max(0, C.rust - dt);
+    const p = held.pos(), d = Math.hypot(p.x - C.x, p.z - C.z), was = C.binnen; C.d = d; C.binnen = !held.flauw && !(C.id === 'rioolmuis' && this.w.riool?.dut()) /* de buis zit nog dicht */ && (was ? d < C.r + GEBIED.uit : d < C.r) && (!C.plek || p.y > C.y - 1.5 && p.y < C.y + (C.plafond ? 8.5 : 4.5)) /* op een dak erboven of in de put eronder tel je niet mee */; C.t += dt; if (C.binnen !== was) { C.t = 0; this.w.ev.push({ t: 'cirkel', C, binnen: C.binnen }); if (!C.binnen) { C.beurt = null; C.beurten = []; C.uitT = 0; } } C.uitT = C.binnen ? 0 : C.uitT + dt; C.rust = Math.max(0, C.rust - dt);
     const leven = C.robots.filter(o => leeft(o)), over = C.robots.some(o => o.robot.i < C.aantal && !(o.stuk > 0)); C.stil = false;
     if (!C.riool && !C.binnen && C.uitT > GEBIED.heel) for (const o of leven) o.leven.nu = o.leven.vol;
-    if (!C.riool && (!over || !C.binnen && leven.length < C.aantal)) { C.dood += dt; if (C.dood > GEBIED.terug) { C.dood = 0; C.beurt = null; for (const o of C.robots) if (!leeft(o)) this.terug(o, held); } } else C.dood = 0;
+    if (!C.riool && (!over || !C.binnen && leven.length < C.aantal)) { C.dood += dt; if (C.dood > (C.terug ?? GEBIED.terug) && !(d < C.ver_)) { C.dood = 0; C.beurt = null; for (const o of C.robots) if (!leeft(o)) this.terug(o, held); } } else C.dood = 0;
     // slapen ze en is de held er niet, dan hoeft er niets uitgerekend te worden
     if (!C.binnen && C.robots.every(o => o.stuk > 0 || o.robot.st === 'rust' && o.robot.wakker <= 0) && held.haak?.lijf === undefined) { C.stil = true; if (!C.gelegd) { C.gelegd = true; for (const o of this.w.los) if (o.bij === C.id && !o.robot) this.w.legTerug(o); } return; } C.gelegd = false; /* de losse dingen in hun cirkel liggen dan ook weer klaar */
     for (const o of C.robots) if (!(o.stuk > 0)) this.robotStap(o, C, held, dt);
   }
   robotStap(o, C, held, dt) {
     const r = o.robot, S = r.S, h = held.haak, touw = h && h.lijf?.handle === o.rb.handle && h.soort === 'krat' && (h.st === 'vast' || h.st === 'sling'), q = o.rb.translation(); r.t += dt; r.naT = Math.max(0, r.naT - dt); if (r.stun > 0 && !(r.st === 'val' && (r.stunVal += dt) < 3)) r.stun = Math.max(0, r.stun - dt); /* valt hij nog uit de lucht, dan telt het nog niet */ r.flits = Math.max(0, (r.flits || 0) - dt / .16); if (r.mep > 0 && (r.mep -= dt) <= 0) for (let i = 0; i < o.rb.numColliders(); i++) o.rb.collider(i).setCollisionGroups(groep(o)); r.ver = Math.hypot(q.x - C.x, q.z - C.z);
+    if (C.plek) { r.y0 = this.grond(q.x, q.y + .2, q.z, r.y0, held); if (!touw && !VRIJ[r.st] && (q.y < C.y - 2.4 || r.st === 'terug' && q.y > C.y + 13)) { this.terug(o, held); return; } } /* van een rand gevallen of ergens op beland: terug naar zijn nest */
     if (r.st === 'dood') { S.sterf(o, dt, this, held); return; } if (r.st === 'plat') { this.platStap(o, dt, held); return; }
     // wakker worden en in slaap vallen
     const op = C.binnen || r.st !== 'rust'; r.wakker = klem(r.wakker + (op ? dt : -dt) / GEBIED.wakker, 0, 1); if (r.st === 'rust' && r.wakker > 0 && op && !r.op) { r.op = true; this.zeg(o, 'wakker'); } else if (!op) r.op = false;
@@ -79,7 +83,7 @@ export class Robots {
   }
   // aan het vallen of weggegooid. Raakt hij iets hards, dan telt dat in naStap
   vrijStap(o, dt, held) {
-    const r = o.robot, v = o.rb.linvel(), q = o.rb.translation(), s = Math.hypot(v.x, v.y, v.z); r.stilT = s < 1.6 && Math.abs(v.y) < .8 ? (r.stilT || 0) + dt : 0; if (r.st === 'worp' && r.t > 4 || r.stilT > .10 || r.st === 'val' && r.t > .12 && Math.abs(v.y) < .5 && q.y < o.hy + .25) { r.stilT = 0; r.S.ligt(o, this, held); }
+    const r = o.robot, v = o.rb.linvel(), q = o.rb.translation(), s = Math.hypot(v.x, v.y, v.z); r.stilT = s < 1.6 && Math.abs(v.y) < .8 ? (r.stilT || 0) + dt : 0; if (r.st === 'worp' && r.t > 4 || r.stilT > .10 || r.st === 'val' && r.t > .12 && Math.abs(v.y) < .5 && q.y < (r.y0 || 0) + o.hy + .25) { r.stilT = 0; r.S.ligt(o, this, held); }
   }
 
   // ---------------- wie mag er aanvallen? ----------------

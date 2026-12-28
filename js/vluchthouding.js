@@ -21,7 +21,7 @@ export const VluchtHouding = {
     // ---- armen ----
     const riem = O.riem = W.riem?.(t, this, O) || null; for (const [k, s] of KANT) this.vluchtArm(k, s, O.hand[k], t, wer, riem);
     // ---- het zwaard hangt aan zijn riem tot hij het pakt ----
-    this.vluchtZwaard(1 - O.zwaard, zwP, zwQ); if (O.om) this.vluchtOm(O, wer);
+    this.vluchtZwaard(1 - O.zwaard, zwP, zwQ); if (O.om || O.recht) this.vluchtOm(O, wer); /* recht: gewoon in zijn vuist, maar de kling precies waar O.kling zegt */
     // ---- op het eind vloeit hij terug in zijn gewone rennen ----
     if (w < 1) { for (const x of B.b) if (x.o.name !== 'Weapon') { x.o.quaternion.copy(x.q.clone().slerp(x.o.quaternion, w)); x.o.position.copy(x.p.clone().lerp(x.o.position, w)); } wortel.updateMatrixWorld(true); wortel.position.add(h0.lerp(wer(O.H), w).sub(L.plek('Hips', v3()))); }
     wortel.updateMatrixWorld(true); W.klaar?.(this, O, dt);
@@ -48,7 +48,7 @@ export const VluchtHouding = {
   // het zwaard andersom in zijn vuist: de kling aan de kant van zijn pink. O.kling zegt waar het heft en de kling precies horen (w = hoe vast), zijn handen zijn daar al
   vluchtOm(O, wer) {
     const L = this.L, b = L.b.Weapon, o = b.parent; b.position.lerp(L.lok0.Weapon, O.om); { const n = b.quaternion.clone(); L.zetD('Weapon', Q()); b.quaternion.slerpQuaternions(n, b.quaternion.clone(), O.om); } b.updateWorldMatrix(true, false); const W = b.getWorldQuaternion(Q()).multiply(L.inv.Weapon), p = L.plek('RightPalm', v3()), d0 = v3(0, 0, 1).applyQuaternion(W), f = L.plek('RightHand', v3()).sub(p); f.addScaledVector(d0, -f.dot(d0)).normalize(); W.premultiply(Q().setFromAxisAngle(f, Math.PI * O.om)); p.setFromMatrixPosition(b.matrixWorld);
-    const k = O.kling; if (k?.w > 0) { W.premultiply(Q().slerp(Q().setFromUnitVectors(d0.negate(), v3(...k.d)), k.w)); p.lerp(wer(k.p), k.w); } b.position.copy(o.worldToLocal(p)); L.zetD('Weapon', o.getWorldQuaternion(Q()).multiply(L.inv[o.name]).invert().multiply(W)); b.updateWorldMatrix(false, true);
+    const k = O.kling; if (k?.w > 0) { W.premultiply(Q().slerp(Q().setFromUnitVectors(O.recht ? d0 : d0.negate(), v3(...k.d)), k.w)); p.lerp(wer(k.p), k.w); if (k.plat) { /* hij ligt op zijn platte kant op de grond, met zijn stang plat */ const as = v3(...k.d).normalize(), br = v3(1, 0, 0).applyQuaternion(W), op = v3(0, 1, 0).cross(as).normalize(); if (br.dot(op) < 0) op.negate(); br.addScaledVector(as, -br.dot(as)).normalize(); W.premultiply(Q().slerp(Q().setFromAxisAngle(as, Math.atan2(as.dot(v3().crossVectors(br, op)), br.dot(op))), k.w)); } } b.position.copy(o.worldToLocal(p)); L.zetD('Weapon', o.getWorldQuaternion(Q()).multiply(L.inv[o.name]).invert().multiply(W)); b.updateWorldMatrix(false, true);
   },
   // aan = 1: het zwaard hangt links aan zijn riem, zoals bij zijn vuisten. 0 = in zijn hand
   vluchtZwaard(aan, zwP, zwQ) {

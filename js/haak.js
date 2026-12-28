@@ -22,13 +22,13 @@ const vanHoogte = (s, y) => { const a = 43 * Math.PI / 180, d = gooiVer(s), c = 
 export const HaakRegels = {
   // ---------------- schieten, vliegen, loslaten ----------------
   schiet(doel, p) {
-    if (!doel) { this.ev.push({ t: 'mis' }); return; }
+    if (!doel) { this.ev.push({ t: 'mis' }); return; } { const w = this.wereld.spin, r = w?.aan ? w.haak(doel) : true; if (r === 'poot') return; if (!r) { this.ev.push({ t: 'mis' }); return; } } /* de robotspin: zijn poot, of zijn grapple is nog stuk */
     const x = doel.punt.x - p.x, z = doel.punt.z - p.z, l = Math.hypot(x, z), van = { x: p.x, y: p.y + .35, z: p.z }, wacht = this.opGrond ? .10 : .035, ob = doel.lijf && this.wereld.van?.(doel.lijf);
     if (doel.mis) { this.haak = { st: 'mis', soort: 'mis', pos: van, vastPunt: { ...doel.punt }, lijf: null, L: 0, t: 0, reelT: 0, wacht }; if (l > .8 && !this.klim) { this.kijk = { x: x / l, z: z / l }; this.kijkSlot = .3; } this.ev.push({ t: 'mis' }, { t: 'haak' }); return; }
     if (doel.lijf?.isDynamic() && !doel.nabij) { const q = V.sub(doel.punt, p), a = V.len(q), u = V.mul(q, 1 / a), h = this.world.castRay(new this.R.Ray(p, u), a + .1, true, undefined, undefined, undefined, this.lijf, k => k.parent()?.handle === doel.lijf.handle); if (h) doel = { ...doel, punt: V.add(p, u, h.timeOfImpact) }; } // op het oppervlak, niet in het midden
     const L = doel.lijf && doel.lijf.isDynamic() ? doel.lijf : null, m = L ? L.mass() : 0; if (doel.nabij && m > CFG.tilMax) { this.ev.push({ t: 'zwaar' }); return; }
     if (l > .5 && !this.klim) { this.kijk = { x: x / l, z: z / l }; this.kijkSlot = .34; }
-    this.haak = { st: 'vlucht', hy: ob?.hy ?? .5, soort: L ? (m > CFG.tilMax ? 'zwaar' : 'krat') : doel.vlak && Math.abs(doel.n?.y ?? 0) < .6 ? 'muur' : doel.vlak && doel.n?.y > .6 ? 'rand' : 'punt', tw: (ob?.soort ?? (m <= 20 ? 'klein' : 'middel')) !== 'klein', pos: van, lijf: L, m, half: doel.half || .5, lok: L ? V.rot(V.inv(L.rotation()), V.sub(doel.punt, L.translation())) : null, vastPunt: { ...doel.punt }, n: doel.n || null, L: 0, t: 0, reelT: 0, wacht, w: 0, k: 0 };
+    this.haak = { st: 'vlucht', hy: ob?.hy ?? .5, soort: L ? (m > CFG.tilMax ? 'zwaar' : 'krat') : doel.vlak && Math.abs(doel.n?.y ?? 0) < .6 ? 'muur' : doel.vlak && doel.n?.y > .6 ? 'rand' : 'punt', tw: (ob?.soort ?? (m <= 20 ? 'klein' : 'middel')) !== 'klein', pos: van, lijf: L, m, half: doel.half || .5, rit: doel.rit || null /* aan de trein of een auto: stadrit.js laat het punt meerijden */, lok: L ? V.rot(V.inv(L.rotation()), V.sub(doel.punt, L.translation())) : null, vastPunt: { ...doel.punt }, n: doel.n || null, L: 0, t: 0, reelT: 0, wacht, w: 0, k: 0 };
     this.ev.push({ t: 'haak', soort: this.haak.soort });
   },
   anker() { const h = this.haak; return h.lijf ? V.add(h.lijf.translation(), V.rot(h.lijf.rotation(), h.lok)) : h.vastPunt; },

@@ -4,14 +4,16 @@ import * as T from 'three';
 import { v3, glad, TAU, rnd } from './rioolbak.js';
 import { Vorm, POSTER, kies, tus } from './steegdecor.js';
 import { woord, buis } from './neonletters.js';
+import { heel, moe, stuks } from './knip.js';
 const PLANK = ['#4d3d2c', '#5a4833', '#413527', '#53483a'], LICHT = ['#ffc766', '#f7b352', '#ffd78e', '#e8a448'], LAP = ['#8d4a3a', '#5d6b4a', '#9a7b46', '#6b5a72', '#47606b', '#8a8371'], K = '#171d21';
 // geverfde borden: een vel met 4 bij 8 vakken. Ze geven zelf geen licht
 export const BORD = ['HOT SOUP', 'REPAIRS', 'ROOMS', 'LAUNDRY', 'USED PARTS', 'BARBER', 'WE BUY JUNK', 'MEAT', 'KEYS CUT', 'TEETH FIXED', 'FISH', 'OLD RADIOS', 'NO CREDIT', 'BREAD', 'CHEAP TOOLS', 'CLOSED', 'TATTOO', 'EGGS', 'BOLTS & NUTS', 'DOCTOR UPSTAIRS', 'FOR RENT', 'WIRES', 'SHOES', 'RICE', 'CINEMA', 'NO MORE FILMS', 'GARAGE', 'SCRAP', 'TEA', 'ASK INSIDE', 'BIKES', 'KEEP OUT'];
-export function borden() {
+export function* borden_() {
   const c = document.createElement('canvas'); c.width = c.height = 1024; const x = c.getContext('2d'), kl = [['#7b2f25', '#e6d6b0'], ['#2f4a45', '#d8c890'], ['#c0a257', '#2a1c14'], ['#8f8a78', '#4a1a14'], ['#33424f', '#d9c9a0'], ['#5a4a2c', '#ead9a8'], ['#a2583a', '#1f1712']];
-  BORD.forEach((s, i) => { const X = (i % 4) * 256, Y = Math.floor(i / 4) * 128, [a, b] = kl[(i * 3 + (i >> 2)) % 7]; x.save(); x.beginPath(); x.rect(X, Y, 256, 128); x.clip(); x.fillStyle = a; x.fillRect(X, Y, 256, 128); x.strokeStyle = b; x.lineWidth = 5; x.globalAlpha = .7; x.strokeRect(X + 9, Y + 9, 238, 110); x.globalAlpha = .92; x.fillStyle = b; x.font = `${s.length > 12 ? 40 : s.length > 8 ? 56 : 74}px Impact,"Arial Narrow",Haettenschweiler,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, X + 128, Y + 67, 216); x.globalAlpha = 1; for (let k = 0; k < 60; k++) { x.fillStyle = `rgba(${rnd() < .5 ? '20,14,10' : '96,58,34'},${(rnd() * .45).toFixed(2)})`; const w = 2 + rnd() * 26, h = 2 + rnd() * 9; x.fillRect(X + rnd() * 256, Y + rnd() * 128, rnd() < .3 ? 3 : w, rnd() < .3 ? 30 : h); } x.restore(); });
-  const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
+  if (moe()) yield; yield* stuks(BORD, (s, i) => { const X = (i % 4) * 256, Y = Math.floor(i / 4) * 128, [a, b] = kl[(i * 3 + (i >> 2)) % 7]; x.save(); x.beginPath(); x.rect(X, Y, 256, 128); x.clip(); x.fillStyle = a; x.fillRect(X, Y, 256, 128); x.strokeStyle = b; x.lineWidth = 5; x.globalAlpha = .7; x.strokeRect(X + 9, Y + 9, 238, 110); x.globalAlpha = .92; x.fillStyle = b; x.font = `${s.length > 12 ? 40 : s.length > 8 ? 56 : 74}px Impact,"Arial Narrow",Haettenschweiler,sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, X + 128, Y + 67, 216); x.globalAlpha = 1; for (let k = 0; k < 60; k++) { x.fillStyle = `rgba(${rnd() < .5 ? '20,14,10' : '96,58,34'},${(rnd() * .45).toFixed(2)})`; const w = 2 + rnd() * 26, h = 2 + rnd() * 9; x.fillRect(X + rnd() * 256, Y + rnd() * 128, rnd() < .3 ? 3 : w, rnd() < .3 ? 30 : h); } x.restore(); });
+  if (moe()) yield; const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; return t;
 }
+export function borden(...a) { return heel(borden_(...a)); }
 class Huis {
   // B = de bakken van dit stuk straat, L = zijn lijsten met lampen, gloed en neon
   constructor(B, L, x0, w, z, k, a = 0, dood = false) { Object.assign(this, { B, L, x0, w, z, k, a: a % 3, dood, om: a % 2 ? -1 : 1 }); } /* dood = er woont niemand meer: alles dichtgetimmerd en geen licht */ /* de tweede van een soort staat in spiegelbeeld, en elk heeft een andere tint */

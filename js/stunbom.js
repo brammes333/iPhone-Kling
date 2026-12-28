@@ -1,5 +1,5 @@
 // De stunbom: de beloning van de krokodil. Hier staan alleen de regels: pakken, rollen, gooien, afgaan, drijven en opladen. De getallen staan in STUN (robotwaarden.js), hoe het eruitziet in stunbeeld.js en zijn houding in bomhouding.js.
-// De held steekt eerst zijn zwaard weg (held.wapen is zolang 'vuisten', held.bomWapen onthoudt wat hij had), en pakt de bom met rechts van zijn riem, onder zijn cape (held.bomHand). Daar hangt hij klein, voor hem wordt hij groot (krimp.js). Na de worp pakt hij vanzelf zijn zwaard weer. Kijkt hij naar de grond, dan rolt de bom (hoe = 'rol'), naar iets hogers gooit hij met een boog ('gooi') en naar de lucht recht omhoog ('hoog'). Staat zijn focus op een monster, dan gooit hij altijd recht naar dat monster.
+// De held steekt eerst zijn zwaard weg (held.wapen is zolang 'vuisten', held.bomWapen onthoudt wat hij had), en pakt de bom met rechts van zijn rechterheup (held.bomHand). Daar hangt hij klein, voor hem wordt hij groot (krimp.js). Na de worp pakt hij vanzelf zijn zwaard weer. Kijkt hij naar de grond, dan rolt de bom (hoe = 'rol'), naar iets hogers gooit hij met een boog ('gooi') en naar de lucht recht omhoog ('hoog'). Staat zijn focus op een monster, dan gooit hij altijd recht naar dat monster.
 import { CFG, V } from './fysica.js';
 import { leeft } from './leven.js';
 import { STUN } from './robotwaarden.js';
@@ -16,8 +16,8 @@ export class StunBom {
     o.stunbom = true; o.soort = 'klein'; o.rb.setAngularDamping(.5); wereld.los.push(o); this.verdiend = false; this.st = 'weg'; this.t = 0; this.v = { ...STIL0 }; this.p = { ...STIL0 }; this.weg();
   }
   // in de testwereld heeft hij altijd alles, in het verhaal pas na de krokodil
-  get heeft() { return !this.w.riool?.aan || this.verdiend; }
-  get laadT() { return this.w.riool?.aan ? this.w.riool.soort === 'woest' ? WOEST.laad : STUN.laad : STUN.oefen; }
+  get heeft() { return !this.w.spin?.aan && (!this.w.riool?.aan || this.verdiend); }
+  get laadT() { return this.w.riool?.aan ? this.w.riool.soort === 'woest' ? WOEST.laad : STUN.laad : this.w.hier?.bomLaad ?? STUN.oefen; } // bomLaad: een plek mag zelf zeggen hoe lang laden duurt (de vechtkuil)
   get vliegt() { return !!VLIEGT[this.st]; }
   zeg(deel, meer) { this.w.ev.push({ t: 'stun', deel, ...meer }); }
   groep(g) { if (this.g_ === g) return; this.g_ = g; for (let i = 0; i < this.o.rb.numColliders(); i++) this.o.rb.collider(i).setCollisionGroups(g); }
@@ -48,9 +48,9 @@ export class StunBom {
   // ---------------- een stap, voor de natuurkunde ----------------
   stap(held, dt) {
     const o = this.o; this.t += dt; if (this.st === 'weg') { if (o.stuk !== Infinity) this.lijfWeg(); return; } if (!held) return;
-    if (this.st === 'terug') { /* eerst naar de zijkant van zijn heup, dan van opzij onder zijn cape door naar zijn riem */
-      const u = klem(this.t / STUN.terug, 0, 1), v = this.kort ? klem((u - .4) / .6, 0, 1) : u, p = held.pos(), k = held.kijk, bij = (r, h, n) => ({ x: p.x - k.z * r + k.x * n, y: p.y + h, z: p.z + k.x * r + k.z * n }), S = bij(.42, .02, .08), a = bij(.085, -.055, -.150), mix = (q, e, f) => ({ x: q.x + (e.x - q.x) * f, y: q.y + (e.y - q.y) * f, z: q.z + (e.z - q.z) * f });
-      if (v < ZIJ) { const w = v / ZIJ, f = .85 * w * w * (3 - 2 * w) + .15 * w; this.p = mix(this.af_, S, f); this.p.y += Math.sin(w * Math.PI) * (this.kort ? .04 : .7); } else { const w = (v - ZIJ) / (1 - ZIJ), b = bij(.32, -.03, -.17); this.p = mix(mix(S, b, w), mix(b, a, w), w); } if (u >= 1) { this.st = 'weg'; this.zeg('riem', { pos: { ...a } }); } return;
+    if (this.st === 'terug') { /* eerst naast zijn heup, dan van opzij tegen zijn riem */
+      const u = klem(this.t / STUN.terug, 0, 1), v = this.kort ? klem((u - .4) / .6, 0, 1) : u, p = held.pos(), k = held.kijk, bij = (r, h, n) => ({ x: p.x - k.z * r + k.x * n, y: p.y + h, z: p.z + k.x * r + k.z * n }), S = bij(.42, .02, .08), a = bij(.186, -.065, -.070), mix = (q, e, f) => ({ x: q.x + (e.x - q.x) * f, y: q.y + (e.y - q.y) * f, z: q.z + (e.z - q.z) * f });
+      if (v < ZIJ) { const w = v / ZIJ, f = .85 * w * w * (3 - 2 * w) + .15 * w; this.p = mix(this.af_, S, f); this.p.y += Math.sin(w * Math.PI) * (this.kort ? .04 : .7); } else { const w = (v - ZIJ) / (1 - ZIJ), b = bij(.36, -.02, -.02); this.p = mix(mix(S, b, w), mix(b, a, w), w); } if (u >= 1) { this.st = 'weg'; this.zeg('riem', { pos: { ...a } }); } return;
     }
     if (o.stuk > 0) { this.weg(); return; } const q = o.rb.translation(), v = o.rb.linvel(), h = held.haak, vast = !!h && h.lijf?.handle === o.rb.handle && (h.st === 'vast' || h.st === 'sling'); this.p = { x: q.x, y: q.y, z: q.z };
     if (vast) { // de haak raakt hem: in de lucht of rollend gaat hij meteen af. Alleen uit het water kun je hem ophalen

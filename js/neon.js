@@ -1,7 +1,8 @@
 // Buitenaardse bedrading in het riool: gloeiende kabels en kastjes die over het oude steen zijn gegroeid. Hoort bij rioolbeeld.js. De pulsen lopen mee met de stroming, naar de krokodil toe.
 import * as T from 'three';
 import { BUIS, KAMERS, BUIZEN, HAL, WATER } from './rioolkaart.js';
-let z_ = 77; const rn = () => (z_ = z_ * 16807 % 2147483647) / 2147483647, tus = (a, b) => a + (b - a) * rn(), kies = L => L[Math.floor(rn() * L.length)], TAU = Math.PI * 2, G = Math.PI / 180;
+import { loterij } from './knip.js';
+let z_ = 77; loterij(() => z_, n => { z_ = n; }); const rn = () => (z_ = z_ * 16807 % 2147483647) / 2147483647, tus = (a, b) => a + (b - a) * rn(), kies = L => L[Math.floor(rn() * L.length)], TAU = Math.PI * 2, G = Math.PI / 180;
 const KL = { cy: new T.Color('#2ff3e0'), vi: new T.Color('#9a5cff'), gr: new T.Color('#8dff4a') }, DK = ['#1b2630', '#232c3c', '#15202a', '#2b2740'].map(k => new T.Color(k));
 // een bak met punten en vlakken: glim = gloeiend (kleur, langs, soort), anders donker
 class Vat {
