@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0a1015"><title>Kling: get the new version</title>
+<!-- Haalt de nieuwste versie meteen op, ook op een telefoon die nog een oude bewaart. Deze pagina staat niet in de lijst van sw.js en komt dus altijd van internet. Je plek in het verhaal blijft. -->
+<style>html{background:#0a1015;color:#eef3f5;font:600 18px/1.35 system-ui,sans-serif}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-content:center;justify-items:start;gap:14px;padding:24px;box-sizing:border-box}h1{margin:0;font-size:46px;line-height:1;letter-spacing:-.01em;text-transform:uppercase}p{margin:0;color:#c4d0d6}#balk{width:min(340px,80vw);height:6px;background:#ffffff1f;overflow:hidden}#balk i{display:block;height:100%;background:#b52b2e;transform-origin:left;transform:scaleX(0);transition:transform .3s}button{min-height:48px;padding:0 22px;border:0;background:#b52b2e;color:#fff;font:700 18px system-ui,sans-serif}[hidden]{display:none}</style></head>
+<body><h1>Kling</h1><p id="t" role="status">Looking for the new version</p><div id="balk" aria-hidden="true"><i></i></div><button id="k" type="button" hidden>Try again</button>
+<script>
+const $ = i => document.getElementById(i), deel = u => { $('balk').firstChild.style.transform = `scaleX(${u})`; }, N = navigator.serviceWorker, speel = () => { deel(1); $('t').textContent = 'Starting Kling'; location.replace('./'); }, mis = () => { $('t').textContent = 'That did not work. Check your internet connection.'; $('k').hidden = false; };
+$('k').onclick = () => location.reload();
+N?.addEventListener('message', e => { if (e.data && 'kern' in e.data) { deel(e.data.kern); $('t').textContent = `Getting the new version: ${Math.floor(e.data.kern * 100)}%`; } });
+(async () => { if (!N || !isSecureContext) return speel(); let r = await N.getRegistration('./'); if (!r?.active) return speel(); 
+  for (let i = 0; i < 4; i++) { try { r = await N.register('sw.js?v=' + /VERSIE = '(\w+)'/.exec(await (await fetch('sw.js', { cache: 'no-store' })).text())[1], { updateViaCache: 'none' }); } catch { if (i === 3) return mis(); await new Promise(z => setTimeout(z, 2000)); continue; }
+    const w = r.installing || r.waiting; if (!w) return speel(); const s = await new Promise(z => { const kijk = () => { if (w.state !== 'installing') z(w.state); }; w.addEventListener('statechange', kijk); kijk(); }); if (s === 'redundant') continue; w.postMessage('nu'); for (let j = 0; j < 100 && w.state !== 'activated'; j++) await new Promise(z => setTimeout(z, 100)); return speel(); } mis(); })().catch(mis);
+</script></body></html>
