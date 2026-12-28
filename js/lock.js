@@ -34,6 +34,7 @@ export class Lock {
     if (!q.vijand && h?.st === 'vast' && (q.lijf ? h.lijf?.handle === q.lijf.handle : !h.lijf && V.len(V.sub(h.vastPunt, a)) < .1) || h?.st === 'sling' && h.lijf?.handle === q.lijf?.handle || l > (q.bom ? BOM.pak + 1 : this.bereik(q) * LOCK.ver) || /* een bom die te ver wegdrijft laat hij los: wat vaststaat, kun je ook pakken */ l < LOCK.dichtbij && !q.vijand) { this.uit(); return false; }
     this.dicht = this.zicht(q) ? 0 : this.dicht + dt; if (this.dicht > LOCK.uitZicht) { this.uit(); return false; }
     this.t += dt; const stil = Math.abs(invoer.cx) + Math.abs(invoer.cy) < .0005, k = stil ? Math.exp(-4 * dt) : 1; this.oy = this.oy * k - invoer.cx; this.op = this.op * k + invoer.cy; if (Math.hypot(this.oy, this.op) > LOCK.weg * G) { this.vorigT = 9; this.nu = null; return false; }
+    if (this.S.hier?.lockBij?.(this.oy, this.op)) { cam.stil = 0; return true; } /* aan de wand van de vechtkuil: die plek kijkt zelf naar de neushoorn, met de held erbij */
     const c = camera.position, x = a.x - c.x, y = a.y - c.y, z = a.z - c.z, vlak = Math.hypot(x, z), r = 1 - Math.exp(-(2 + 12 * glad(0, .16, this.t)) * dt); // rustig op gang, en na een kwart seconde is hij er
     if (vlak > 1.2) cam.yaw += kort(Math.atan2(-x, -z) + this.oy - cam.yaw) * r; cam.pitch += (klem(-Math.atan2(y, Math.max(.5, vlak)) + this.op, LOCK.op, LOCK.neer) - cam.pitch) * r; cam.stil = 0; return true;
   }
