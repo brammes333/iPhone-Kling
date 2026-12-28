@@ -47,8 +47,9 @@ const GESPREK = {
   ],
   don: [
     ['don', 'Take a seat, kid. Not that one. The small one. Smaller.', [['Take', { gez: 'gemeen', kijk: 'held', R: 'open' }], ['Not', { R: 'wijs' }], ['The', { gez: 'trots', R: 'laag' }], ['Smaller', { gez: 'gemeen', lijf: .12 }]], { shot: 'don' }],
-    ['don', 'See that sign outside? Definitely Not Here. Since we put it up, not one cop came by. Not one!', [['See', { gez: 'trots', R: 'wijs', lijf: 0 }], ['Definitely', { R: 'hoog' }], ['Since', { R: 'toon', gez: 'gemeen' }], ['Not one!', { doe: 'lach', R: 'dij' }]], { shot: 'dondicht' }],
-    ['don', 'I came off that ship with nothing but this coat, kid. Now look around. My bar. My street. You know what you never hear on my street? Screaming.', [['I came', { gez: 'trots', R: 'borst', kijk: 'held', lijf: 0 }], ['Now', { gez: 'trots', R: 'wijs' }], ['You know', { gez: 'gemeen', R: 'laag', lijf: .12 }], ['Screaming', { gez: 'gemeen', R: 'zak' }]], { shot: 'dondicht' }],
+    ['don', 'See that sign outside? Definitely Not Here. Since we put it up, not one cop came by. Not one!', [['See', { gez: 'trots', R: 'wijs', lijf: 0 }], ['Definitely', { R: 'hoog' }], ['Since', { R: 'toon', gez: 'gemeen' }], ['Not one!', { doe: 'lach', R: 'dij' }]], { shot: 'dondicht', na: .06 }],
+    /* en dan lacht hij keihard: de eigenaar vroeg dat */ ['don', 'HAAA HA HA HA HA HA HA HA!', [['HAAA', { doe: 'schater', R: 'buik', lijf: -.10, kop: [-.03, 0, .07] }], ['HA HA HA HA!', { R: 'dij', lijf: .02, kop: [.05, 0, -.07] }]], { shot: 'donlacht', na: .3 }],
+    ['don', 'I came off that ship with nothing but this coat, kid. Now look around. My bar. My street. You know what you never hear on my street? Screaming.', [['I came', { doe: 'stil', gez: 'trots', R: 'borst', kijk: 'held', lijf: 0, kop: [0, 0, 0] }], ['Now', { gez: 'trots', R: 'wijs' }], ['You know', { gez: 'gemeen', R: 'laag', lijf: .12 }], ['Screaming', { gez: 'gemeen', R: 'zak' }]], { shot: 'dondicht' }],
     ['held', 'I heard somebody scream once. Nobody came.', null, { shot: 'helddon', wacht: .8, na: .9 }],
     ['don', '...Who did you lose, kid?', [['...', { gez: 'verveeld', R: 'laag', lijf: .06, kop: [.04, 0, .06] }]], { shot: 'dondicht', wacht: .5 }],
     ['held', 'Everybody.', null, { shot: 'helddon', wacht: .5, na: .9 }],
