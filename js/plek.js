@@ -20,6 +20,8 @@ const STOF = {
 };
 export class Plek {
   constructor(ouder, zaad) { zaai(zaad); this.w = new T.Group(); ouder.add(this.w); this.t = 0; this.B = Object.fromEntries(Object.keys(STOF).map(n => [n, new Bak()])); this.draad = []; this.vlies = { p: [], a: [] }; this.wolk = []; }
+  // wat fn tekent komt in een eigen vak: naam = welk vak, schaduw = gooit het schaduw
+  vak(naam, schaduw, fn) { const { mat } = this.B, v = (this.vakken ??= new Map()).get(naam) ?? { bak: new Bak(), schaduw }; this.vakken.set(naam, v); this.B.mat = v.bak; fn(); this.B.mat = mat; }
   // een dun vel: een driehoek met een eigen dekking per hoek
   vel(a, b, c, ka, kb = ka, kc = ka) { this.vlies.p.push(a.x, a.y, a.z, b.x, b.y, b.z, c.x, c.y, c.z); this.vlies.a.push(ka, kb, kc); }
   // een lijn die doorhangt. Geeft de punten terug, om iets aan te hangen
@@ -32,12 +34,15 @@ export class Plek {
   vorm(bak, geo, kl, p, e = [0, 0, 0], s = [1, 1, 1], ruis) { this.B[bak].vorm(geo, kl, new T.Matrix4().compose(p, new T.Quaternion().setFromEuler(new T.Euler(e[0], e[1], e[2], 'YXZ')), v3(...s)), ruis); }
   // alles wat vaststaat in een paar tekenopdrachten. draad en vlies = hoe goed je de losse draden en vellen ziet
   klaar(...a) { return heel(this.klaar_(...a)); }
-  *klaar_({ draad = .3, vlies = 1, kleur = '#f1e2c8' } = {}) {
+  *klaar_({ draad = .3, vlies = 1, kleur = '#f1e2c8', adem = 0 } = {}) {
     const { w } = this; for (const n in STOF) { if (moe()) yield; const q = yield* this.B[n].mesh_(n === 'bord' ? new T.MeshStandardMaterial({ map: yield* borden_(), vertexColors: true, roughness: .9 }) : STOF[n]()); if (!q) continue; q.castShadow = n === 'mat' || n === 'staal' || n === 'los'; q.receiveShadow = n !== 'fel' && n !== 'losfel'; q.frustumCulled = false; w.add(q); this[n + 'Mesh'] = q; }
-    if (moe()) yield; if (this.draad.length) { const p = new Float32Array(this.draad.length * 3); yield* stuks(this.draad, (q, i) => p.set([q.x, q.y, q.z], i * 3)); const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); const m = new T.LineSegments(g, new T.LineBasicMaterial({ color: kleur, transparent: true, opacity: draad, depthWrite: false })); m.frustumCulled = false; m.renderOrder = 3; w.add(m); }
-    if (moe()) yield; if (this.vlies.a.length) { const c = new T.Color(kleur), k = new Float32Array(this.vlies.a.length * 4), g = new T.BufferGeometry(); yield* stuks(this.vlies.a, (a, i) => k.set([c.r, c.g, c.b, a * vlies], i * 4)); g.setAttribute('position', new T.Float32BufferAttribute(this.vlies.p, 3)); g.setAttribute('color', new T.BufferAttribute(k, 4)); const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide })); m.frustumCulled = false; m.renderOrder = 2; w.add(m); }
+    /* losse vakken (vak): elk een eigen mesh die niet getekend wordt als hij uit beeld is. Ze vallen in stipjes weg net als de losse stenen */ if (this.vakken) { const m = this.losMesh?.material ?? STOF.los(); for (const v of this.vakken.values()) { if (moe()) yield; const q = yield* v.bak.mesh_(m); if (!q) continue; q.geometry.deleteAttribute('uv'); q.geometry.computeBoundingSphere(); q.castShadow = v.schaduw; q.receiveShadow = true; w.add(q); } this.vakken = null; }
+    if (moe()) yield; if (this.draad.length) { const p = new Float32Array(this.draad.length * 3); yield* stuks(this.draad, (q, i) => p.set([q.x, q.y, q.z], i * 3)); const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(p, 3)); const m = new T.LineSegments(g, new T.LineBasicMaterial({ color: kleur, transparent: true, opacity: draad, depthWrite: false })); /* webben die nagloeien in het donker: webGloei laat ze ademen */ if (adem) (this.gloeiweb ??= { adem, L: [] }).L.push([m.material, draad]); m.frustumCulled = false; m.renderOrder = 3; w.add(m); }
+    if (moe()) yield; if (this.vlies.a.length) { const c = new T.Color(kleur), k = new Float32Array(this.vlies.a.length * 4), g = new T.BufferGeometry(); yield* stuks(this.vlies.a, (a, i) => k.set([c.r, c.g, c.b, a * vlies], i * 4)); g.setAttribute('position', new T.Float32BufferAttribute(this.vlies.p, 3)); g.setAttribute('color', new T.BufferAttribute(k, 4)); const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: T.DoubleSide })); if (adem) (this.gloeiweb ??= { adem, L: [] }).L.push([m.material, 1]); m.frustumCulled = false; m.renderOrder = 2; w.add(m); }
     if (moe()) yield; this.B = this.draad = this.vlies = null;
   }
+  // het web gloeit na, heel langzaam feller en zwakker. Elk beeld aanroepen
+  webGloei(dt) { const q = this.gloeiweb; if (!q) return; q.t = (q.t ?? 0) + dt; const k = 1 - q.adem * (.5 + .32 * Math.sin(q.t * .9) + .18 * Math.sin(q.t * 2.3 + 1)); for (const [m, o] of q.L) m.opacity = o * k; }
   // de lucht: een koepel in warme smog, en de stad verder weg in lagen (hoe verder, hoe lichter). kl = laag, midden, hoog, zon, smog, en de twee kanten van een toren. rijen = [z, hoeveel smog, hoogte, breedte]
   koepel(...a) { return heel(this.koepel_(...a)); }
   *koepel_(zon, kl, rijen, [van, tot], { tus }) {

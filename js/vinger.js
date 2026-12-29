@@ -124,7 +124,7 @@ export class Vinger {
     const vast = h.haak && h.haak.st !== 'mis', o = vast && h.haak.lijf && S.wereld.van(h.haak.lijf), ren = r.aan && r.fase === 'ren', l = ren ? langsBuis(BUIZEN[0], P).langs : 0;
     u.spring = u.dash = true;
     /* Block: er begint nu een aanval die je kunt blokken, of er is een bol onderweg. Blokken helpt alleen aan de kant waar je heen kijkt: komt het van achteren, dan blijft hij klein */
-    const voor = (q, g) => Math.abs(kort(Math.atan2(q.x - P.x, q.z - P.z) - S.cam.yaw - Math.PI)) < g / 57.3; u.blok ||= !!h.blok || S.robots.bollen.some(b => b.st === 'heen' && bij(b.p) < VINGER.bol && voor(b.p, BLOK.bol.hoek)) || S.robots.cirkels.some(C => C.aan && C.binnen && C.robots.some(b => leeft(b) && !b.robot.S.slik && b.robot.st !== 'steiger' /* over de stamp spring je heen, blokken helpt niet */ && valtAan(b) && voor(b.rb.translation(), BLOK.draai)));
+    const voor = (q, g) => Math.abs(kort(Math.atan2(q.x - P.x, q.z - P.z) - S.cam.yaw - Math.PI)) < g / 57.3; u.blok ||= !!h.blok || S.spin.aan && S.spin.prikKomt() !== null && voor(S.spin.L.p, BLOK.draai) || S.robots.bollen.some(b => b.st === 'heen' && bij(b.p) < VINGER.bol && voor(b.p, BLOK.bol.hoek)) || S.robots.cirkels.some(C => C.aan && C.binnen && C.robots.some(b => leeft(b) && !b.robot.S.slik && b.robot.st !== 'steiger' /* over de stamp spring je heen, blokken helpt niet */ && valtAan(b) && voor(b.rb.translation(), BLOK.draai)));
     /* Hook: alleen bij een ring om aan te slingeren, en zolang hij eraan hangt. Monsters en dingen haak en gooi je door te tikken */
     u.haak ||= vast ? h.haak.soort === 'punt' : !!(d?.a || d?.ring || this.kans?.a);
     /* Roll: alleen waar je er anders niet onderdoor komt */

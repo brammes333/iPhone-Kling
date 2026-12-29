@@ -22,7 +22,7 @@ export class Muziek {
   nodig() { const r = this.S.riool; if (!r?.aan) return 'm'; if (r.fase === 'baas' || r.fase === 'genade') return r.soort === 'woest' ? 'w' : 'b'; return r.fase === 'vleermuis' || r.fase === 'baasgang' ? 'b' : 'm'; }
   // klein in het geheugen: 44.100 hertz op de computer, 24.000 op een telefoon
   async laad() {
-    /* al in het hoofdmenu, dan is hij er bij het eerste beeld van de opening. Niet op het oefenterrein: daar is geen muziek */ const n = this.nodig(); for (const k in this.B_) if (k !== n && this.nu?.st?.[0] !== k) delete this.B_[k];
+    /* al in het hoofdmenu, dan is hij er bij het eerste beeld van de opening. Niet op het oefenterrein: daar is geen muziek */ const n = this.nodig(); /* op een telefoon ook niet in deel twee: daar is nog geen muziek, en uitgepakt is dit 55 MB */ const hier = this.S.menu?.aan || this.S.riool?.aan || !this.S.kernen?.telefoon; for (const k in this.B_) if ((k !== n || !hier) && this.nu?.st?.[0] !== k) delete this.B_[k];
     if (this.B_[n] || this.bezig || !this.mag(n) || !I.geluid || !I.muziek || !(this.S.menu?.aan || this.S.riool?.aan)) return; this.bezig = true; try { const o = new OfflineAudioContext(2, 1, globalThis.matchMedia?.('(pointer: coarse)').matches ? 24000 : 44100); this.B_[n] = await o.decodeAudioData(await (await fetch('muziek/' + this.L.stukken[n].f)).arrayBuffer()); } catch { await new Promise(r => setTimeout(r, 10000)); } this.bezig = false;
   }
   // ---------------- wat het moet zijn ----------------

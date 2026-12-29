@@ -1,21 +1,23 @@
 // Alles wat er gezegd wordt in het kanaal en in het huis onder de brug (stadthuis.js). De film zelf heeft geen woorden.
-// Losse zinnen: [tekst, soort]. In een gesprek: { wie, t, soort, stem = hoe Kling erbij kijkt, na = stilte erna, wacht = stilte ervoor, shot = welke camera, zie = Kling kijkt eerst naar de vlag op de muur, kijk / hand / zwaar = wat de held doet, kling = waar Kling hangt }. Kling zegt nooit "I'm" of "don't", altijd voluit.
+// Losse zinnen: [tekst, soort]. In een gesprek: { wie, t, soort, stem = hoe Kling erbij kijkt, om = hij kijkt achterom, rustig = valt weg als hij sprint, na = stilte erna, wacht = stilte ervoor, shot = welke camera, zie = Kling kijkt eerst naar de vlag op de muur, kijk / hand / zwaar = wat de held doet, kling = waar Kling hangt }. Kling zegt nooit "I'm" of "don't", altijd voluit.
 const h = 4.5 /* de vloer van het huis */;
 export const TEKST = {
   // ---- het kanaal ----
   ren1: ['RUN! Don and Pinch are right behind us!', 'schrik'],
-  /* z = vanaf hier zegt hij het (meters tot het huis), nu = ook als hij nog praat. Wie sprint hoort alleen de eerste: dan begint het gesprek al eerder */
+  /* z = vanaf hier zegt hij het (meters tot het huis), nu = ook als hij nog praat */
   langs: [
     { id: 'puin', z: 227, t: 'Rubble! Over it!', s: 'schrik', nu: true },
     { id: 'kar', z: 208.5, t: 'A cart! Around it!', s: 'schrik', nu: true }],
+  /* de rode buis op hoofdhoogte: met de knop erbij, en dat blijft staan tot hij erdoor is. Dezelfde opname als in de eerste pijp van het riool (kling-1) */
+  buis: ['Roll!', 'schrik'],
   sta: [['Why are you standing still? RUN!', 'schrik'], ['This is not a good moment for a break!', 'schrik']],
   pijp: ['Not back in there! That is where the crocodile lives!', 'schrik'],
-  /* onderweg. Dit is altijd af voor hij bij het huis is, ook als hij sprint: dan blijven de zinnen korter staan */
+  /* onderweg, zodra hij de rode buis voorbij is. Dit is altijd af voor hij bij het huis is, ook als hij sprint: dan vallen de zinnen met rustig weg */
   luister: [
-    { wie: 'kling', t: 'Wait. Listen.', soort: 'ernst', na: .5 },
-    { wie: 'kling', t: 'I hear nothing. There is nobody there.', soort: 'gewoon', na: .4 },
-    { wie: 'kling', t: 'They are not even following us. How rude!', soort: 'grap', stem: 'rol' },
-    { wie: 'held', t: 'Good.', na: .4 },
+    { wie: 'kling', t: 'Wait. Listen.', soort: 'ernst', na: .35, om: true, rustig: true },
+    { wie: 'kling', t: 'I hear nothing. There is nobody there.', soort: 'gewoon', na: .25, om: true },
+    { wie: 'kling', t: 'They are not even following us. How rude!', soort: 'grap', stem: 'rol', rustig: true },
+    { wie: 'held', t: 'Good.', na: .25, rustig: true },
     { wie: 'kling', t: 'So, where do you live?', soort: 'gewoon', stem: 'gewoon' },
     { wie: 'held', t: 'Under the bridge.', na: .35 },
     { wie: 'kling', t: 'Under the... of course you do.', soort: 'grap', stem: 'rol' }],

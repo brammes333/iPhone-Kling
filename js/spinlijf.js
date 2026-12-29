@@ -7,7 +7,7 @@ import { CFG } from './fysica.js';
 export const LIJF = {
   /* de held als staande pil: halve lengte en straal */ held: [.50, .29], /* zo hard schuift hij je opzij, en zo hard als je onder hem ligt, m/s */ duw: 13, onder: 8.5, /* hoe dieper je erin zit, hoe harder. En valt hij om, dan duwt hij je al voordat hij er is: zoveel tellen vooruit, en hooguit zo ver, m */ diep: 2.2, voor: [.10, 1.3], /* zo lang sta je op zijn rug: eerst trilt hij, dan gooit hij je eraf */ tril: 1.7, gooi: 2.7, weg: [8.6, 6.2]
 };
-const D = SPIN.dik, Q0 = { x: 0, y: 0, z: 0, w: 1 }, Y = v3(0, 1, 0), _a = v3(), _b = v3(), _c = v3(), _s = v3(), _e = v3(), _f = v3(), _q = new T.Quaternion(), VALT = new Set(['omval', 'eindval', 'val', 'bijkom']);
+const D = SPIN.dik, Q0 = { x: 0, y: 0, z: 0, w: 1 }, Y = v3(0, 1, 0), _a = v3(), _b = v3(), _c = v3(), _s = v3(), _e = v3(), _f = v3(), _q = new T.Quaternion(), VALT = new Set(['omval', 'eindval', 'val', 'hop', 'bijkom']);
 export class SpinLijf {
   // mag(p) = hier mag de held staan (hij schuift je nooit door de wand)
   constructor(S, sp, OFF, { rand }) {

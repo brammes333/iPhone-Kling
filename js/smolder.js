@@ -153,7 +153,7 @@ export class Smolder {
   }
   // de val van de held in beeld: zijn hele houding ligt vast (smak.js)
   smakZag(e) {
-    const { S } = this, h = S.held, s = h.smak; if (e.deel === 'in' && s) { const yaw = Math.atan2(s.d.x, s.d.z), vloer = h.pos().y - CFG.zweefhoogte; h.vlucht = { smak: true, af: { get x() { return S.p.x; }, get y() { return Math.max(S.p.y - CFG.zweefhoogte, vloer - 3); }, get z() { return S.p.z; } }, stand: t => draaiStand(smakStand(t), yaw), tijd: () => (h.smak?.t ?? 9) + S.rest }; klink(S, 'H11', .30, {}, () => S.geluid.zoef(.6, .3)); this.stofV = 0; }
+    const { S } = this, h = S.held, s = h.smak; if (S.spin?.aan) return; /* uit het gat bij de robotspin: spinspel.js doet het zelf */ if (e.deel === 'in' && s) { const yaw = Math.atan2(s.d.x, s.d.z), vloer = h.pos().y - CFG.zweefhoogte; h.vlucht = { smak: true, af: { get x() { return S.p.x; }, get y() { return Math.max(S.p.y - CFG.zweefhoogte, vloer - 3); }, get z() { return S.p.z; } }, stand: t => draaiStand(smakStand(t), yaw), tijd: () => (h.smak?.t ?? 9) + S.rest }; klink(S, 'H11', .30, {}, () => S.geluid.zoef(.6, .3)); this.stofV = 0; }
     if (e.deel === 'plat') { S.hap = Math.max(S.hap, .11); S.cam.schud = Math.max(S.cam.schud, .20); klink(S, 'T21', .56, { pos: e.pos, ver: 14 }, () => { S.geluid.klap(.8); S.geluid.slip(.35, .7); }); const p = v3(e.pos.x, e.pos.y, e.pos.z); S.scherf.burst(p, null, .9); S.vonk.spat(p, { x: e.d.x, y: .5, z: e.d.z }, 12, .8); this.x.gemeenT = 1; }
     if (e.deel === 'uit' && h.vlucht?.smak) h.vlucht = null;
   }

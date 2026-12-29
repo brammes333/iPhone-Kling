@@ -11,7 +11,7 @@ export const SmakRegels = {
   // elke stap, voor al het andere: zolang hij valt en ligt doen de knoppen niets
   smakInvoer(i, dt) {
     const s = this.smak; if (!s) return i; s.t += dt; const p = this.pos();
-    if (!s.plat && s.t >= SMAK.plat) { s.plat = true; const v = Math.min(s.van, SMAK.schuif); this.lijf.setLinvel({ x: s.d.x * v, y: Math.min(0, this.lijf.linvel().y), z: s.d.z * v }, true); this.ev.push({ t: 'smak', deel: 'plat', d: { ...s.d }, van: s.van, pos: { x: p.x + s.d.x * .5, y: p.y - .85, z: p.z + s.d.z * .5 } }, { t: 'tegen', kracht: Math.max(14, s.van) });
+    if (!s.plat && s.t >= SMAK.plat) { s.plat = true; const v = Math.min(s.van, SMAK.schuif); this.lijf.setLinvel({ x: s.d.x * v, y: Math.min(0, this.lijf.linvel().y), z: s.d.z * v }, true); this.ev.push({ t: 'smak', deel: 'plat', d: { ...s.d }, van: s.van, pos: { x: p.x + s.d.x * .5, y: p.y - .85, z: p.z + s.d.z * .5 } }, ...(s.soort === 'spin' ? [] /* de film trilt zelf */ : [{ t: 'tegen', kracht: Math.max(14, s.van) }]));
       if (s.schade && !this.flauw) { const n = Math.min(s.schade, Math.max(0, this.leven - SMAK.vloer)); this.leven -= n; this.vrijT = Math.max(this.vrijT, SMAK.T); if (n > 0) this.ev.push({ t: 'au', soort: s.soort, schade: n, over: this.leven, pos: { x: p.x + s.d.x * .5, y: p.y - .8, z: p.z + s.d.z * .5 }, richt: { x: s.d.x, y: 0, z: s.d.z }, blok: false, dood: false }); } }
     if (s.t >= SMAK.T) { this.smak = null; this.ev.push({ t: 'smak', deel: 'uit' }); return i; } if (s.t >= SMAK.vrij) { this.omverT = Math.min(this.omverT, 0); return i; } this.omverT = Math.max(this.omverT, .9); this.kijkSlot = Math.max(this.kijkSlot, .1); return { x: 0, z: 0, doel: i.doel };
   }

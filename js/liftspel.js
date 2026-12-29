@@ -58,8 +58,6 @@ export function stand(t) {
   for (const k of ['Left', 'Right']) { const s = k === 'Left' ? 1 : -1; if (t < V.val + .04) O.voet[k] = { A: VOETEN[k], yaw: s > 0 ? 10 : -14, p: 0, vast: true }; else { const v = VRIJ[k](t), f = tril(10 + 2 * s, s); O.voet[k] = { A: [H[0] + v[0], H[1] + v[1] + .05 * f, H[2] + v[2]], yaw: v[3], p: v[4] + 12 * f, vast: false }; } const p = ARM[k](t); p[0] += .03 * tril(12 + s, 2); p[1] += .09 * tril(9.5 - s, s); O.hand[k] = { p, krom: t < V.val ? 24 : t < V.klap ? 6 : 12, w: 0, g: null }; }
   return O;
 }
-// van schrik gaan zijn ogen wijder open dan gewoon, en zijn wenkbrauwen verder omhoog
-function grotogen(fig, O) { const g = O.gezicht[1] * O.w; if (g > .05) for (const k of ['Left', 'Right']) { fig.L.b[k + 'Lid'].scale.y *= 1 + .42 * g; } }
 // ---------------- Kling ----------------
 const PADK = kromme([[0, .50, 1.50, -.18], [.5, .42, 1.56, -.30], [1.05, .56, 1.44, -.40], [2.2, .55, 1.40, -.42], [V.paneel, .56, 1.42, -.42], [V.om, .70, 1.0, -.30], [V.om + .16, .46, 1.36, -.40], [V.stop + .1, .40, 1.40, -.46], [V.wacht, .40, 1.44, -.50], [V.zegt1, .34, 1.50, -.52], [V.hik, .34, 1.48, -.52], [V.hik + .10, .34, 1.62, -.52], [V.hik + .3, .33, 1.50, -.52], [V.val, .33, 1.50, -.52], [V.val + .22, .32, 1.75, -.54], [V.dak - .06, .32, 2.27, -.55], [V.dak + .08, .30, 2.13, -.56], [V.dak + .2, .28, 2.27, -.58], [V.klap, .22, 2.27, -.80], [V.klap + .10, .26, .13, -.86], [V.klap + .30, .33, .62, -.80], [V.klap + .52, .38, .13, -.74], [V.klap + .66, .41, .26, -.72], [V.klap + .80, .43, .13, -.70], [V.kop - .1, .46, .13, -.92], [V.kop + .25, .40, .14, -1.02], [V.zegt + .3, .34, .40, -1.08], [V.bel - .5, .32, .44, -1.08], [V.T, .34, .46, -1.04]]);
 export function klingbaan(t) {
@@ -87,7 +85,7 @@ export class LiftSpel extends PlekSpel {
   stil() { return true; }
   erin() {
     const { S } = this; this.klaarT = 0; this.weg = false; this.gedaan = new Set(); this.brandt.fill(99); this.tekst(''); this.veer.visible = false; this.noot = 0; for (const q of this.stof) q.s.visible = false;
-    this.film('lift', V.T, { na: 5, klaar: () => { this.klaarT = V.T; this.door(); } }); S.held.vlucht = { af: { x: this.OFF.x, y: this.OFF.y, z: this.OFF.z }, tijd: () => (this.f?.t ?? V.T) + (this.f ? S.rest || 0 : 0), stand, klaar: grotogen }; this.beeld(0);
+    this.film('lift', V.T, { na: 5, klaar: () => { this.klaarT = V.T; this.door(); } }); S.held.vlucht = { af: { x: this.OFF.x, y: this.OFF.y, z: this.OFF.z }, tijd: () => (this.f?.t ?? V.T) + (this.f ? S.rest || 0 : 0), stand }; this.beeld(0);
   }
   eruit() { const { S } = this; S.held.vlucht = null; S.fig.capeOp = 0; Object.assign(S.kling, { baan: null, vast: null, kijkt: null, gas: 0 }); }
   // klaar: onthouden dat de lift kapot is, en door naar de winkel. Dat begint al vlak voor het eind, dan wordt het beeld zwart terwijl het filmpje nog loopt

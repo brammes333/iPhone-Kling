@@ -43,7 +43,7 @@ export class Praat {
     const past = !eigen || eigen.voor <= q.voor || this.nog(eigen) <= 0, vol = !eigen && bij && this.nog(nu) > 0 && this.nog(bij) > 0, nog = this.nog(A), over = A.voor > q.voor && !A.uit; if (!past || vol) return '';
     if (q.voor >= 6 && A.voor >= 6 && !q.hard) return oud; /* binnen een gesprek */ if (A.voor >= 6 && !q.hard) return ''; if (nog <= 0) { /* het halve telletje lucht */ if (q.dring) return 'begin'; q.na = !over; return ''; }
     if (A.wie !== 'kling' && (q.wie === 'kling' || q.wie === 'held') && q.voor < 6) { if (q.dring) return q.knop || A.wie === 'held' ? 'om' : 'bij'; /* een knop moet je kunnen zien, en een kreet van jezelf is minder nodig dan een waarschuwing */ q.na = !over; return ''; }
-    if (over) return ''; if (A.wie === 'kling' && !A.dring && nog > STAART) return 'zacht'; return A.knop ? 'bij' : 'om';
+    /* een kreet van de held gaat gewoon door Kling heen: klein eronder, en Kling praat door */ if (q.hard && q.wie === 'held' && A.wie === 'kling') return 'bij'; if (over) return ''; if (A.wie === 'kling' && !A.dring && nog > STAART) return 'zacht'; return A.knop ? 'bij' : 'om';
   }
   zet(q, m) {
     if (m === 'zacht') { this.weg(this.van('kling'), ZACHT); m = 'begin'; } if (m === 'begin') { if (this.bij && (this.bij.wie === q.wie || this.stem?.S.riool?.film)) this.weg(this.bij); this.begin(q); return; }

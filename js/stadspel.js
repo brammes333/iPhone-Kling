@@ -7,6 +7,7 @@ import { CFG, V } from './fysica.js';
 import { Stad } from './stad.js';
 import { StadRit } from './stadrit.js';
 import { HAKEN, KLIM, POORTEN, START, TREIN, WINKEL } from './stadkaart.js';
+import { LICHT } from './stadbak.js';
 import { WANDEN } from './wereld.js';
 import { ladderWand } from './ladder.js';
 import { STADSDELEN } from './plekken.js';
@@ -93,7 +94,7 @@ export class StadSpel {
   // ---- elk beeld ----
   // na de natuurkunde, voor de houding van de held. dt is al in slow motion
   stap(dt) {
-    if (!this.aan) return; const { S, rit, stad } = this, t = rit.tk + S.rest - 1 / 120, d = Math.max(0, t - this.vt), p = los(S.p); this.vt = t; stad.trein.tijd = t - d; stad.stap(d, p); rit.autoT = t; this.veiligStap(dt, p); this.poort(p); this.klank(p, dt); S.praten.stap(dt); this.elk('stap', dt, p); this.gids.stap(dt);
+    if (!this.aan) return; const { S, rit, stad } = this, t = rit.tk + S.rest - 1 / 120, d = Math.max(0, t - this.vt), p = los(S.p); this.vt = t; stad.trein.tijd = t - d; stad.stap(d, p); LICHT.gat.value += ((S.riool.film || S.film.aan ? 0 : 1) - LICHT.gat.value) * Math.min(1, dt * 8); rit.autoT = t; this.veiligStap(dt, p); this.poort(p); this.klank(p, dt); S.praten.stap(dt); this.elk('stap', dt, p); this.gids.stap(dt);
   }
   // de laatste plek waar hij rustig op iets stevigs stond, niet op het spoor en niet op iets wat rijdt
   veiligStap(dt, p) { const h = this.S.held, v = h.snel(), g = h.grond; this.rustT = h.opGrond && g && !g.lijf && g.n.y > .92 && !this.rit.op && !h.mee && !h.rand && !h.balk && !h.flauw && !(h.omverT > 0) && !(h.klap) && Math.hypot(v.x, v.z) < 8 && this.rit.over(h.pos()) === null ? this.rustT + dt : 0; if (this.rustT > .5) { this.rustT = .2; const q = { x: p.x, y: p.y - CFG.zweefhoogte, z: p.z, yaw: Math.atan2(h.kijk.x, h.kijk.z) }; if (q.y > -12) { this.veilig = q; h.start = wereld(q); } } }

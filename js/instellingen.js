@@ -9,6 +9,7 @@ export const LIJST = [
   { k: 'hoogte', g: 0, naam: 'Camera height', min: 1, max: 2.2, stap: .05, een: ' m', begin: 1.5 },
   { k: 'schouder', g: 0, naam: 'Shoulder', opties: [[-1, 'Left'], [0, 'Center'], [1, 'Right']], begin: 1 },
   { k: 'opzij', g: 0, naam: 'How far to the side', min: 0, max: 80, stap: 5, een: ' cm', begin: 50 },
+  { k: 'snel60', g: 0, naam: 'Pictures per second', opties: [[true, 'Steady 60'], [false, 'As many as it can']], begin: true, vinger: true }, /* alleen op een telefoon: de eigenaar wil daar standaard hooguit 60, en dat een snelle telefoon meer mag als je dat kiest. Een computer heeft geen grens */
   { k: 'wijder', g: 0, naam: 'Wider at high speed', opties: aanuit, begin: true },
   { k: 'schud', g: 0, naam: 'Shaking', opties: aanuit, begin: false },
   { k: 'mee', g: 0, naam: 'Turn along automatically', opties: aanuit, begin: VINGERS },
@@ -34,7 +35,7 @@ export const LIJST = [
   { k: 'zicht', g: 1, naam: 'Button visibility', min: 20, max: 100, stap: 5, een: pct, begin: 85, stil: true },
   { k: 'trillen', g: 2, naam: 'Haptic feedback', opties: aanuit, begin: true },
   { k: 'weerstand', g: 2, naam: 'Trigger resistance', opties: aanuit, begin: true }
-];
+].filter(q => VINGERS || !q.vinger);
 export const I = { plek: null, kantel: 1 }; const NAAM = 'held-instellingen-1', bij = [];
 for (const q of LIJST) I[q.k] = q.begin;
 export const veranderd = f => bij.push(f);

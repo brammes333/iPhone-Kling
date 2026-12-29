@@ -1,5 +1,6 @@
 // Het laden op de achtergrond. Er wordt maar een keer zichtbaar geladen: in het begin, en dan alleen het hoofdmenu en het stuk waar het verhaal begint. Al het andere (de stad, elke plek uit plekken.js, de spin, het oefenveld) wordt daarna gemaakt terwijl je in het menu bent of speelt, elk beeld een hapje van een paar milliseconden.
 // Een stuk is klaar als er niets meer hoeft te gebeuren op het moment dat je er komt: gebouwd, alle vormen en plaatjes op de videokaart, en alle stoffen klaar voor precies de lampen en de mist van die plek. Ook de held, Kling en de effecten: die krijgen op elke plek andere lampen, en dus een ander programma op de videokaart.
+// Op een telefoon blijft alleen staan wat nodig is: het menu, waar je bent en wat er in het verhaal daarna komt (houd). De rest gaat weer van de videokaart af (ruimOp) en wordt later opnieuw klaargezet. Met alles tegelijk liep het geheugen van de telefoon van de eigenaar vol: midden in het gevecht met de spin bleef het beeld staan, of werd het zwart.
 // Een nieuwe plek in plekken.js komt er vanzelf bij, daar hoeft hier niets voor te gebeuren. Is zijn maak() een gewone functie, dan is dat een groot hapje: zet er een ster voor en yield tussen de stukken (knip.js). tests/laden.mjs noemt de hapjes die te groot zijn.
 import * as T from 'three';
 import { gloedAan } from './gloed.js';
@@ -25,7 +26,7 @@ const letters = () => Promise.race([Promise.all([...new Set([...document.fonts |
 export class Achtergrond {
   // veld = alles wat alleen bij het oefenveld hoort (bouwBeeld in spel.js)
   constructor(S, veld) {
-    this.S = S; this.veld = new Set(veld); this.L = []; this.K = new Map(); this.aan = false; this.druk = 0; this.wil = null; this.rust = this.tegoed = this.met = this.zonder = 0; this.deed = false; this.maat = 2; this.nr = 0; this.T = 1000 / 60; this.dt = []; this.hek = null; this.log = location.search.includes('laadlog') ? [] : null; /* voor de test: elk hapje met zijn duur */ this.gezien = new WeakMap(); this.vorm = new WeakSet(); this.diep = new Map();
+    this.S = S; this.veld = new Set(veld); this.L = []; this.K = new Map(); this.aan = false; this.druk = 0; this.wil = null; this.rust = this.tegoed = this.met = this.zonder = this.tel_ = 0; this.deed = false; this.maat = 2; this.nr = 0; this.T = 1000 / 60; this.dt = []; this.hek = null; this.log = location.search.includes('laadlog') ? [] : null; /* voor de test: elk hapje met zijn duur */ this.gezien = new WeakMap(); this.vorm = new WeakSet(); this.diep = new Map();
     this.sc = new T.Scene(); this.sc.matrixWorldAutoUpdate = false; this.oog = new T.PerspectiveCamera(60, 1, .1, 5000); this.oog.updateMatrixWorld(true);
     /* twee piepkleine beelden om op te tekenen: een zoals de gloed (gloed.js) en een zoals het echte scherm. three maakt voor die twee een ander programma. isXRRenderTarget zegt: doe alsof dit het scherm is */ const doel = (type, meer) => new T.WebGLRenderTarget(8, 8, { type, depthBuffer: true, generateMipmaps: false, minFilter: T.NearestFilter, magFilter: T.NearestFilter, ...meer }); this.doelG = doel(T.HalfFloatType); this.doelS = doel(T.UnsignedByteType, { colorSpace: T.SRGBColorSpace }); this.doelS.isXRRenderTarget = true;
     this.post = new MessageChannel(); this.post.port1.onmessage = () => this.beurt(); this.stukken();
@@ -92,14 +93,29 @@ export class Achtergrond {
   // welke stukken horen bij een keuze in het hoofdmenu (hoofdmenu.js) of een plek van het verhaal
   voor(w) { const { S } = this; if (!w || w === 'verder' || w === 'quit') return []; w = w.replace(/^(scene|deel):/, ''); if (w === 'start') w = S.plekken.s.waar || 'nieuw'; if (w === 'test' || w === 'don') return ['oefen']; const f = FILMS.find(q => q[0] === w); if (f) w = f[0] === 'p-luik' || f[1] === 'tuin' ? 'stad' : f[1]; if (this.K.has(w) && w !== 'opening') return [w]; if (w in STAD) return ['stad']; if (w.startsWith('spin')) return ['spin']; return w === 'opening' || w === 'nieuw' ? ['riool', 'opening'] : ['riool']; }
   heeft(w) { return this.voor(w).every(id => this.klaar(id)); }
+  // de plek die in het verhaal na deze komt (tweekern.js zet die alvast klaar op een tweede kern). In het menu: waar Start naartoe gaat. Niet als je iets los speelt (Scenes, Fights)
+  volgende(hier) {
+    const { S } = this, P = S.plekken; if (S.menubeeld.aan) return this.voor('start')[0]; if (S.kijkje || S.riool.kijkje) return null; let i = 0; if (hier === 'riool') { if (S.riool.soort !== 'verhaal') return null; } else { i = REEKS.indexOf(P.s.waar) + 1; if (!P.reeks || !i) return null; }
+    for (const w of REEKS.slice(i)) { const id = this.voor(w)[0]; if (id !== hier) return id; } return null;
+  }
   // voor een keuze in het menu: ook wat achter de deur ligt. Uit de winkel en de kroeg kun je meteen de straat op, en de stad is het grootste stuk: zou die er dan nog niet zijn, dan bleef het beeld in het spel tien tellen zwart
   keus(w) { const L = this.voor(w), b = BUUR[L[0]]; return b ? [...L, b] : L; }
   heeftKeus(w) { return this.keus(w).every(id => this.klaar(id)); }
+  get hier() { const { S } = this; return S.spin.aan ? 'spin' : S.stad.aan ? 'stad' : S.plek ? S.plek.id : S.riool.aan ? 'riool' : null; }
+  /* op een telefoon (weinig geheugen) alleen het nodige */ get zuinig() { return !!this.S.kernen?.telefoon; }
+  // wat er op een telefoon mag blijven staan
+  houd() { const { S, hier } = this, menu = S.menubeeld.aan, start = menu || !hier ? this.voor('start') : [], na = this.volgende(hier), L = new Set(['menu', hier, BUUR[hier], na, ...start, BUUR[start[0]], this.wil]); if (!hier && !menu) L.add('oefen'); L.delete(undefined); L.delete(null); return L; }
+  // alles wat niet hoeft te blijven van de videokaart af. In het gewone geheugen blijft de plek bestaan: komt hij weer aan de beurt, dan hoeft hij niet opnieuw gebouwd te worden
+  ruimOp(ook = []) {
+    const H = this.houd(); for (const id of ook) H.add(id); const weg = this.L.filter(s => !H.has(s.id) && s.stand && s.stand !== 'bouwt'); if (!weg.length) return 0; const pak = (W, q) => { const rij = [...W].filter(Boolean); while (rij.length) { const o = rij.pop(); rij.push(...o.children); if (o.isLight && o.shadow?.map) q.Z.add(o); if (!tekent(o) || !o.geometry) continue; q.G.add(o.geometry); if (o.isInstancedMesh) q.I.add(o); for (const m of stoffen(o)) this.platen(m, q.P); } return q; }, nieuw = () => ({ G: new Set(), P: new Set(), I: new Set(), Z: new Set() });
+    const vast = pak([...this.gedeeld, ...this.veld, ...this.L.filter(s => H.has(s.id)).flatMap(s => [...s.wortels(), ...s.eigen])], nieuw()); let n = 0;
+    for (const s of weg) { const q = pak([...new Set([...s.wortels(), ...s.eigen])], nieuw()); for (const g of q.G) if (!vast.G.has(g)) { g.dispose(); this.vorm.delete(g); n++; } for (const t of q.P) if (!vast.P.has(t) && !t.isRenderTargetTexture) { t.dispose(); this.gezien.delete(t); n++; } for (const o of q.I) if (!vast.I.has(o)) o.dispose(); for (const l of q.Z) if (!vast.Z.has(l)) { l.shadow.map.dispose(); l.shadow.map = null; l.shadow.needsUpdate = true; } this.schoon(s); } return n;
+  }
   // de volgorde: eerst wat iemand nu nodig heeft, dan wat er in het verhaal na de plek komt waar je bent of verdergaat, en als laatste het oefenveld
   rij() {
-    const { S } = this, P = S.plekken, hier = S.spin.aan ? 'spin' : S.stad.aan ? 'stad' : S.plek ? S.plek.id : S.riool.aan ? 'riool' : null, waar = hier && hier !== 'stad' ? hier : P.s.waar || hier || 'riool', i = REEKS.indexOf(waar), na = [...REEKS.slice(Math.max(0, i)), ...REEKS.slice(0, Math.max(0, i))].flatMap(w => this.voor(w)), L = [this.wil, 'menu', ...i < 0 ? ['riool'] : [], ...na.slice(0, 3), hier === 'riool' ? null : 'riool', S.menubeeld.aan || !hier ? 'opening' : null, ...na, ...this.L.map(s => s.id).filter(id => id !== 'oefen' && id !== 'opening'), 'oefen'], uit = new Set(); for (const id of L) { const s = this.K.get(id); if (s && !s.klaar) uit.add(s); } return uit;
+    if (this.zuinig) return new Set([...this.houd()].map(id => this.K.get(id)).filter(s => s && !s.klaar && !s.over)); const { S, hier } = this, P = S.plekken, waar = hier && hier !== 'stad' ? hier : P.s.waar || hier || 'riool', i = REEKS.indexOf(waar), na = [...REEKS.slice(Math.max(0, i)), ...REEKS.slice(0, Math.max(0, i))].flatMap(w => this.voor(w)), L = [this.wil, 'menu', ...i < 0 ? ['riool'] : [], ...na.slice(0, 3), hier === 'riool' ? null : 'riool', S.menubeeld.aan || !hier ? 'opening' : null, ...na, ...this.L.map(s => s.id).filter(id => id !== 'oefen' && id !== 'opening'), 'oefen'], uit = new Set(); for (const id of L) { const s = this.K.get(id); if (s && !s.klaar) uit.add(s); } return uit;
   }
-  get af() { return this.L.every(s => s.klaar || s.over); }
+  get af() { return this.zuinig ? !this.rij().size : this.L.every(s => s.klaar || s.over); }
   // werk hooguit ms milliseconden door, in het stuk dat aan de beurt is of (alleen) in een bepaald stuk. Geeft terug of er iets gedaan is
   werk(ms, alleen) {
     const t0 = nu(), gl = this.S.ren.getContext(), op = () => nu() - t0 >= ms * .6 || !this.druk && this.gpu >= HAP.bytes; let iets = false; this.gpu = 0; if (this.hek && (gl.getSyncParameter(this.hek, gl.SYNC_STATUS) === gl.SIGNALED || t0 - this.hekT > 500)) { gl.deleteSync(this.hek); this.hek = null; }
@@ -108,6 +124,7 @@ export class Achtergrond {
   }
   // aan het begin van elk beeld (lus in spel.js): t = wanneer dit beeld begon. Het hapje zelf komt net na het beeld, in de tijd die over is. Kwam een beeld te laat, dan wacht het werk even: de computer heeft het druk. Lang als het door een hapje kwam, kort als hij ook zonder hapjes te laat is
   na(t) {
+    /* opruimen: pas als het een paar tellen rustig is, dus nooit midden in een overgang */ if (this.zuinig && this.aan && !this.druk && ++this.tel_ % 60 === 0) { const k = [...this.houd()].join(); if (k !== this.houdK) { this.houdK = k; this.houdT = t; } else if (this.houdT && t - this.houdT > 3000 && !this.S.plekken.gaat) { this.houdT = 0; this.ruimOp(); } }
     if (this.t0) { const d = t - this.t0; if (d > 3 && d < 500) { this.dt.push(d); if (this.dt.length > 40) this.dt.shift(); if (++this.nr % 10 === 0) this.T = Math.max(6, [...this.dt].sort((a, b) => a - b)[this.dt.length >> 2]); const laat = d > Math.max(HAP.laat, this.T * HAP.traag), k = this.deed ? 'met' : 'zonder'; this[k] += (laat - this[k]) * .06; if (laat) this.rust = Math.round(HAP.rust * (.4 + 2.6 * Math.max(0, this.met - this.zonder))); this.tegoed = Math.min(30, this.tegoed + d * (this.S.menubeeld.aan ? HAP.minMenu : HAP.min)); } } this.t0 = t; this.deed = false; if (!this.aan || this.druk || this.af) return; if (this.rust > 0) this.rust--; if (this.rust <= 0 || this.tegoed > 12) this.post.port2.postMessage(0);
   }
   /* is er in een beeld geen tijd over, dan wacht hij tot hij te veel achterloopt (tegoed). In het menu telt een beeld van een zestigste tel als snel genoeg, ook op een scherm dat er meer kan */
@@ -115,7 +132,7 @@ export class Achtergrond {
   // ---------------- erop wachten ----------------
   // deze stukken nu meteen afmaken. Intussen staat het spel stil: het is zwart, of je ziet de balk. deel(0 tot 1) is voor de balk
   async haal(ids, deel) {
-    const L = ids.map(id => this.K.get(id)).filter(s => s && !s.klaar); if (!L.length) return; this.druk++; let t = nu(), hoog = 0; try { while (L.some(s => !s.klaar)) { let iets = false; /* eerst alles bouwen en naar de videokaart sturen: die maakt de stoffen klaar terwijl hier het volgende gebeurt */ for (const s of [...L].sort((a, b) => EERST.has(b.stand) - EERST.has(a.stand))) if (!s.klaar) { this.wil = s.id; if (this.werk(HAP.balk, s)) { iets = true; break; } } if (deel && nu() - t > 60) { t = nu(); deel(hoog = Math.max(hoog, L.reduce((a, s) => a + s.deel, 0) / L.length)); } if (iets) await even(); else await new Promise(r => setTimeout(r, 2)); } deel?.(1); } finally { this.druk--; this.wil = null; }
+    const L = ids.map(id => this.K.get(id)).filter(s => s && !s.klaar); if (!L.length) return; /* eerst plaats maken */ if (this.zuinig) this.ruimOp(ids); this.druk++; let t = nu(), hoog = 0; try { while (L.some(s => !s.klaar)) { let iets = false; /* eerst alles bouwen en naar de videokaart sturen: die maakt de stoffen klaar terwijl hier het volgende gebeurt */ for (const s of [...L].sort((a, b) => EERST.has(b.stand) - EERST.has(a.stand))) if (!s.klaar) { this.wil = s.id; if (this.werk(HAP.balk, s)) { iets = true; break; } } if (deel && nu() - t > 60) { t = nu(); deel(hoog = Math.max(hoog, L.reduce((a, s) => a + s.deel, 0) / L.length)); } if (iets) await even(); else await new Promise(r => setTimeout(r, 2)); } deel?.(1); } finally { this.druk--; this.wil = null; }
   }
   haalVoor(w, deel) { return this.haal(this.voor(w), deel); }
   haalKeus(w, deel) { return this.haal(this.keus(w), deel); }

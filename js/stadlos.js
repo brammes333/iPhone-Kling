@@ -26,7 +26,7 @@ export class Los {
   terug() { for (const o of this.L) if (o.p.some((v, i) => Math.abs(v - o.thuis[i]) > .001)) { o.p = [...o.thuis]; o.q = [0, 0, 0, 1]; o.v = [0, 0, 0]; o.stil = true; this.leg(o); this.teken(o); } this.wakker.clear(); }
   // held = zijn midden in maten van de stad, auto = waar de auto is (stad.verkeer.stand())
   stap(dt, held, auto) {
-    if (held) { if (!this.waarHeld) this.waarHeld = LICHT.wie.value; this.waarHeld.set(held.x + (this.weg?.[0] || 0), held.y + (this.weg?.[1] || 0), held.z + (this.weg?.[2] || 0)); } if (dt <= 0 || dt > .1) { this.was = held ? { x: held.x, z: held.z } : null; return; }
+    if (held) { if (!this.waarHeld) this.waarHeld = LICHT.wie.value; this.waarHeld.set(held.x, held.y, held.z); /* in maten van de stad, net als w in de shader: met weg erbij week er nooit een doek */ } if (dt <= 0 || dt > .1) { this.was = held ? { x: held.x, z: held.z } : null; return; }
     if (held) { const vx = this.was ? (held.x - this.was.x) / dt : 0, vz = this.was ? (held.z - this.was.z) / dt : 0, snel = Math.hypot(vx, vz), voet = held.y - VOET; if (snel < 40 && this.was) { const i = Math.floor((held.x + 200) / VAKJE), j = Math.floor((held.z + 200) / VAKJE); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const B = this.bakje.get((i + a) * 1000 + j + b); if (B) for (const o of B) this.duw(o, held.x, held.z, vx, vz, snel, voet); } } this.was = { x: held.x, z: held.z }; }
     if (!this.wakker.size) return; const W = [...this.wakker]; for (const o of W) { if (auto) this.rijdt(o, auto); this.beweeg(o, Math.min(dt, 1 / 30), W); } }
   duw(o, x, z, vx, vz, snel, voet) {

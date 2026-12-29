@@ -3,7 +3,7 @@
 import { FILMS } from './plekken.js';
 import { BUIZEN, KROKODIL, bodemY } from './rioolkaart.js';
 const plekInBuis = l => ({ x: BUIZEN[3].p.x, y: bodemY(0) + .03, z: BUIZEN[3].p.z + l });
-export const SCENES = [['opening', 'The chase'], ['sprong', 'Into the rat room'], ['kroko', 'Meet Robo Croc'], ['genade', 'The last hit'], ['bom', 'The stun bomb'], ['buis', 'Don and Pinch'], ['don', "Don's intro"], ['woest', 'Enraged: start'], ['eind', 'Enraged: last hit'], ['spinin', 'The ticking'], ['spinbind', 'Tying a leg'], ['spineind', 'Eight legs off'], ['spinmijn', 'The old mine'], ...FILMS.map(([id, , naam]) => [id, naam])];
+export const SCENES = [['opening', 'The chase'], ['sprong', 'Into the rat room'], ['kroko', 'Meet Robo Croc'], ['genade', 'The last hit'], ['bom', 'The stun bomb'], ['buis', 'Don and Pinch'], ['don', "Don's intro"], ['woest', 'Enraged: start'], ['eind', 'Enraged: last hit'], ['spinin', 'The ticking'], ['spineind', 'Eight legs off'], ['spinmijn', 'The old mine'], ...FILMS.map(([id, , naam]) => [id, naam])];
 // level, speel en een (een beeld verder, zonder dat er iets van te zien is) komen uit spel.js
 export function start(id, S, { level, speel, een }) {
   const r = S.riool, h = S.held; if (id === 'opening') { level(true, false, true); return; } if (id === 'don') { level(false); S.donfilm.begin(); return; } if (id === 'woest') { speel('woest'); return; } if (id.startsWith('p-')) { if (r.aan) level(false, true); S.plekken.toon(id); return; } if (id.startsWith('spin')) { if (r.aan) level(false, true); S.spin.toon(id); return; }

@@ -12,7 +12,8 @@ export const KLIM = {
 };
 export const KlimRegels = {
   // ---------------- muur en rand zoeken ----------------
-  muurStraal(p, y, d, afst) { const h = this.world.castRayAndGetNormal(new this.R.Ray({ x: p.x, y: p.y + y, z: p.z }, { x: d.x, y: 0, z: d.z }), afst, true, undefined, undefined, undefined, this.lijf, k => !k.parent()?.isDynamic() && !k.rijdt); return h && Math.abs(h.normal.y) < 0.35 && h.normal.x * d.x + h.normal.z * d.z < -0.55 ? { d: h.timeOfImpact, n: h.normal } : null; },
+  /* wat rijdt of glad is (rijdt) houdt de straal tegen maar is geen muur: vroeger ging de straal erdoorheen en pakte hij de muur erachter. los = geen muur maar een ding (een kraam, een paal, een auto): de rand mag hij pakken, eraan plakken niet */
+  muurStraal(p, y, d, afst) { const straal = f => this.world.castRayAndGetNormal(new this.R.Ray({ x: p.x, y: p.y + y, z: p.z }, { x: d.x, y: 0, z: d.z }), afst, true, undefined, undefined, undefined, this.lijf, f); let h = straal(k => !k.parent()?.isDynamic()); if (h?.collider.rijdt) { if (h.timeOfImpact > 1e-3) return null; h = straal(k => !k.parent()?.isDynamic() && !k.rijdt); } return h && Math.abs(h.normal.y) < 0.35 && h.normal.x * d.x + h.normal.z * d.z < -0.55 ? { d: h.timeOfImpact, n: h.normal, los: !!h.collider.geenWand, dun: h.collider.doorkijk === 'dun' } : null; },
   // hoogte van de rand boven deze plek van de muur, of null
   randBoven(p, n, d, laag, hoog) { const x = p.x - n.x * (d + .12), z = p.z - n.z * (d + .12), t = this.straalNeer(x, p.y + hoog, z, hoog - laag); return t !== null && t > 1e-4 ? p.y + hoog - t : null; },
   mantelNaar(p, d, af, laag = -.35, hoog = 1.45) { const n = { x: -d.x, z: -d.z }, y = this.randBoven(p, n, af, laag, hoog); if (y === null) return false; const o = { x: p.x + d.x * (af + .34), z: p.z + d.z * (af + .34) }, r = this.straalNeer(o.x, y + .5, o.z, .9); if (r === null || r < .05) return false; this.zetMantel(p, { x: o.x, y: y + .5 - r + CFG.zweefhoogte + .01, z: o.z }, { x: p.x + d.x * af, y: y + .5 - r, z: p.z + d.z * af, n }); return true; },
@@ -24,14 +25,15 @@ export const KlimRegels = {
     if (this.luchtT > .08 && v.y < 6.5 && this.straalNeer(p.x, p.y, p.z, CFG.zweefhoogte + .30) === null) this.pakWand(p, d, inp ? .74 : .52);
   },
   // hij stapt rustig over de rand waar een ladder hangt: dan draait hij zich om en pakt hem
-  vanBoven(p, v, vh) { if (this.opGrond || this.gesprongen || this.haak || vh > 5.2 || v.y > .5 || this.luchtT > .5) return false; for (const W of WANDEN) { if (!W.ladder) continue; const x = p.x - W.p[0], z = p.z - W.p[2], af = x * W.n.x + z * W.n.z, u = x * W.e.x + z * W.e.z; if (af < .12 || af > .95 || Math.abs(u) > .55 || p.y > W.top + CFG.zweefhoogte + .1 || p.y < W.top - .9) continue; if (this.pakRots({ x: p.x, y: Math.min(p.y, W.top - .24 - GANG.hang), z: p.z }, W)) return true; } return false; },
+  vanBoven(p, v, vh) { if (this.opGrond || this.gesprongen || this.haak || vh > 8.2 /* gewoon rennen mag, alleen in de sprint vliegt hij eroverheen */ || v.y > .5 || this.luchtT > .5) return false; for (const W of WANDEN) { if (!W.ladder) continue; const x = p.x - W.p[0], z = p.z - W.p[2], af = x * W.n.x + z * W.n.z, u = x * W.e.x + z * W.e.z; if (af < .12 || af > .95 || Math.abs(u) > .55 || p.y > W.top + CFG.zweefhoogte + .1 || p.y < W.top - .9) continue; if (this.pakRots({ x: p.x, y: Math.min(p.y, W.top - .24 - GANG.hang), z: p.z }, W)) return true; } return false; },
   // eerst een rots, dan een rand, dan gewoon de muur
   pakWand(p, d, bereik = .74) {
     const W = this.wandBij(p, d, bereik + .12); if (W && this.pakRots(p, W)) return true; const w = this.muurStraal(p, 0, d, bereik) || this.muurStraal(p, -.35, d, bereik); if (!w) return false; const l = Math.hypot(w.n.x, w.n.z), n = { x: w.n.x / l, z: w.n.z / l }, v = this.snel();
     /* haalt de sprong de bovenkant zelf, dan pakt hij de muur niet; zit de rand op heuphoogte, dan stapt hij erop */
     const b0 = this.randBoven(p, n, w.d, -1.05, .15); if (b0 !== null) { if (v.y > 0 && p.y + v.y * v.y / 2 / CFG.g - CFG.zweefhoogte > b0 + .02) return false; if (b0 - p.y > -.75 && this.mantelNaar(p, { x: -n.x, z: -n.z }, w.d, -.75, .15)) return true; }
+    const hoog = w.los ? this.randBoven(p, n, w.d, .15, 1.2) : null; if (w.los && hoog === null) return false;
     this.klim = { glij: true, n, t: 0, vy: klem(v.y, -9, 3.5), vz: 0, vy0: v.y, wand: W || null }; this.muurAf = w.d; this.kijk = { x: -n.x, z: -n.z }; this.beginKlim();
-    if (this.sprong === 'kat' || this.sprong === 'hoog') { const y = this.randBoven(p, n, w.d, .15, 1.45); if (y !== null) this.klim.hang = { y, t: 0 }; }
+    if (this.sprong === 'kat' || this.sprong === 'hoog') { const y = this.randBoven(p, n, w.d, .15, 1.45); if (y !== null) this.klim.hang = { y, t: 0 }; } if (hoog !== null) this.klim.hang ??= { y: hoog, t: 0 };
     if (this.steekWil && this.klim.hang) this.steekWil = false; const m = this.muurY; this.klim.zelfde = !!(m && m.n.x * n.x + m.n.z * n.z > .95 && Math.abs((p.x - m.p.x) * n.x + (p.z - m.p.z) * n.z) < .8 && Math.hypot(p.x - m.p.x, p.z - m.p.z) < 5); if (!this.klim.zelfde) this.dubbel = this.luchtDash = true;
     this.ev.push({ t: this.klim.hang ? 'hang' : 'muur', sprong: this.sprong, kracht: Math.abs(v.x * n.x + v.z * n.z) }); if (this.springBuf > 0 && !this.klim.hang) this.klim.af = { t: .03 }; return true;
   },
@@ -59,7 +61,7 @@ export const KlimRegels = {
   // ---------------- gewone muur ----------------
   stapGlij(dt, i, p, inp) {
     if (this.klim.steek) return this.hangSteek(dt, i, p, inp); if ((i.slaan1 || this.steekWil) && this.wapen !== 'vuisten' && !this.klim.af && this.klim.t > .02) { this.steekWil = false; if (this.steekGlij(p)) return this.hangSteek(dt, i, p, inp); }
-    const k = this.klim, naar = { x: -k.n.x, z: -k.n.z }; k.t += dt; const w = this.muurStraal(p, 0, naar, 1.1) || this.muurStraal(p, -.45, naar, 1.1); if (!w || this.straalNeer(p.x, p.y, p.z, .5) !== null) return this.klimAf({ x: 0, y: k.vy, z: 0 }, null, .1);
+    const k = this.klim, naar = { x: -k.n.x, z: -k.n.z }; k.t += dt; const w = this.muurStraal(p, 0, naar, 1.1) || this.muurStraal(p, -.45, naar, 1.1); if (!w || w.los || this.straalNeer(p.x, p.y, p.z, .5) !== null) return this.klimAf({ x: 0, y: k.vy, z: 0 }, null, .1);
     { const l = Math.hypot(w.n.x, w.n.z); k.n = { x: w.n.x / l, z: w.n.z / l }; } this.muurAf = w.d; this.kijk = { x: -k.n.x, z: -k.n.z };
     if (i.spring1 && !k.af) k.af = { t: 0 }; if (k.af) { k.af.t += dt; if (k.af.t >= KLIM.inveer) return this.afzetVan(dt, inp); }
     const op = inp ? inp.x * naar.x + inp.z * naar.z : 0; if (k.wand && k.t > .12) { if (this.pakRots(p, k.wand)) return; } // langs een klimobject: de eerste rots binnen bereik

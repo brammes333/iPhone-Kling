@@ -42,5 +42,5 @@ export class Doek {
         if (it % 2 === 0) for (let k = 0; k < N; k++) { if (!los[k]) continue; const i = 3 * k; for (const B of bol) { const bx = B.b.x - B.a.x, by = B.b.y - B.a.y, bz = B.b.z - B.a.z, q = klem(((P[i] - B.a.x) * bx + (P[i + 1] - B.a.y) * by + (P[i + 2] - B.a.z) * bz) / (bx * bx + by * by + bz * bz || 1), 0, 1), x = P[i] - B.a.x - bx * q, y = P[i + 1] - B.a.y - by * q, z = P[i + 2] - B.a.z - bz * q, d = Math.sqrt(x * x + y * y + z * z); if (d < B.r && d > 1e-5) { const f = (B.r - d) / d; P[i] += x * f; P[i + 1] += y * f; P[i + 2] += z * f; } } if (this.muur) { const [as, w, kant] = this.muur; if ((P[i + as] - w) * kant < 0) P[i + as] = w; } if (P[i + 1] < this.grond) { P[i + 1] = this.grond; O[i] += (P[i] - O[i]) * .6; O[i + 2] += (P[i + 2] - O[i + 2]) * .6; } } }
     } for (let c = 0; c <= nx; c++) if (!los[c]) for (let a = 0; a < 3; a++) van[3 * c + a] = doel[3 * c + a];
   }
-  beeld() { this.geo.attributes.position.needsUpdate = true; }
+  beeld() { const { position, normal } = this.geo.attributes; position.needsUpdate = normal.needsUpdate = true; /* de richtingen ook: de schaduw op het doek rekent ermee */ }
 }
