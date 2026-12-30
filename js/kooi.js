@@ -4,7 +4,7 @@ import * as T from 'three';
 import { Bak, v3, glad, klem, TAU, normalen_ } from './rioolbak.js';
 import { Plek, mix, toeval } from './plek.js';
 import { heel, knip, moe, stuks } from './knip.js';
-import { gangBouw, gangLicht } from './kooigang.js';
+import { gangBouw, gangLicht, voorstuk_ } from './kooigang.js';
 const kans = toeval(4711), { rnd, tus, kies } = kans, PI = Math.PI;
 // R = de straal, N = zoveel vakken, staal = tot hier zijn het buizen, hout = tot hier zijn het planken, hek = het vak met het hek, onder = zo hoog begint de loge (daar houden de planken eerder op)
 export const KOOI = { R: 11.5, N: 24, staal: 2.1, hout: 5.95, hek: 12, onder: 5.0, top: 9.2, loge: { y: 5.12, r0: 11.25, r1: 15.6 }, hekH: 3.55, hekB: 2.9 };
@@ -122,10 +122,10 @@ export class Kooi extends Plek {
   }
   // ---------------- het hok van de neushoorn ----------------
   *tunnel_() {
-    const M = this.B.mat, b = K.hekB / 2 + .06, h = K.hekH, z0 = -K.R + .3, z1 = -K.R - 9.5; for (let i = 0; i < 9; i++) { if (moe()) yield; const a = mix(z0, z1, i / 9), e = mix(z0, z1, (i + 1) / 9); for (const s of [-1, 1]) { if (moe()) yield; for (let j = 0; j < 4; j++) M.vlak(v3(s * b, j * h / 4, a), v3(s * b, j * h / 4, e), v3(s * b, (j + 1) * h / 4, e), v3(s * b, (j + 1) * h / 4, a), kies(['#4a3228', '#41291f', '#523a2c', '#38241c']), v3(0, 1.5, a), null, .16); } M.vlak(v3(-b, h, a), v3(b, h, a), v3(b, h, e), v3(-b, h, e), '#2c1d17', v3(0, 1, a)); M.vlak(v3(-b, -.02, a), v3(b, -.02, a), v3(b, -.02, e), v3(-b, -.02, e), kies(['#6a4d33', '#5d432c']), v3(0, 9, a)); M.doos(v3(0, h - .12, a), [2 * b, .22, .2], 0, '#33241c'); } if (moe()) yield; /* tijdens het gevecht houdt de tunnel hier op */ (this.stop = new Bak()).vlak(v3(-b, 0, z1), v3(b, 0, z1), v3(b, h, z1), v3(-b, h, z1), '#7a3416', v3(0, 1, 0)); /* krassen: hij heeft ze geteld */ for (let q = 0; q < 34; q++) { if (moe()) yield; const s = q % 2 ? 1 : -1, z = z0 - .9 - Math.floor(q / 2) * .17 - (Math.floor(q / 10) * .2); M.doos(v3(s * (b - .012), 1.5 + tus(-.05, .05), z), [.012, tus(.42, .6), .028], 0, '#a08a70', q % 10 > 7 ? .9 : tus(-.08, .08)); } if (moe()) yield; this.B.fel.doos(v3(0, h - .30, z1 + .5), [.5, .06, .12], 0, '#ff6a2a');
+    const b = K.hekB / 2 + .06, h = K.hekH, z1 = -K.R - 9.5; yield* voorstuk_(this.voor = new Bak()); /* tijdens het gevecht houdt de tunnel hier op */ (this.stop = new Bak()).vlak(v3(-b, 0, z1), v3(b, 0, z1), v3(b, h, z1), v3(-b, h, z1), '#7a3416', v3(0, 1, 0)); this.B.fel.doos(v3(0, h - .30, z1 + .5), [.5, .06, .12], 0, '#ff6a2a');
   }
   // de rest van zijn tunnel (kooigang.js): die zie je pas als je er na het gevecht zelf doorheen loopt
-  *gang_() { this.gang = yield* gangBouw(this.matMesh.material); this.gang.visible = false; this.w.add(this.gang); if (moe()) yield; const m = this.stopMesh = yield* this.stop.mesh_(this.matMesh.material); m.receiveShadow = true; this.w.add(m); this.stop = null; }
+  *gang_() { { const v = this.voorMesh = yield* this.voor.mesh_(this.matMesh.material); v.castShadow = v.receiveShadow = true; this.w.add(v); this.voor = null; } if (moe()) yield; this.gang = yield* gangBouw(this.matMesh.material); this.gang.visible = false; this.w.add(this.gang); if (moe()) yield; const m = this.stopMesh = yield* this.stop.mesh_(this.matMesh.material); m.receiveShadow = true; this.w.add(m); this.stop = null; }
   // open = je kunt de tunnel in kijken en lopen. Dan loopt het licht met je mee (gangLicht)
   zetGang(open) { if (!this.gang) return; this.gang.visible = open; this.stopMesh.visible = !open; if (!open && this.gangAan) { this.los.forEach((l, i) => { const [k, , r, p] = this.losVast[i]; l.color.set(k); l.distance = r; l.position.copy(p); }); this.dim(); } this.gangAan = open; }
   gangLoop(s) { gangLicht(this.los, s); }

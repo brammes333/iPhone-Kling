@@ -8,6 +8,7 @@ import { hoog } from './stadkaart.js';
 import { kromme, enkel } from './ontsnapping.js';
 import { kl } from './deelgeluid.js';
 import { moe } from './knip.js';
+import { WAAROM } from './stadgids.js';
 const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), bult = (a, b, c, d, t) => glad(a, b, t) * (1 - glad(c, d, t)), RAND = .36 /* hoe hoog de rand is */, OPEN = 1.92;
 // het midden van het luik, en waar je staat als je eruit bent (daar begin je ook). De kroeg is dan rechtdoor, Claw Street uit
 export const LUIKPLEK = { x: 55, y: hoog(55, -62), z: -62 }, LUIK = { x: 55, y: hoog(55, -59.7) + .02, z: -59.7, yaw: .35 };
@@ -15,7 +16,7 @@ export const LUIKPLEK = { x: 55, y: hoog(55, -62), z: -62 }, LUIK = { x: 55, y: 
 export const WEG = [[55, -59.7], [45, -45], [34.1, -37.5], [33.8, -31], [58, -31], [62, -12], [63.6, 1.5]];
 // alles wat er gezegd wordt (nummers staan in docs/delen/schacht.md)
 const DICHT = [['held', 'It is stuck.', 'held'], ['kling', 'Maybe it opens from below. Nobody is that crazy.', 'grap'], ['kling', 'An old mine under the city. I am glad we never have to go in there.', 'grap']], VAST = [['held', 'Stuck. For good.', 'held'], ['kling', 'That was the way down. We are done with down.', 'grap'], ['kling', 'Still stuck. I checked with my eye.', 'grap']];
-const UIT = [{ t: 'Fresh air! Well. City air.', soort: 'blij' }, { wie: 'held', t: 'So. The mobsters.', na: .3 }, { t: 'Through the gap in the fence, and down Claw Street. They have a bar there, somewhere.', soort: 'gewoon' }];
+/* Don heeft geroepen, maar eerst terug naar Cam Leon. "So. The mobsters." zegt de held als je de winkel uit komt (staddeur.js) */ const UIT = () => [{ t: 'Fresh air! Well. City air.', soort: 'blij', na: .35 }, { t: WAAROM.cam, soort: 'gewoon' }];
 
 // ---------------- de film ----------------
 // wanneer: bons = van onderen ertegenaan, open = hij knalt open, rand = zijn handen op de rand, schiet = Kling, val = het luik kantelt terug, dicht = de klap, zak = de rand zakt, T = klaar
@@ -69,10 +70,10 @@ export class StadLuik extends StadPlek {
   film_() {
     const { S } = this; this.bezig = true; this.gedaan.clear(); S.stad.gidsStil = true; this.zetNu('film', 0, 0); this.zetHeld({ x: 0, y: .02, z: 2.26, yaw: 0 }); this.film('luik', LF.T, { na: 1.1, klaar: () => this.klaarF(true) }); S.held.vlucht = { af: { x: this.OFF.x, y: this.OFF.y, z: this.OFF.z }, tijd: () => (this.f?.t ?? LF.T) + (this.f ? S.rest || 0 : 0), stand: luikStand, riem: () => null }; S.fig.capeOp = 0; S.kling.zet(true, this.wer({ x: .05, y: -.6, z: 0 }));
   }
-  klaarF(praten) { const { S } = this; this.bezig = false; S.held.vlucht = null; S.fig.capeOp = 0; S.kling.baan = S.kling.kijkt = null; this.zetNu('vast'); if (praten && S.kijkje) { /* uit Scenes: terug naar het menu */ S.stad.gidsStil = false; S.plekken.menu(); return; } if (praten && this.stad.aan) S.praten.begin(UIT.map(q => ({ ...q })), { over: false, klaar: () => { S.stad.gidsStil = false; } }); else S.stad.gidsStil = false; }
+  klaarF(praten) { const { S } = this; this.bezig = false; S.held.vlucht = null; S.fig.capeOp = 0; S.kling.baan = S.kling.kijkt = null; this.zetNu('vast'); if (praten && S.kijkje) { /* uit Scenes: terug naar het menu */ S.stad.gidsStil = false; S.plekken.menu(); return; } if (praten && this.stad.aan) S.praten.begin(this.uitL = UIT(), { over: false }); else S.stad.gidsStil = false; }
   op(t0, naam, fn) { if (this.f.t >= t0 && !this.gedaan.has(naam)) { this.gedaan.add(naam); fn(); } }
   stofje(x, y, z, o) { this.wolk.pof(v3(x, y, z), o); }
-  na(dt, dtEcht) { if (this.f && this.bezig) this.filmStap(); super.na(dt, dtEcht); }
+  na(dt, dtEcht) { if (this.f && this.bezig) this.filmStap(); if (this.uitL && this.S.praten.L !== this.uitL) { /* uitgepraat, of er kwam iets tussen: dan mag Kling de weg weer wijzen. Vraag je het daarna, dan zegt hij niet nog eens waarom */ this.uitL = null; this.S.stad.gidsStil = false; this.S.stad.gids.verteld = this.S.stad.taak; } super.na(dt, dtEcht); }
   filmStap() {
     const { S } = this, t = this.f.t, A = S.geluid, k = this.kb ??= { p: v3(), tol: 0 }, q = KP(Math.max(LF.schiet, t)); this.zetNu('film', randZak(t), luikHoek(t)); if (t > LF.dicht + .2) { const z = randZak(t); this.luik.rotation.set(.012 * z, .03 * z, -.075 * z); } this.wer({ x: q[0], y: q[1] + .03 * Math.sin(t * 5), z: q[2] }, k.p); k.tol = 6.28 * glad(LF.schiet + .3, LF.schiet + .9, t); S.kling.baan = k; S.kling.kijkt = this.wer(t < LF.kantel + .3 ? { x: .5, y: 2, z: 9 } : t < LF.los ? { x: 0, y: .3, z: 0 } : { x: 0, y: 1.6, z: 2.3 }, this.kk ??= v3());
     const rondom = (n, r, o) => { for (let i = 0; i < n; i++) { const a = i / n * 6.283 + .3; this.stofje(Math.cos(a) * r, .30, Math.sin(a) * r, { n: 1, wijd: .12, ...o }); } };

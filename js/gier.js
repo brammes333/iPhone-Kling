@@ -8,6 +8,7 @@
 //   tel   1 tot 4 = zoveel vingers op (L: 'tel', R: 'telwijs')           stil   1 = zijn kop houdt stil, geen kleine rukjes tussendoor
 import * as T from 'three';
 import { Persoon, Q, draai, glad, klem, kort, mix, v3 } from './persoon.js';
+import { pasMond } from './gierpas.js';
 const PI2 = Math.PI * 2, deel = (k, dt) => 1 - Math.exp(-k * dt), UIT = v3(), OP = v3(0, 1, 0);
 
 // ---------------- gezichten ----------------
@@ -58,6 +59,7 @@ export class Gier extends Persoon {
     this.bron = bron; this.maakJas(bron);
   }
   maak() {
+    pasMond(this.m.kop);
     /* elk materiaal zijn eigen programma: persoon.js geeft alle stoffen met licht dezelfde sleutel, dan krijgen ze ook dezelfde sterkte */ for (const n in this.m) this.m[n].material.customProgramCacheKey = () => 'gier-' + n; this.uT = { value: 0 }; this.uL = { value: 1 };
     const L = this.m.licht?.material; if (L) L.onBeforeCompile = s => { s.uniforms.uT = this.uT; s.uniforms.uL = this.uL; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying float vCel;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvCel = floor(position.x * 9.) * 2.1 + floor(position.y * 6.);'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vCel;\nuniform float uT, uL;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat fl = 1. + .07 * sin(uT * 5.3 + vCel * 1.7) + .05 * sin(uT * 13.1 + vCel * 3.1) - .22 * smoothstep(.93, 1., sin(uT * 1.13 + vCel * 2.3)) * (.5 + .5 * sin(uT * 47.)); totalEmissiveRadiance += vColor.rgb * 1.25 * fl * uL;'); };
     this.dij = { L: 0, R: 0 }; this.hd = { W: null, van: v3(), u: 1, T: .14, stap: 0, R: [0, 0, 0], Rv: [0, 0, 0], r: 1, rT: .1, wacht: .6, dw: [0, 0, 0], pikT: 9, pik: 0, nr: 0, glad: null, nk: 0 }; this.x.kp = [0, 0, 0]; this.x.gw = 0; this.gwT = 3; this.gwD = 1; this.x.tors = 0; this.brilU = 0; this.brilD = 0; this.daad = null; this.klapT = 9; this.klapN = 0; this.klapW = 5; this.slikT = 9; this.lachK = 0; this.lachF = 0; this.tongV = 0; this.dingU = 0; this.dingH = 'R'; this.revU = { L: 0, R: 0 }; for (const h of this.h) h.kw = {}; Object.assign(this.wil, { nek: 0, ruk: 1, blik: 0, lach: 0, tel: 0, ding: null });
@@ -115,7 +117,7 @@ export class Gier extends Persoon {
       const s = i ? -1 : 1, b = G.b['Oog' + n], A = draai(0, .663 * s, 0), Ai = A.clone().invert(), st = this.oogen[n], eigen = W['oog' + n]; let wil; if (Array.isArray(eigen)) wil = eigen; else { const p = eigen ? (typeof eigen === 'function' ? eigen() : eigen).clone().applyMatrix4(this.inv) : this.doelM.clone(), d = p.sub(G.punt('Kop', b.p0, v3())).applyQuaternion(G.b.Kop.D.clone().invert()).applyQuaternion(Ai); wil = [-Math.atan2(d.y, Math.hypot(d.x, d.z)) + this.sac[0], Math.atan2(d.x, d.z) + this.sac[1]]; } st[0] = mix(st[0], klem(wil[0], -.30, .32), deel(38, dt)); st[1] = mix(st[1], s * klem(wil[1] * s, -.32, .40), deel(38, dt));
       const k = F.pup[i] * (1 + .03 * Math.sin(this.t * 2.1 + i)); G.mee('Oog' + n, A.clone().multiply(draai(st[0], st[1], 0)).multiply(Ai)); G.mee('Pupil' + n, Q()); G.b['Pupil' + n].o.scale.set(k, 1, k); const op = 1 - dicht, om = (x, z) => A.clone().multiply(draai(x, 0, z)).multiply(Ai);
       G.mee('Lid' + n, om(st[0] * .7 * op - F.lid[i] * op, s * F.ls[i] * (.25 + .75 * op))); G.mee('Onderlid' + n, om(st[0] * .7 * op + F.on[i] * (1 - dicht * .92), s * F.ls[i] * (.25 - .10 * op)));
-      const br = glad(.1, .9, this.brilU), B = G.b['Brauw' + n]; G.mee('Brauw' + n, om(F.bk[i] + .12 * br, s * F.bs[i] * (1 - br)), v3(0, (F.bh[i] + wip - .007 * dicht) * (1 - br) - .010 * br, 0).addScaledVector(v3(Math.sin(.663) * s, 0, Math.cos(.663)), .016 * Math.max(0, F.bs[i] - .15) * (1 - br))); B.o.scale.setScalar(1 - .45 * br);
+      const br = glad(.1, .9, this.brilU), B = G.b['Brauw' + n]; G.mee('Brauw' + n, om(F.bk[i] + .12 * br, s * F.bs[i] * (1 - br)), v3(0, (F.bh[i] + wip - .007 * dicht) * (1 - br) - .010 * br, 0).addScaledVector(v3(Math.sin(.663) * s, 0, Math.cos(.663)), .016 * Math.max(0, F.bs[i] - .15) * (1 - br)).addScaledVector(v3(-.60 * s, -.85, -.50), .030 * Math.max(0, -F.bs[i] - .15) * (1 - br) /* verdrietig: anders zweeft de binnenkant los boven zijn voorhoofd */)); B.o.scale.setScalar(1 - .45 * br);
     });
   }
   gezicht(dt) {

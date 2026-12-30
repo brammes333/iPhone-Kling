@@ -45,10 +45,11 @@ export function laadStand(t, c) {
 }
 
 // ---- voor de muur ----
-// c = { sta, yaw, w(t), hand(t) = hoe vast zijn hand zijn cape heeft, kijk(t) = [yaw, op], zwaar(t) = hoe zwaar het hem valt }
+// c = { sta, yaw, w(t), hand(t) = hoe vast zijn hand zijn cape heeft, kijk(t) = [yaw, op], zwaar(t) = hoe zwaar het hem valt, raak(t) = [hoe ver zijn linkerhand bij zijn gezicht is, 0 = zijn litteken en 1 = een witte punt in zijn haar, hoe ver hij langs zijn litteken gestreken heeft] }
 export function muurStand(t, c) {
   const O = basis(t, c.w(t)), h = c.hand(t), z = c.zwaar(t), adem = Math.sin(t * 1.55), [ky, kp] = c.kijk(t), dy = ky - c.yaw;
   O.yaw = c.yaw + .10 * dy; voet(O, c.sta, c.yaw, [.03, .115, 9], [-.05, .125, 16]); O.H = plus(plus(plus(c.sta, OP, .790 - .012 * z + .003 * adem), links(vooruit(c.yaw)), -.018), vooruit(c.yaw), -.01); O.rol = 1.5; O.pit = 1; O.rug = [5 * z + 1.4 * adem, 0, .22 * dy]; O.kop = [ky, kp, 3 * z]; O.gezicht = [.25 * z, 0, 0];
   /* rechts grijpt de rand van zijn cape bij zijn schouder */ O.hand.Right.w = h; O.hand.Right.krom = mix(26, 64, h); O.hand.Right.p = [.15, -.43, .03]; O.hand.Right.g = { borst: [-.120, -.105 + .004 * adem, .150], pool: [.85, -.70, .05] }; O.hand.Left.p = [.15, -.43, .02]; O.hand.Left.krom = 30 + 26 * z;
+  /* links raakt zijn litteken aan, en trekt dan even aan een witte punt in zijn haar. Geteld vanaf zijn hoofd */ const [r, q, s] = c.raak?.(t) || [0, 0, 0]; if (r > 0) { const boog = Math.sin(Math.PI * q), trek = .012 * Math.sin(t * 5.2) * glad(.85, 1, q); O.hand.Left.w = r; O.hand.Left.krom = mix(O.hand.Left.krom, mix(16, 58, q), r); O.hand.Left.g = { kop: plus(tus([.138, .030 - .045 * s, .178], [.245, .130, .060], q), [1, .6, .3], .05 * boog + trek), kv: tus([-.42, .88, -.10], [-.38, .82, -.20], q), kh: tus([-.20, -.05, -1], [-.80, -.25, -.45], q), pool: [.95, -.55, .30] }; O.kop[1] -= 3 * r * (1 - q); O.kop[2] += r * mix(-2, 5, q); }
   return O;
 }

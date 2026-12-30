@@ -1,0 +1,57 @@
+// Het schip van de aliens in de film over vroeger (valspel.js), met zijn straal, en het vel over het hele beeld (wit, zwart, en de bliksem in de vorm van zijn litteken).
+// Het schip is precies dat van het eind van de stad (schipvorm.js), maar dan heel, in de stof en de nevel van de straat (valstraat.js). Zijn oog kan dichtknijpen tot een spleet: dan laadt hij op.
+// De straal hoeft nergens heen te vliegen: hij is er in een keer, van zijn oog tot ver achter wat hij raakt. Alles hangt af van de tijd van de film.
+import * as T from 'three';
+import { v3, klem, glad, TAU } from './rioolbak.js';
+import { RING, MOTOR, OOG, SchipKorf, schip_, belicht_, pijp, ringstuk } from './schipvorm.js';
+import { gloedTextuur } from './effecten.js';
+import { knip, moe } from './knip.js';
+const mix = (a, b, u) => a + (b - a) * u, gok = n => { const s = Math.sin(n * 127.1 + 4.3) * 43758.5453; return s - Math.floor(s); }, GROEN = '#59f7dc', _a = v3(), _b = v3(), _m = new T.Matrix4(), _q = new T.Quaternion(), _s = v3(), Y = v3(0, 1, 0);
+/* een zachte witte stip: de kleur komt van de stof */ let stip_ = null; const stip = () => stip_ ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.3, 'rgba(255,255,255,.42)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return new T.CanvasTexture(c); })();
+const licht = (kl, k = 1, o = {}) => new T.SpriteMaterial({ map: stip(), color: new T.Color(kl).multiplyScalar(k), blending: T.AdditiveBlending, transparent: true, depthWrite: false, fog: false, toneMapped: false, ...o });
+
+export class FilmSchip {
+  constructor(V, ouder) { this.V = V; const g = this.g = new T.Group(); g.rotation.order = 'YXZ'; g.visible = false; ouder.add(g); knip(this.bouw_()); }
+  *bouw_() {
+    const { g, V } = this, stof = V.losseStof, mesh = e => { const m = new T.Mesh(e, stof); g.add(m); return m; }; { const k = new SchipKorf(31); yield* schip_(k); this.romp = mesh(yield* belicht_(yield* k.los_())); } if (moe()) yield; { const k = new SchipKorf(32); for (let i = 0; i < RING.n; i++) { if (moe()) yield; ringstuk(k, i); } this.ring = mesh(yield* k.los_()); this.ring.position.set(0, RING.y, RING.z); }
+    { const k = new SchipKorf(33); pijp(k); const e = k.los(); const M = this.pijp = new T.InstancedMesh(e, stof, 3); MOTOR.forEach(([x, y, z], i) => M.setMatrixAt(i, _m.makeTranslation(x, y, z - 4.4))); M.frustumCulled = false; g.add(M); } if (moe()) yield;
+    this.vlam = MOTOR.map(([x, y, z]) => { const s = new T.Sprite(licht(GROEN, .9)); s.position.set(x, y, z - 5.6); s.scale.setScalar(6); s.renderOrder = 4; g.add(s); return s; });
+    /* zijn oog: een schijf die tot een spleet dichtknijpt, met een gloed eromheen */ this.oogM = new T.Mesh(new T.CircleGeometry(.93, 12), new T.MeshBasicMaterial({ color: new T.Color('#c8fff2').multiplyScalar(2.2), toneMapped: false, fog: false })); this.oogM.position.set(0, OOG.y, OOG.z - .72); g.add(this.oogM); this.oogS = new T.Sprite(licht(GROEN, .8)); this.oogS.position.set(0, OOG.y, OOG.z + .6); this.oogS.renderOrder = 5; g.add(this.oogS);
+    /* twee zoeklichten in de smog, voor je hem zelf ziet */ this.lamp = [-1, 1].map(s => { const q = new T.Sprite(licht('#8df5dc', .8)); q.position.set(s * 9.2, -2.3, 21.4); q.scale.setScalar(5); q.renderOrder = 5; g.add(q); return q; });
+  }
+  // open = 1 gewoon, 0 = een spleet. fel = hoe hard hij straalt
+  oog(open, fel = 1) { this.oogM.scale.set(mix(1.5, 1, open), mix(.10, 1, open), 1); this.oogM.material.color.set('#c8fff2').multiplyScalar(2.2 * fel); this.oogS.scale.set(5 + 5 * fel * (1 - open), (5 + 3 * fel) * mix(.42, 1, open), 1); this.oogS.material.opacity = Math.min(1, .55 + .35 * fel); }
+  oogP(uit) { this.g.updateMatrix(); return uit.set(0, OOG.y, OOG.z).applyMatrix4(this.g.matrix); }
+  zet(p, yaw, pitch, roll, t) { this.g.position.copy(p); this.g.rotation.set(pitch, yaw, roll); this.ring.rotation.y = -t * .26; const f = .8 + .12 * Math.sin(t * 23) + .06 * Math.sin(t * 41); this.vlam.forEach((s, i) => { s.material.opacity = f; s.scale.setScalar(6 + .5 * Math.sin(t * 17 + i * 2)); }); this.lamp.forEach((s, i) => { s.material.opacity = .55 + .2 * Math.sin(t * 1.3 + i); }); }
+}
+
+// ---------------- de straal ----------------
+export class Straal {
+  constructor(ouder) {
+    const w = this.w = new T.Group(); w.visible = false; ouder.add(w); this.t0 = -9; const buis = r => new T.CylinderGeometry(r, r, 1, 14, 1, true).translate(0, .5, 0); this.kern = new T.Mesh(buis(.62), new T.MeshBasicMaterial({ color: new T.Color(3.4, 4.2, 3.8), toneMapped: false, fog: false, side: T.DoubleSide })); w.add(this.kern);
+    /* de groene mantel: aan de rand dun, in het midden dik */ this.mU = { k: { value: 1 }, tijd: { value: 0 } }; this.mantel = new T.Mesh(buis(1.5), new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneMinusSrcAlphaFactor /* ook tegen een lichte lucht moet hij groen blijven */, uniforms: this.mU, vertexShader: 'varying vec3 n, z; varying vec2 u; void main() { vec4 w = modelMatrix * vec4(position, 1.); n = normalize(mat3(modelMatrix) * vec3(normal.x, 0., normal.z)); z = cameraPosition - w.xyz; u = uv; gl_Position = projectionMatrix * viewMatrix * w; }', fragmentShader: 'varying vec3 n, z; varying vec2 u; uniform float k, tijd; void main() { float f = abs(dot(normalize(n), normalize(z))); float g = pow(max(f, 0.), 1.5) * (.85 + .25 * sin(u.y * 190. - tijd * 90.) * sin(u.x * 25. + tijd * 60.)); vec3 c = mix(vec3(.03, .95, .60), vec3(1.6, 2.6, 2.2), smoothstep(.62, 1., f)); gl_FragColor = vec4(c * g * k, clamp(g * 2.2, 0., 1.) * k * .92); }' })); this.mantel.renderOrder = 8; w.add(this.mantel); for (const m of [this.kern, this.mantel]) m.frustumCulled = false;
+    /* korte zijtakken: hoekige stukjes bliksem die uit de straal slaan */ const P = [], tak = z => { let p = [0, 0, 0]; const L = [p]; for (let i = 0; i < 5; i++) { p = [p[0] + .42 + .30 * gok(z + i), p[1] + (gok(z + i * 3.3) - .5) * 1.5, p[2] + (gok(z + i * 5.1) - .5) * 1.1]; L.push(p); } for (let i = 0; i < 5; i++) { const a = L[i], b = L[i + 1], r = .075 * (1 - i / 5.5), q = .075 * (1 - (i + 1) / 5.5); for (let j = 0; j < 3; j++) { const e = j / 3 * TAU, f = (j + 1) / 3 * TAU, A = (c, r_, h) => [c[0], c[1] + Math.cos(h) * r_, c[2] + Math.sin(h) * r_]; P.push(...A(a, r, e), ...A(a, r, f), ...A(b, q, f), ...A(a, r, e), ...A(b, q, f), ...A(b, q, e)); } } }; tak(3); tak(8.2); const e = new T.BufferGeometry(); e.setAttribute('position', new T.Float32BufferAttribute(P, 3)); this.tak = new T.InstancedMesh(e, new T.MeshBasicMaterial({ color: new T.Color(1.5, 3.2, 2.6), toneMapped: false, fog: false, side: T.DoubleSide }), 26); this.tak.frustumCulled = false; w.add(this.tak);
+    /* waar hij iets raakt */ this.raak = [0, 1].map(() => { const s = new T.Sprite(licht('#b8fff0', 1.8)); s.renderOrder = 9; w.add(s); return s; }); this.A = v3(); this.B = v3();
+  }
+  // a = waar hij uit komt, b = waar hij ophoudt, plek = wat hij raakt
+  vuur(a, b, plek) { this.A.copy(a); this.B.copy(b); this.raakP = plek.clone(); }
+  // u = tellen na het schot: na .42 is hij weg
+  zet(u) {
+    const w = this.w, aan = w.visible = u >= 0 && u < .60; if (!aan) return; const k = u < .34 ? 1 : 1 - glad(.34, .58, u), dik = (u < .05 ? 1.35 : 1) * (.94 + .10 * Math.sin(u * 130)) * mix(.12, 1, k); _a.subVectors(this.B, this.A); const l = _a.length(); _a.divideScalar(l); _q.setFromUnitVectors(Y, _a); for (const m of [this.kern, this.mantel]) { m.position.copy(this.A); m.quaternion.copy(_q); m.scale.set(dik, l, dik); } this.mU.k.value = k; this.mU.tijd.value = u;
+    const n = Math.floor(u * 22), x = _b.set(1, 0, 0).applyQuaternion(_q).clone(), y = v3(0, 0, 1).applyQuaternion(_q); for (let i = 0; i < 26; i++) { const g = gok(n * 31 + i), h = gok(n * 17 + i * 3.7) * TAU, uit = v3().addScaledVector(x, Math.cos(h)).addScaledVector(y, Math.sin(h)); const q = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(uit, _a, v3().crossVectors(uit, _a))); this.tak.setMatrixAt(i, _m.compose(v3().copy(this.A).addScaledVector(_a, l * (.10 + .88 * g)).addScaledVector(uit, .9 * dik), q, _s.setScalar(k * mix(.6, 1.5, gok(n + i * 9.1))))); } this.tak.instanceMatrix.needsUpdate = true;
+    this.raak[0].position.copy(this.raakP); this.raak[0].scale.setScalar((9 + 3 * Math.sin(u * 90)) * k + .01); this.raak[1].position.copy(this.B); this.raak[1].scale.setScalar(12 * k + .01);
+  }
+}
+
+// ---------------- een vel over het hele beeld ----------------
+/* zijn litteken, uit blender/proef-gezicht (ontwerp l4) en blender/nieuwhoofd.py: [opzij, hoogte] in millimeters, van boven naar beneden, met twee zijtakken. Rechts is zijn linkerkant, zoals je hem van voren ziet */
+export const LITTEKEN = { stam: [[22, 1552], [33, 1537], [23, 1522], [33, 1509], [34, 1491], [24, 1461], [30, 1452], [19, 1432], [28, 1420], [20, 1404], [31, 1396], [25, 1384], [32, 1370]], tak: [[[28, 1420], [37, 1409], [41, 1400]], [[20, 1404], [12, 1399]]] };
+export class Vel {
+  constructor(ouder) {
+    this.U = { kl: { value: new T.Color(1, 1, 1) }, a: { value: 0 } }; const vs = 'void main() { gl_Position = vec4(position.xy, 0., 1.); }', o = { depthTest: false, depthWrite: false, transparent: true, fog: false, toneMapped: false }; this.vel = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ ...o, uniforms: this.U, vertexShader: vs, fragmentShader: 'uniform vec3 kl; uniform float a; void main() { gl_FragColor = vec4(kl, a); }' })); this.vel.renderOrder = 998;
+    /* de bliksem: in het midden dik, naar de punten toe dun, met scherpe knikken */ const P = [], MX = 26, MY = 1461, S = 1 / 98, band = (L, d0, d1) => { const N = L.map((p, i) => { const a = L[Math.max(0, i - 1)], b = L[Math.min(L.length - 1, i + 1)], x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y); return [-y / l, x / l]; }), D = i => { const u = i / (L.length - 1); return d0 > d1 ? mix(d0, d1, u) : 1; }, Q = (i, s) => { const u = i / (L.length - 1), d = d0 === d1 ? d0 * Math.pow(Math.sin(Math.PI * mix(.04, .97, u)), .7) : D(i); return [(L[i][0] + N[i][0] * d * s - MX) * S, (L[i][1] + N[i][1] * d * s - MY) * S, 0]; }; for (let i = 0; i + 1 < L.length; i++) P.push(...Q(i, 1), ...Q(i, -1), ...Q(i + 1, -1), ...Q(i, 1), ...Q(i + 1, -1), ...Q(i + 1, 1)); }; band(LITTEKEN.stam, 5.2, 5.2); for (const L of LITTEKEN.tak) band(L, 3.4, .2); const e = new T.BufferGeometry(); e.setAttribute('position', new T.Float32BufferAttribute(P, 3)); this.bU = { v: { value: .5625 }, s: { value: 1 }, a: { value: 1 } }; this.flits = new T.Mesh(e, new T.ShaderMaterial({ ...o, side: T.DoubleSide, uniforms: this.bU, vertexShader: 'uniform float v, s; void main() { gl_Position = vec4(position.x * v * s, position.y * s, 0., 1.); }', fragmentShader: 'uniform float a; void main() { gl_FragColor = vec4(0., 0., 0., a); }' })); this.flits.renderOrder = 999; for (const m of [this.vel, this.flits]) { m.frustumCulled = false; m.visible = false; ouder.add(m); }
+  }
+  // kl = kleur, a = hoe dicht, litteken = hoe groot de zwarte bliksem erop staat (0 = niet)
+  zet(kl, a, litteken = 0, camera = null) { this.U.kl.value.set(kl); this.U.a.value = a; this.vel.visible = a > .003; this.flits.visible = litteken > 0; this.bU.s.value = litteken; if (camera) this.bU.v.value = 1 / camera.aspect; }
+}
+void gloedTextuur; void klem;

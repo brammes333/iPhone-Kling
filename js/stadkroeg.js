@@ -1,4 +1,4 @@
-// De deur van de kroeg van de mobsters in Claw Street (DEFINITELY NOT HERE). Pas na de robotspin, als het avond is, kun je naar binnen: daarvoor zit hij dicht en klop je alleen. Hoort bij de stad (stadspel.js), binnen gaat het verder in kroegspel.js. Hoe de gevel, het bord en de deurbladen eruitzien staat in stadkroeggevel.js, de maten in KROEGPUI (stadklim.js).
+// De deur van de kroeg van de mobsters in Claw Street (DEFINITELY NOT HERE). Pas na de robotspin, als het avond is en je bij Cam Leon je geld hebt gehaald, kun je naar binnen: daarvoor zit hij dicht en klop je alleen. Hoort bij de stad (stadspel.js), binnen gaat het verder in kroegspel.js. Hoe de gevel, het bord en de deurbladen eruitzien staat in stadkroeggevel.js, de maten in KROEGPUI (stadklim.js).
 // 's Avonds bedenken jij en Kling onderweg waarom je hierheen gaat en waar hij zich verstopt (PLAN). Kling weet alleen dat ze ergens in Claw Street een kroeg hebben, hoe die heet weet hij niet. Ziet hij het bord, dan maakt hij er een grap over (BORD). Vraag je om raad, dan wijst hij de weg langs WEG.
 // De knop staat er ook als jullie nog praten: ga je naar binnen, dan stopt het gesprek netjes. De deur gaat dan echt open (een filmpje van ruim anderhalve tel): licht en rook erachter, en hij loopt naar binnen.
 import * as T from 'three';
@@ -41,10 +41,11 @@ export class StadKroeg {
   // l en r = hoe ver de bladen openstaan (0 tot 1). Dicht zie je er niets achter, en houden ze je tegen
   zetDeur(l, r) { this.blad[0].rotation.y = l * HOEK[0]; this.blad[1].rotation.y = -r * HOEK[1]; const o = Math.max(l, r); this.binnen.visible = this.gloed.visible = this.baan.visible = o > .001; this.gloed.material.opacity = .55 * o; this.baan.material.opacity = .55 * o; this.vast(o < .05); }
   vast(aan) { if (this.vast_ === aan) return; const L = this.stad.lijf?.userData.delen?.kroegdeur; if (!L) return; this.vast_ = aan; for (const c of L) c.setEnabled(aan); }
-  get open() { const s = this.S.plekken?.s; return !!(s?.brug && s.lift && s.klus && s.spin) && (this.stad.moment === 'avond' || this.boven); } /* nooit eerder: eerst de lift, Cam Leon en de spin */
-  // na de neushoorn: Don wacht boven. Dan gaat de deur ook overdag open, en kom je in de kamer met het whiteboard (planspel.js)
+  get open() { const s = this.S.plekken?.s; return !!(s?.brug && s.lift && s.klus && s.spin && (s.cam || s.kroeg)) && (this.stad.moment === 'avond' || this.boven); } /* nooit eerder: eerst de lift, Cam Leon, de spin, en dan je geld halen bij Cam */
+  // na de neushoorn: Don wacht boven. Dan gaat de deur ook overdag open. Binnen is alleen Vinnie, en die brengt je de trap op (kroegboven.js)
   get boven() { const s = this.S.plekken?.s; return !!s?.kooi && !s.plan; }
   // van = waar je vandaan komt. Kom je net uit de kroeg, dan ken je het plannetje en de grap over het bord al: die hoor je maar een keer. Uit de mijn ('luik'), en vanuit het menu, begint de avond opnieuw
+  /* kom je bij Cam de winkel uit, dan begint staddeur.js ermee: "So. The mobsters.", en dan dit in een adem */ plannetje(voor = []) { this.gezegd = true; this.S.praten.begin([...voor, ...PLAN].map(z => ({ ...z })), { over: false }); }
   begin(moment, van) { const al = moment === 'avond' && van !== 'luik'; this.t = this.ruk = 0; this.gezegd = al && (van === 'kroeg' || !!this.gezegd); this.gezien = al && (van === 'kroeg' || !!this.gezien); this.vertrek = false; this.film = null; this.laatKling(); this.vast_ = undefined; this.rook.leeg(); this.zetDeur(0, 0); }
   uit() { this.film = null; this.laatKling(); }
   // Kling schiet onder zijn cape voordat ze naar binnen gaan. Binnen blijft hij daar (schuil in kroegspel.js)
@@ -54,14 +55,14 @@ export class StadKroeg {
     const { S } = this, l = Math.hypot(p.x - DEUR.x, p.z - DEUR.z); if (l < 40) { this.rook.stap(dt); lu(S, 'J18', .30, { pos: this.stad.wer((this.bordP ??= v3()).set(SX, Y + 4, SZ), this.bordW ??= v3()), ver: 9 }); } if (this.ruk > 0) { this.ruk = Math.max(0, this.ruk - dt); const k = .035 * Math.abs(Math.sin(this.ruk * 42)) * glad(0, .2, this.ruk); this.zetDeur(k / HOEK[0], k * .6 / HOEK[1]); }
     if (S.riool.film) return; if (l < 5 && Math.abs(p.y - Y) < 2.5) S.doen.bied({ id: 'kroeg', tekst: this.open ? 'Go in' : 'Knock', p: this.stad.wer(DEUR, this.w), r: 2.4, praat: true, doe: () => this.doe() });
     if (S.praten.bezig) return; this.t += dt; if (!this.open || S.plekken.s.kroeg || S.praat.nu || S.held.flauw) return;
-    if (!this.gezegd && this.t > 5) { this.gezegd = true; S.praten.begin(PLAN.map(z => ({ ...z })), { over: false }); return; }
+    if (!this.gezegd && this.t > 5) { this.plannetje(); return; }
     if (this.gezegd && !this.gezien && this.ziet(p)) { this.gezien = true; S.praten.begin(BORD.map(z => ({ ...z })), { over: false }); }
   }
   // ziet hij het bord? Vanuit Nobody Lane of in Claw Street zelf, en alleen als het in beeld is
   ziet(p) { const x = SX - p.x, z = SZ - p.z, l = Math.hypot(x, z); if (l > 30 || l < 1 || !(p.x > 57.5 && p.x < 66 || p.z > 3 && p.z < 8.6 && p.x < 60 && p.x > 30)) return false; const y = this.S.cam.yaw + Math.PI; return (x * Math.sin(y) + z * Math.cos(y)) / l > .80; }
   doe() {
     const { S } = this, G = S.geluid; if (!this.open) { this.ruk = .55; kl(S, 'J17', .46, {}, () => { G.tok(.8); G.blik(.25); }); /* je werkt al voor Don: dan is hij gewoon op slot */ if (S.plekken?.s?.plan) return; if (!S.praten.bezig) S.praten.begin([{ wie: 'held', t: 'Nobody opens. The sign says they are not here.' }, { wie: 'kling', t: 'Good! Because we are not ready for that door. Not yet.', soort: 'ernst', wacht: .3 }], { over: false, klaar: () => this.stad.gids.reden(true) }); return; }
-    if (this.film || this.vertrek) return; S.praten.stop(); S.praat.wis(); S.held.los?.(); this.toe = 0; this.ruk = 0; if (!S.klank?.kan('J16')) G.tok(.7); const naar = () => { if (this.vertrek) return; this.vertrek = true; S.plekken.naar(this.boven ? 'plan' : 'kroeg'); }, [ax, az] = bij(P.u, P.diep + 1.0), [bx, bz] = bij(P.u, .52); this.naar = naar;
+    if (this.film || this.vertrek) return; S.praten.stop(); S.praat.wis(); S.held.los?.(); this.toe = 0; this.ruk = 0; if (!S.klank?.kan('J16')) G.tok(.7); const naar = () => { if (this.vertrek) return; this.vertrek = true; S.plekken.naar('kroeg'); }, [ax, az] = bij(P.u, P.diep + 1.0), [bx, bz] = bij(P.u, .52); this.naar = naar;
     this.film = this.stad.film(this, 'kroegdeur', F.weg + 1.2 /* tot het echt zwart is */, { wat: () => { const p = this.stad.p, t = this.film?.t ?? 0, [x, z] = t < F.loop ? [ax, az] : [bx, bz], X = x - p.x, Z = z - p.z, l = Math.hypot(X, Z), k = l < .10 ? 0 : Math.min(t < F.loop ? .5 : .40, l * 1.2) / l; return { x: X * k, z: Z * k, wacht: true, blokY: IN }; }, klaar: () => { this.film = null; this.laatKling(); naar(); } }); this.k0 = S.kling.p.clone();
   }
   // de film loopt op echte tijd: de deuren klappen open, er komt licht en rook uit

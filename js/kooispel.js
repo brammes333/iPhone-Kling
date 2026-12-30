@@ -14,6 +14,7 @@ import { moe, nieuw } from './knip.js';
 import { SCHUIL } from './kling.js';
 import { VOEL } from './trillen.js';
 import { gangBots, gangPlek, gangS, HOL, LANG } from './kooigang.js';
+import { GAT } from './plek.js';
 const PI = Math.PI;
 export const FEL = {
   naam: 'The Pipes', bom: 12, bomDood: 8, genees: 35, ring: 15,                 // zo lang laadt de stunbom hier, na doodgaan is hij er sneller, en zoveel leven krijg je er per ronde bij
@@ -58,12 +59,12 @@ export class KooiSpel extends PlekSpel {
 
   // ---------------- door zijn tunnel naar buiten ----------------
   gangOpen() { this.kooi.zetGang(true); for (const c of this.hekBots) c.setEnabled(false); }
-  gangDicht() { this.kooi.zetGang(false); for (const c of this.hekBots) c.setEnabled(true); if (this.S.kling) this.S.kling.leid = null; this.gs = null; }
+  gangDicht() { this.kooi.zetGang(false); GAT.aan.value = 0; for (const c of this.hekBots) c.setEnabled(true); if (this.S.kling) this.S.kling.leid = null; this.gs = null; }
   // de film is klaar: je loopt weer zelf. Kling kruipt onder je cape vandaan en vliegt voor je uit
   gangIn() { const { S } = this, K_ = S.kling; this.fase = 'gang'; this.gangOpen(); this.gs = -20; this.gT = this.gStil = this.gKlaar = 0; this.gZei = new Set(); this.klingLos = true; S.fig.bultF = S.fig.filmKijk = null; K_.baan = K_.kijkt = null; K_.k.visible = true; this.rij = []; this.praatjes = []; const p = this.p; this.veilig = { x: p.x, y: .02, z: p.z, yaw: Math.atan2(S.held.kijk.x, S.held.kijk.z) }; S.held.start = { ...this.wer(v3(p.x, .02, p.z)) }; }
   gangZeg(id, na) { if (this.gZei.has(id)) return true; if (na && !this.gZei.has(na) || S_bezig(this)) return false; this.gZei.add(id); this.loge.zeg(id, 4); return true; }
   gangStap(dt) {
-    const { S, kooi } = this, p = this.p, s = this.gs = gangS(p.x, p.z), v = S.held.snel(), loopt = Math.hypot(v.x, v.z) > 1.2; this.regie.hou?.(); /* de neushoorn blijft liggen */ this.gT += dt; this.gStil = loopt ? 0 : this.gStil + dt; kooi.gangLoop(s); /* druppels en een beetje tocht, en hoe verder van de kuil hoe meer je ze hoort */ S.klank?.lus('M43', .45 * glad(-10, 4, s), { vlug: .4 });
+    const { S, kooi } = this, p = this.p, s = this.gs = gangS(p.x, p.z), v = S.held.snel(), loopt = Math.hypot(v.x, v.z) > 1.2; this.regie.hou?.(); /* de neushoorn blijft liggen */ this.gT += dt; this.gStil = loopt ? 0 : this.gStil + dt; kooi.gangLoop(s); /* stutten, ribben en bordjes tussen de camera en de held lossen op in stipjes */ { const h = S.held.pos(); GAT.held.value.set(h.x, h.y + .15, h.z); GAT.aan.value += ((S.riool.film || S.film.aan ? 0 : 1) - GAT.aan.value) * Math.min(1, dt * 8); } /* druppels en een beetje tocht, en hoe verder van de kuil hoe meer je ze hoort */ S.klank?.lus('M43', .45 * glad(-10, 4, s), { vlug: .4 });
     /* Kling wijst de weg: altijd een stukje voor je uit, midden in de tunnel. In de kuil hangt hij bij het hek */ const K_ = S.kling, w = s < -11.5 ? { x: 0, z: -10.2 } : gangPlek(klem(s + GANG.voor * (1 - .5 * glad(HOL - 5, HOL - 3, s) * (1 - glad(HOL - 1, HOL + 2, s))), -9, LANG - .8)), e = K_.leid ??= { p: { x: 0, y: 0, z: 0 }, staart: .28 }, bij = 1.5 * glad(HOL - 8, HOL - 5, s) * (1 - glad(HOL - 1, HOL + 2, s)) /* hij gaat even boven zijn bed kijken */; e.p.x = w.x + this.OFF.x + .14 * Math.sin(this.t * 1.3) + (w.rx || 0) * bij; e.p.y = this.OFF.y + GANG.hoog + .12 * Math.sin(this.t * 2.3); e.p.z = w.z + this.OFF.z + .14 * Math.cos(this.t * 1.1) + (w.rz || 0) * bij; e.wacht = this.gStil > .35;
     if (this.gT > .5) this.gangZeg('KX29'); if (s > HOL - 4) { if (this.gangZeg('KX30')) this.gangZeg('HX14', 'KX30'); } if (s > LANG - 11) this.gangZeg('KX31');
     if (this.gStil > GANG.stil && !S_bezig(this)) { this.gStil = -14; this.loge.zeg(s < -9 ? 'KX29' : 'KX32', 3); K_.licht?.(3); }

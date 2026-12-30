@@ -4,6 +4,7 @@
 // kijk kan ook 'glas' of 'horloge' zijn. Eigen functies: glas(aan, poets), slik(), proef(), duw(doel, { arm, raak }), keel(punt, kracht, om). Zijn keel zit op een derde van zijn nek (this.greep, elk beeld bijgewerkt, in zijn eigen maten).
 import * as T from 'three';
 import { Persoon, Q, draai, glad, klem, kort, mix, v3 } from './persoon.js';
+import { heup, nieuw, nul, thuis, voeten } from './slangloop.js';
 const NEK = ['Nek', 'Nek2', 'Nek3', 'Nek4', 'Nek5', 'Nek6', 'Nek7', 'Nek8'], NB = NEK.length, KET = ['Ket1', 'Ket2', 'Ket3', 'Ket4', 'Ket5', 'Ket6'], PI2 = Math.PI * 2, deel = (k, dt) => 1 - Math.exp(-k * dt), EX = v3(1, 0, 0), EY = v3(0, 1, 0), OPEN = .62 /* zo ver (radialen) staat zijn bek open bij kaak = 1, zie slang.py */;
 /* zijn hals. NEER: verder dan dit (radialen) gaat zijn kop nooit voorover, de rest doen zijn ogen. KAAK: zoveel gaat hij omhoog als zijn bek wijd open is. KNIK: de grootste knik tussen zijn hals en zijn kop. VOOR en OP: zo ver komt zijn hals naar voren en omhoog als hij naar beneden kijkt (meters). KRAAG: zoveel hals kan er in zijn kraag zakken. BOOG: zo dicht bij zijn kraag mag zijn kop niet laag hangen. ROND en RUIM: hoe wijd de bocht minstens en hooguit is, als deel van de afstand */
 const NEER = .80, KAAK = .14, KNIK = .42, VOOR = .06, OP = -.03, KRAAG = .15, BOOG = .38, RUIM = .42, ROND = .40;
@@ -58,7 +59,7 @@ export class Slang extends Persoon {
   constructor(S, bron) {
     super(S, bron, {
       wie: 'slang', gez: GEZ, arm: ARM, hand: HAND, loop: 1.05, elleboog: [.75, -.35, -.75], oog: { L: [0, bron.oog?.kijk ?? .67], grens: [.42, .34] }, mond: { kaak: .50, breed: .8, tuit: 1 }, adem: { T: 4.8, op: .004, borst: .012 },
-      gang: { x: .195, hoog: .115, bal: .245, hiel: .085, uit: .42, T: 1.62, Tkort: 1.0, kort: .18, zwaai: .36, lift: .055, zak: .012, hup: .003, wieg: .028, heup: .13, rol: .030, leun: .035, arm: .13, buig: [.10, 0, -1] },
+      gang: { /* hoe hij loopt staat in slangloop.js. T = een hele pas (links en rechts) in tellen bij zijn gewone wandelpas, nooit vlugger dan Tkort of trager dan Tlang. buig = zijn knieen gaan naar voren */ x: .195, hoog: .115, bal: .245, hiel: .085, uit: .42, T: 1.16, Tkort: .95, Tlang: 1.4, zwaai: .38, lift: .05, zak: .015, hup: .014, wieg: .024, heup: .11, rol: .028, leun: .03, arm: .13, buig: [.10, 0, 1] },
       stof: { lijf: { roughness: .8 }, kop: { roughness: .68 }, oog: { roughness: .2, licht: .16 }, glas: { roughness: .05, transparent: true, opacity: .34, side: T.DoubleSide, depthWrite: false } },
       veren: [{ n: 'JasL', k: 70, d: 6 }, { n: 'JasR', k: 70, d: 6 }, { n: 'JasA', k: 60, d: 5.5 }, { n: 'Das', k: 130, d: 9, grens: .12 }, { n: 'Hoed', k: 190, d: 11, grens: .16, op: true, m: .8, rust: (t, s) => [-.05 * s.x.lach * Math.abs(Math.sin(t * 13)) + (s.x.duwt || 0) /* zijn eigen nek duwt zijn hoedje iets op */, 0, .03 * s.x.lach * Math.sin(t * 13)] }],
     });
@@ -70,8 +71,12 @@ export class Slang extends Persoon {
     this.knT = 6; this.kn = 99; this.sis = this.sisT = 0; this.tg = { t: 9, wacht: 2.5, soort: 0 }; this.slikT = 9; this.keelp = null; this.keelk = this.keelw = this.keelq = 0; this.trek = v3(); this.trekW = v3(); this.greep = b.Nek3.p0.clone(); this.duwen = null; this.armT = { L: 0, R: 0 }; this.armN = { L: '', R: '' }; this.gew = { a: 0, t: 3 };
     /* vaste punten op zijn handen: het puntje van zijn wijsvinger en het midden van zijn palm. ov = waar die vorig beeld waren, vanaf zijn pols */ this.vast = this.h.map(h => { const H = b['Hand' + h.n].p0, x0 = h.s > 0 ? h.y0.clone().cross(h.z0) : h.z0.clone().cross(h.y0); return { n: h.n, x0, top: b['V1c' + h.n].p0.clone().addScaledVector(h.y0, .086), palm: H.clone().addScaledVector(h.y0, .235).addScaledVector(h.z0, -.030), ot: null, op: null }; }); this.doekR = v3(-.4, -.9, 0); this.doekV = v3();
     this.glasAan = this.glasK = 0; this.glasD = 0; this.glas(false); const kp = [...KET.map(n => b[n].p0), b.Horloge.p0]; this.ket = { rust: kp.map(p => p.clone()), p: null, o: null, l: kp.slice(1).map((p, i) => p.distanceTo(kp[i]) * 1.02), hx: 0, hz: 0, vx: 0, vz: 0 };
-    this.m.glas.castShadow = false;
+    this.m.glas.castShadow = false; this.lp = nieuw(); this.trap = null;
   }
+  // ---- lopen, draaien en traplopen: slangloop.js ----
+  thuis(s, yaw = this.yaw) { return thuis(this, s, yaw); }
+  neer(p, yaw = this.yaw) { this.x.loop = 0; super.neer(p, yaw); nul(this); return this; }
+  voeten(dt) { voeten(this, dt); }
   // zijn glas en zijn doek erbij, of weg. Met glas(true, true) begint hij meteen te poetsen
   glas(aan, poets = false) { this.glasAan = aan ? 1 : 0; this.wil.glas = !!aan; if (poets) this.doe({ L: 'glas', R: 'poets' }); this.m.glas.visible = !!aan; for (const n of ['Glas', 'Doek']) this.rig.b[n].o.scale.setScalar(aan ? 1 : 1e-4); return this; }
   // slikken: een bult die door zijn nek naar beneden zakt
@@ -92,12 +97,12 @@ export class Slang extends Persoon {
 
   // ---- romp: glijdend. Zijn bekken blijft op een hoogte, zijn rug draait tegen ----
   romp(dt) {
-    const X = this.x, W = this.wil, t = this.t; X.lach += ((W.lach || 0) - X.lach) * deel(6, dt); X.schok = X.lach * Math.max(0, Math.sin(t * PI2 * 4.4)) * (.75 + .25 * Math.sin(t * 2.1)); this.gang.zak = .012 + .058 * X.loop;
+    const X = this.x, W = this.wil, t = this.t; X.lach += ((W.lach || 0) - X.lach) * deel(6, dt); X.schok = X.lach * Math.max(0, Math.sin(t * PI2 * 4.4)) * (.75 + .25 * Math.sin(t * 2.1));
     if ((this.gew.t -= dt) < 0) { this.gew.t = 4 + this.kans() * 6; this.gew.a = [-1, 1, .15][Math.floor(this.kans() * 3)]; } X.zwaar = mix(X.zwaar || 0, this.gew.a * (1 - X.loop), deel(1.1, dt));
     const G = this.rig, g = this.gang, H = this.H, l = X.loop, mid = (this.Zw + 1) / 2, f = this.fase, ad = Math.sin(t * PI2 / this.ademM.T); for (let i = 0; i < 3; i++) X.lijf[i] = mix(X.lijf[i], this.wil.lijf[i] || 0, deel(4.5, dt)); X.zak = mix(X.zak, W.zak || 0, deel(6, dt));
     X.stap = Math.cos(PI2 * 2 * (f - mid)) * g.hup * l; X.zij = Math.cos(PI2 * (f - mid)) * g.wieg * l + .034 * X.zwaar + .006 * Math.sin(t * .43) * (1 - l); const hd = -Math.cos(PI2 * (f - this.Zw)) * g.heup * l + .05 * X.zwaar, rl = -Math.cos(PI2 * (f - this.Zw / 2)) * g.rol * l + .045 * X.zwaar, leun = Math.sign(this.v || 1) * g.leun * l;
     this.trek.lerp(this.trekW, deel(4.5, dt)); this.trekW.set(0, 0, 0); /* moet hij ver reiken met zijn kop, dan buigt zijn lijf mee */ const wk = this.wijk || 0, bk = X.buk = mix(X.buk, Math.max(Math.max(0, X.nader) * klem((this.verW || 0) - 1.05, 0, .6) * .85, this.duwen ? this.reik || 0 : 0) - .30 * Math.max(wk, .8 * Math.max(0, -X.nader)), deel(3 * Math.sqrt(Math.max(.3, W.vlug || 1)), dt));
-    G.zet('Root', Q()); const bp = G.b.Bekken.p0.clone().add(v3(X.zij, X.stap - g.zak - X.zak * H * .4 - ad * .0015, -.25 * X.zak * H - .10 * X.lijf[0] * H - .12 * bk)).add(this.trek); bp.y -= this.tekort(bp, hd, rl); G.zet('Bekken', draai(leun * .5 + .35 * X.lijf[0] + .35 * X.zak + .4 * bk, hd + .3 * X.lijf[2], rl + .4 * X.lijf[1]), bp);
+    G.zet('Root', Q()); const bp = G.b.Bekken.p0.clone().add(v3(X.zij, 0, -.25 * X.zak * H - .10 * X.lijf[0] * H - .12 * bk)).add(this.trek); bp.y = this.trek.y - X.zak * H * .4 - ad * .0015; bp.y = heup(this, bp, hd, rl, dt); G.zet('Bekken', draai(leun * .5 + .35 * X.lijf[0] + .35 * X.zak + .4 * bk, hd + .3 * X.lijf[2], rl + .4 * X.lijf[1]), bp);
     const schud = X.schok * .035, /* komt zijn kop naar iemand toe, dan buigt zijn hele bovenlijf mee: zo wijst zijn kraag dezelfde kant op als zijn nek */ tors = (k, r) => draai(leun * k * .5 + k * .40 * Math.max(0, X.nader) * (1 - wk) + k * .65 * X.lijf[0] + k * .6 * bk - k * .20 * X.zak + k * this.ademM.borst * ad * 2 + schud * k, -hd * r + k * .7 * X.lijf[2] + k * klem(X.nyaw, -1, 1) * .10, -rl * r * .9 + k * .6 * X.lijf[1]); G.mee('Rug', tors(.5, .5)); G.mee('Borst', tors(.5, 1.0), v3(0, this.ademM.op * ad, 0));
   }
 

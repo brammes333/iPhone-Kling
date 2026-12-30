@@ -11,7 +11,7 @@ export const OPKAART = [
   { id: 'thuis', naam: 'Home', x: 11, z: 70.5, y: -10.3, r: 9, zelf: true },
   { id: 'winkel', naam: 'Cells & Blades', x: W.x + n[0] * 1.6, z: W.z + n[1] * 1.6, y: W.y, r: 5, zelf: true, dicht: s => !s.lift },
   { id: 'tuin', naam: 'The garden', x: P_('tuin').x, z: -57, y: 5, r: 7, zelf: true, dicht: s => !s.klus || s.spin },
-  { id: 'kroeg', naam: 'Definitely Not Here', x: 64.6, z: P_('kroeg').z, y: .5, r: 6, zelf: true, dicht: s => !s.spin },
+  { id: 'kroeg', naam: 'Definitely Not Here', x: 64.6, z: P_('kroeg').z, y: .5, r: 6, zelf: true, dicht: s => !s.spin || !s.cam && !s.kroeg },
   { id: 'plein', naam: 'Market Square', x: P_('plein').x, z: P_('plein').z, y: 3.2, r: 9 },
   { id: 'ruine', naam: 'The Old Flat', x: P_('ruine').x, z: P_('ruine').z, y: 5, r: 10 },
   { id: 'krater', naam: 'The Crater', x: 60.5, z: -27, y: 1.8, r: 8 },
@@ -22,7 +22,7 @@ const DAKPRAAT = [
   ['dak1', 9, [{ t: 'What was it like here? Before?', soort: 'ernst' }, { wie: 'held', t: 'Loud. Everybody was always shouting about something. Soup. Football. Love.', wacht: .3 }, { t: 'And now?', soort: 'gewoon' }, { wie: 'held', t: 'Now I miss the shouting.', wacht: .4, na: .5 }, { t: 'I can shout for you. I am very good at it.', soort: 'blij' }, { wie: 'held', t: 'I noticed.', wacht: .2 }]],
   ['dak2', 4, [{ t: 'Why do you live under the city, and not up here?', soort: 'gewoon' }, { wie: 'held', t: 'Up here, they look down. Nobody ever looks under a bridge.', wacht: .3 }, { t: 'I did not look either. I just fell on your head.', soort: 'grap' }, { wie: 'held', t: 'Best thing that hit me all year.', wacht: .3 }]]
 ];
-export const WAAROM = { thuis: 'First we go home. Under the bridge. Follow me!', lift: 'First we need money. And I know a lizard who needs a hand. Over the roofs, follow me!', winkel: 'Maybe we should talk to Cam Leon first. He has a job for us!', tuin: 'We have a job to do. The garden, remember? Tomatoes. Spiders. Follow me!', boven: 'Don is waiting for us upstairs. Back to the bar, follow me!' };
+export const WAAROM = { thuis: 'First we go home. Under the bridge. Follow me!', lift: 'First we need money. And I know a lizard who needs a hand. Over the roofs, follow me!', winkel: 'Maybe we should talk to Cam Leon first. He has a job for us!', tuin: 'We have a job to do. The garden, remember? Tomatoes. Spiders. Follow me!', cam: 'The mobsters can wait. First we go back to Cam Leon. He owes us money!', boven: 'Don is waiting for us upstairs. Back to the bar, follow me!' };
 export const GIDS = { bij: 5.2, dak: 3.4, hoog: 1.75, snel: 15, weg: 15, kijk: 7 }; // bij: zo dicht bij het punt schuift hij door (op een dak: dak), snel: hoe hard hij vliegt, weg: zo ver van de weg af zoekt hij een nieuwe
 export class Gids {
   constructor(stad) { this.stad = stad; this.S = stad.S; this.wis(); }
@@ -39,7 +39,7 @@ export class Gids {
   // aan- of uitvinken op de kaart
   vink(id) { this.S.plekken.bewaar({ wil: this.s.wil === id ? null : id }); this.R = null; this.voor = this.er = undefined; this.zoekT = 0; }
   // waar het verhaal heen wil: een plek van de kaart, of null
-  get verhaal() { const m = this.stad.missie?.doel; if (m) return m.id; /* de missie van Don (stadmissie.js) */ const t = this.stad.taak; return t === 'lift' ? 'winkel' : t === 'vrij' ? (this.boven ? 'kroeg' : this.s.kroeg || this.stad.moment !== 'avond' ? null : 'kroeg') : t; }
+  get verhaal() { const m = this.stad.missie?.doel; if (m) return m.id; /* de missie van Don (stadmissie.js) */ const t = this.stad.taak; return t === 'lift' || t === 'cam' ? 'winkel' : t === 'vrij' ? (this.boven ? 'kroeg' : this.s.kroeg || this.stad.moment !== 'avond' ? null : 'kroeg') : t; }
   // de neushoorn is verslagen: Don wacht boven de bar
   get boven() { return !!this.s.kooi && !this.s.plan; }
   // waar hij nu heen gaat

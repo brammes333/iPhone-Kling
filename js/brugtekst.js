@@ -61,7 +61,9 @@ export const TEKST = {
   /* later nog eens kijken */ muurweer: [['Your flag. It belongs there.', 'ernst'], ['Your mother. Your father. You.', 'ernst']],
   // ---- terug uit de film ----
   na: [
-    { wie: 'kling', wacht: 3.2, t: 'You were so small.', soort: 'ernst', stem: 'ernst', shot: 1, kijk: 'neer', zwaar: 1, na: .8 },
+    { wie: 'held', wacht: 4.3, t: 'When I woke up, it was dark. And I had this.', shot: 5, kijk: 'muur', zwaar: 1, raak: 'litteken', na: 1.1 },
+    { wie: 'held', t: 'And my hair was never the same.', kijk: 'muur', zwaar: .7, raak: 'haar', na: .9 },
+    { wie: 'kling', t: 'You were so small.', soort: 'ernst', stem: 'ernst', shot: 1, kijk: 'neer', zwaar: 1, raak: '', na: .8 },
     { wie: 'held', t: 'I screamed. Nobody came.', kijk: 'neer', na: .7 },
     { wie: 'held', t: 'So I took the flag. And I ran. I think I never stopped.', kijk: 'muur', na: 1.2 },
     { wie: 'kling', t: 'I know where that monster came from.', soort: 'ernst', stem: 'ernst', shot: 2, na: .7 },

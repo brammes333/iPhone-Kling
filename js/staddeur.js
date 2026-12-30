@@ -21,6 +21,8 @@ export const TEKST = {
   D30: ['Right. Spiders in a garden. That way, and do not walk in front of me. Or behind me.', 'gewoon'], D31: ['The garden is this way. We promised him. Well, YOU nodded.', 'gewoon'], D32: ['The front door is right there. It has a handle and everything.', 'gewoon'], D33: ['No job, no plan, no hurry. This is the best part of the day.', 'blij'], D34: ['The light is on. He never closes. I am not sure he can.', 'gewoon'],
 };
 
+/* 's avonds de winkel uit, met je geld (opnames HM05 en KJ09). Na de eerste zin komt het plannetje van stadkroeg.js, dat eindigt met waar de bar is. Heb je dat al gehoord, dan zegt Kling het hier kort */ const NAARBAR = [{ wie: 'held', t: 'So. The mobsters.', na: .3 }, { t: 'They have a bar, somewhere in Claw Street. This way!', soort: 'gewoon' }];
+
 // ---------------- de bordjes ----------------
 // een plankje met geverfde letters. teken() gebeurt nog een keer als het lettertype er is
 function bordje(regels, b, h, { plank = '#c9ab78', verf = '#5a1f14', gloed = .22 } = {}) {
@@ -56,10 +58,10 @@ export class StadDeur {
   muur(k, aan) { for (const c of this.stad.lijf.userData.delen[k] || []) c.setEnabled(aan); }
 
   // ---- erin en eruit ----
-  begin(moment) {
+  begin(moment, van) {
     const { w, s } = this, k = !!s.lift; this.t = 0; this.bel = null; this.film = null; this.vertrek = false; this.deurT = null; this.ruk = 0; this.dichtbij = 0; this.binnenT = 0; this.kin = false; this.vonkT = 2; this.laat = null; this.kp = null; this.keer = {}; this.gezegd = new Set(); this.avond.visible = moment === 'avond' && k; this.dicht.visible = !k; this.open.visible = k; w.deur.open(0); this.muur('winkeldeur', true); this.muur('liftdeur', true); this.kapot.visible = k; w.cabine.visible = !k; w.liftdeur.open(0); for (const m of w.liftdeur.delen) { m.rotation.order = 'YXZ'; m.rotation.set(0, LIFT.yaw, 0); }
     if (k) { /* de deuren zijn uit hun rail geslagen: de ene leunt scheef in het gat, de andere is gezakt */ const [a, b] = w.liftdeur.delen; bij(-.36, -.01, -.27, a.position); a.rotation.set(.04, LIFT.yaw, -.095); bij(.43, -.09, -.31, b.position); b.rotation.set(-.05, LIFT.yaw, .07); } for (const m of this.lamp) m.material.color.copy(this.kleur[0]);
-    this.tuinT = this.stad.taak === 'tuin' && this.S.plekken?.reeks && moment !== 'avond' ? 1.4 : 0;
+    this.tuinT = this.stad.taak === 'tuin' && this.S.plekken?.reeks && moment !== 'avond' ? 1.4 : 0; /* van Cam, met je geld: nu is het tijd voor de bar */ this.barT = van === 'cam' ? 1.4 : 0; if (this.barT) this.gezegd.add('D34');
   }
   uit() { this.laatKling(); this.bel = this.film = this.deurT = null; this.w.deur.open(0); }
   laatKling() { if (!this.kp) return; this.kp = null; this.S.kling.baan = this.S.kling.kijkt = null; }
@@ -70,6 +72,7 @@ export class StadDeur {
     const { S, stad, s } = this; this.t += dt; const dx = p.x - LIFT.x, dz = p.z - LIFT.z, x = dx * OPZIJ[0] + dz * OPZIJ[1], z = dx * UIT[0] + dz * UIT[1], y = p.y - CFG.zweefhoogte - LIFT.y, l = Math.hypot(dx, dz), film = !!S.riool.film;
     if (this.laat) { const q = this.laat; this.laat = null; if (S.praat.nu === q.nu && S.praat.rij.length === q.n) this.wijsWeg(); }
     if (this.tuinT > 0 && !film && (this.tuinT -= dt) <= 0) { this.zeg('D30', { voor: 4 }); this.wijsTuin(); }
+    if (this.barT > 0 && !film && (this.barT -= dt) <= 0) { const k = this.stad.delen?.find(d => d.plannetje); if (k && !k.gezegd) k.plannetje([NAARBAR[0]]); else S.praten.begin(NAARBAR.map(q => ({ ...q })), { over: false }); }
     if (l < 60) { if (s.lift) this.stuk(dt, l, y); else this.dak(dt, x, y, z, l, film); } else this.laatKling();
     this.straat(dt, p, film);
   }
@@ -112,7 +115,7 @@ export class StadDeur {
 
   // ---- raad ----
   wijsTuin() { const { S } = this, p = this.stad.p; S.kling.wijs(this.stad.wer(v3(TUIN.x, p.y + 1.2, TUIN.z)), 3.5, .9, 'plat'); }
-  wijsWeg() { const { taak } = this.stad; if (taak === 'tuin') { this.zeg('D31', { voor: 3 }); this.wijsTuin(); } else if (taak === 'winkel') { this.zeg('D32', { voor: 3 }); const D = WINKEL.deur; this.S.kling.wijs(this.stad.wer(v3(D.x, this.stad.p.y + 1.2, D.z)), 3.5, .9, 'plat'); } else { this.zeg('D33', { voor: 3 }); this.S.kling.licht(1.4); } }
+  wijsWeg() { const { taak } = this.stad; if (taak === 'tuin') { this.zeg('D31', { voor: 3 }); this.wijsTuin(); } else if (taak === 'winkel' || taak === 'cam') { this.zeg('D32', { voor: 3 }); const D = WINKEL.deur; this.S.kling.wijs(this.stad.wer(v3(D.x, this.stad.p.y + 1.2, D.z)), 3.5, .9, 'plat'); } else { this.zeg('D33', { voor: 3 }); this.S.kling.licht(1.4); } }
   // de weg naar de lift wijst stadspel.js zelf. Is de lift geweest, dan is er altijd iets anders. Zegt een ander stukje al iets, dan zwijgt dit
-  raad() { const { S, stad, s } = this, p = stad.p, l = Math.hypot(p.x - LIFT.x, p.z - LIFT.z), dak = l < 6 && Math.abs(p.y - LIFT.y) < 2.5; if (dak && s.lift) { this.volgende('kapot', ['D12', 'D13', 'D11', 'D10'], { voor: 3 }); return true; } if (dak) { if (this.bel) this.zeg(this.bel.t > R.klaar ? 'D05' : 'D03', { voor: 3 }); else this.volgende('lift', ['D06', 'D02'], { voor: 3 }); S.kling.licht(1.6); return true; } if (stad.taak === 'lift') return false; this.laat = { nu: S.praat.nu, n: S.praat.rij.length }; return true; }
+  raad() { const { S, stad, s } = this, p = stad.p, l = Math.hypot(p.x - LIFT.x, p.z - LIFT.z), dak = l < 6 && Math.abs(p.y - LIFT.y) < 2.5; if (dak && s.lift) { this.volgende('kapot', ['D12', 'D13', 'D11', 'D10'], { voor: 3 }); return true; } if (dak) { if (this.bel) this.zeg(this.bel.t > R.klaar ? 'D05' : 'D03', { voor: 3 }); else this.volgende('lift', ['D06', 'D02'], { voor: 3 }); S.kling.licht(1.6); return true; } if (stad.taak === 'lift' || stad.taak === 'cam' && Math.hypot(p.x - WINKEL.deur.x, p.z - WINKEL.deur.z) > 12 /* daar wijst de gids */) return false; this.laat = { nu: S.praat.nu, n: S.praat.rij.length }; return true; }
 }

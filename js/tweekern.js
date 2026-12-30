@@ -50,7 +50,7 @@ export class Tweekern {
   }
   /* de volgende plek een eigen tweede kern geven, als alles daar gebouwd is */
   vooruit() {
-    const { S, k, s } = this, A = S.achter; if (!A?.aan || this.fout) return; const wil = k && k.stand !== 'aan' || k && !this.twee() ? null : A.volgende(k?.plek); /* in het menu maakt hij na elke start een nieuwe steeg */ if (s && (wil && wil !== s.plek && s.stand === 'klaar' || s.steeg !== undefined && s.steeg !== S.opening.nieuw_ && s.steeg !== S.opening.steeg)) { s.stop(); this.s = null; }
+    const { S, k, s } = this, A = S.achter; if (!A?.aan || this.fout) return; const wil = k && k.stand !== 'aan' || k && !this.twee() ? null : A.volgende(k?.plek); /* in het menu maakt hij na elke start een nieuwe steeg */ if (s && (wil && wil !== s.plek && s.plek !== this.waar() /* zijn we daar net aangekomen, dan neemt wissel hem in dit beeld over: niet weggooien */ && s.stand === 'klaar' || s.steeg !== undefined && s.steeg !== S.opening.nieuw_ && s.steeg !== S.opening.steeg)) { s.stop(); this.s = null; }
     if (this.s || !wil || wil === k?.plek) return; if (!(wil === 'riool' ? ['riool', 'opening'] : [wil]).every(id => A.klaar(id))) return; this.s = new Kern(this, wil, true); if (wil === 'riool') this.s.steeg = S.opening.nieuw_;
   }
   wissel(id) {

@@ -23,11 +23,12 @@ export const vaart = (f, t, h = 1e-3) => { const a = rij(f(t - h)), b = rij(f(t 
 // ---- hij komt eraan ----
 export const KOMT = { T: 8.5 };
 const VAN = [52, 60, 318, PI + .05, .10, .02], VAN_V = [-2.2, -2.4, -45, .01, .012, 0]; let eind = null;
-// t van 0 tot KOMT.T. Op het eind is hij op rondje(0, 0), met dezelfde snelheid en dezelfde draai
-export function komt(t) {
+// t van 0 tot KOMT.T. Op het eind is hij op rondje(0, 0), met dezelfde snelheid en dezelfde draai. van = { L, V }: hing hij al ergens boven de stad (wachtrand.js), dan komt hij daarvandaan, met de vaart die hij had
+export function komt(t, van = null) {
+  const A0 = van?.L || VAN, A1 = van?.V || VAN_V;
   const T = KOMT.T, u = klem(t / T); eind ??= [rij(rondje(0, 0)), vaart(q => rondje(q, 0), 0), vaart(q => { const v = vaart(w => rondje(w, 0), q); return stand(v); }, 0)]; const [P, V, A] = eind;
   /* een kromme van de vijfde graad: plaats, snelheid en versnelling kloppen aan het eind precies */ const u2 = u * u, u3 = u2 * u, u4 = u3 * u, u5 = u4 * u, h = [1 - 10 * u3 + 15 * u4 - 6 * u5, u - 6 * u3 + 8 * u4 - 3 * u5, 10 * u3 - 15 * u4 + 6 * u5, -4 * u3 + 7 * u4 - 3 * u5, .5 * u3 - u4 + .5 * u5];
-  return stand(P.map((p, i) => h[0] * VAN[i] + h[1] * VAN_V[i] * T + h[2] * p + h[3] * V[i] * T + h[4] * A[i] * T * T));
+  return stand(P.map((p, i) => h[0] * A0[i] + h[1] * A1[i] * T + h[2] * p + h[3] * V[i] * T + h[4] * A[i] * T * T));
 }
 
 // ---- hij stort neer ----

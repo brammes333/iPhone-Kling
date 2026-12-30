@@ -91,7 +91,7 @@ export class LiftSpel extends PlekSpel {
   // klaar: onthouden dat de lift kapot is, en door naar de winkel. Dat begint al vlak voor het eind, dan wordt het beeld zwart terwijl het filmpje nog loopt
   door() { if (this.weg) return; this.weg = true; this.S.plekken.bewaar({ lift: true }); this.verder(); }
   op(t, id, fn) { if (this.nu >= t && !this.gedaan.has(id)) { this.gedaan.add(id); if (this.nu < t + .5) fn(); } }
-  tekst(s, kl = '#ff5a30') { if (s === this.tekstNu) return; this.tekstNu = s; const x = this.doek.getContext('2d'); x.fillStyle = '#150d0b'; x.fillRect(0, 0, 144, 52); x.fillStyle = kl; x.font = '700 44px "Courier New", monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, 72, 28); this.tex.needsUpdate = true; }
+  tekst(s, kl = '#ff5a30') { if (s === this.tekstNu) return; this.tekstNu = s; const x = this.doek.getContext('2d', { willReadFrequently: true /* dit doek blijft bij de processor: het flikkert twaalf keer per tel, en anders wacht de tweede kern (tekenaar.js) elke keer tot de videokaart klaar is om het terug te lezen */ }); x.fillStyle = '#150d0b'; x.fillRect(0, 0, 144, 52); x.fillStyle = kl; x.font = '700 44px "Courier New", monospace'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s, 72, 28); this.tex.needsUpdate = true; }
   beeld(dt) {
     const { S, s } = this, A = S.geluid, K = S.kling, t = this.nu = this.f?.t ?? V.T, kn = this.knop, val = t > V.val && t < V.klap, v = val ? Math.min(1, (t - V.val) / 1.2) : 0; if (t > V.T - .52) this.door();
     // ---- wat je ziet ----

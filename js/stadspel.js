@@ -30,8 +30,8 @@ export class StadSpel {
   // ---- de stukjes die in de stad leven (mensen, drones, monsters, deuren: STADSDELEN in plekken.js) ----
   // elk stukje mag hebben: begin(moment), uit(), natuur(DT), stap(dt, p), na(dt, dtEcht), held(e), wereld(e), raad() (true = hij zei al iets), stil() (true = knoppen doen niets), camera(t, P, L) in zijn eigen film. Gaat er een stuk, dan doet de rest het nog
   elk(f, ...a) { let r; for (const q of this.delen) if (typeof q[f] === 'function') try { r = q[f](...a) || r; } catch (e) { if (!q.fout_) { q.fout_ = true; console.error('stadsdeel ' + q.constructor.name + '.' + f, e); } } return r; }
-  // wat je nu moet doen: naar de lift op het dak, naar de winkel, naar de tuin, of niets
-  get taak() { const s = this.S.plekken?.s; return !s ? 'lift' : !s.brug && this.S.plekken.reeks ? 'thuis' : !s.lift ? 'lift' : !s.klus ? 'winkel' : !s.spin ? 'tuin' : 'vrij'; }
+  // wat je nu moet doen: naar de lift op het dak, naar de winkel, naar de tuin, terug naar Cam, of niets
+  get taak() { const s = this.S.plekken?.s; return !s ? 'lift' : !s.brug && this.S.plekken.reeks ? 'thuis' : !s.lift ? 'lift' : !s.klus ? 'winkel' : !s.spin ? 'tuin' : !s.cam && !s.kroeg ? 'cam' /* terug naar Cam Leon voor je geld */ : 'vrij'; }
   // voor de deur van Cells & Blades, met je rug ernaartoe
   bijWinkel() { const d = WINKEL.deur, n = WINKEL.n; return { x: d.x + n[0] * 1.6, y: d.y, z: d.z + n[1] * 1.6, yaw: Math.atan2(n[0], n[1]) }; }
   lok(p, uit = v3()) { return uit.set(p.x - OFF.x, p.y - OFF.y, p.z - OFF.z); }
@@ -68,7 +68,7 @@ export class StadSpel {
   // ---- erin en eruit ----
   begin(moment = 'middag', plek = START, van) {
     this.bouw(); const { S } = this; if (S.riool.film) S.riool.filmUit(S.held, true); this.moment = moment; this.stad.licht(moment); this.zet(true); S.held.levenVol(); this.gezien.clear(); this.keer = {}; this.rustT = 0; this.gids.wis(); const y = this.vloer(plek); this.veilig = { x: plek.x, y, z: plek.z, yaw: plek.yaw ?? 0 }; this.stad.trein.tijd = this.vt = BEGINT; this.rit.begin(BEGINT); this.neer(S.held); this.stad.stap(0, los(S.held.pos())); this.elk('begin', moment, van); if (this.warm_ !== moment) { this.warm_ = moment; if (!S.achter?.klaar('stad')) this.warm(); }
-    if (!this.missie?.bezig && (moment === 'avond' || this.taak === 'lift' || !S.plekken.reeks)) this.zeg(moment === 'avond' ? 'Back in the city. It is getting dark, stay close to me.' : 'So this is your city. I like it! Mostly the parts that still stand.', 'gewoon', { een: 'begin' });
+    if (!this.missie?.bezig && !this.tuin?.f /* een film in de tuin uit Scenes: daar hoort dit niet doorheen */ && van !== 'cam' && (moment === 'avond' || this.taak === 'lift' || !S.plekken.reeks)) this.zeg(moment === 'avond' ? 'Back in the city. It is getting dark, stay close to me.' : 'I know my way around here. Well... mostly the parts that still stand.', 'gewoon', { een: 'begin' });
   }
   vloer(q) { const r = this.S.world.castRay(new this.S.RAP.Ray({ x: q.x + OFF.x, y: q.y + 1.2 + OFF.y, z: q.z + OFF.z }, { x: 0, y: -1, z: 0 }), 5, true, undefined, undefined, undefined, this.S.held.lijf); return r ? q.y + 1.2 - r.timeOfImpact : q.y; }
   terugPlek() { const q = this.veilig; return { ...wereld(q), yaw: q.yaw }; }
