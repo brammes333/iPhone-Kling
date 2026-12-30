@@ -96,7 +96,7 @@ export class KlingTv {
   // Quit game: het hoofdmenu neemt het over
   // de kaart van de stad kan, zodra de stad er staat en je in het tweede deel bent
   stadskaart() { const { S } = this; return !!S.stad.g && S.stad.aan && !S.riool.film; }
-  begintBij() { const s = this.S.plekken.s; return s.wil || this.S.stad.gids.verhaal || OPKAART[0].id; }
+  begintBij() { const s = this.S.plekken.s; const v = this.S.stad.gids.verhaal; return s.wil || OPKAART.some(q => q.id === v) && v || OPKAART[0].id; }
   vink(id) { this.S.stad.gids.vink(id); this.vuil = true; this.glitch = .35; this.hoort('kies'); }
   weg() { this.klingTerug(); this.aan = false; this.fase = ''; document.body.classList.remove('tv'); }
   vergeet() { this.zag = false; this.tips.vergeet(); try { localStorage.removeItem(NAAM); } catch {} }
@@ -107,7 +107,7 @@ export class KlingTv {
   }
   nieuweTip() { const { S } = this; if (this.tips.eerst) { /* hij had Robo Croc al verslagen voor dit bestond */ this.tips.eerst = false; const b = buit(); if (b.open) this.tips.leer('rat', 'vleer', 'kast', 'kroko', 'genade', 'stunbom'); if (b.vuisten || b.tijd.woest) this.tips.leer('woest'); } if (buit().vuisten) this.tips.leer('vuisten'); let don = false; try { don = !!localStorage.getItem('kling-don-1'); } catch {} if (S.riool.aan) this.kaart.stap(S.held.pos()); this.tip = this.tips.volgende(this.tips.stand({ r: S.riool, weet: S.verhaal.geleerd, m: this.kaart.ver, don, deel2: this.deel2() })); }
   // in deel twee: wie en wat je daar al kent. null = nog in het riool. Uit Scenes telt alleen wat je in het verhaal echt gehad hebt
-  deel2() { const { S } = this, s = S.plekken?.s; if (!s || S.riool.aan || !(S.stad?.aan || S.plek?.aan || S.spin?.aan)) return null; const op = S.kijkje ? '' : S.plek?.aan ? S.plek.id : S.spin?.aan ? 'spin' : ''; return ['stad', s.brug && 'huis', s.lift && 'lift', s.klus && 'cam', (s.spin || /^(donker|web|spin)$/.test(op)) && 'donker', (s.spin || op === 'spin') && 'spin', s.spin && 'spinweg', s.kroeg && 'mobs', (s.kooi || op === 'kooi') && 'kooi', s.kooi && 'kooiweg'].filter(Boolean); }
+  deel2() { const { S } = this, s = S.plekken?.s; if (!s || S.riool.aan || !(S.stad?.aan || S.plek?.aan || S.spin?.aan)) return null; const op = S.kijkje ? '' : S.plek?.aan ? S.plek.id : S.spin?.aan ? 'spin' : ''; return ['stad', s.brug && 'huis', s.lift && 'lift', s.klus && 'cam', (s.spin || /^(donker|web|spin)$/.test(op)) && 'donker', (s.spin || op === 'spin') && 'spin', s.spin && 'spinweg', s.kroeg && 'mobs', (s.kooi || op === 'kooi') && 'kooi', s.kooi && 'kooiweg', s.plan && 'plan', s.dak && 'dak', s.betaald && 'gier', s.schot && 'schip'].filter(Boolean); }
   // ---------------- het scherm zelf ----------------
   // waar alles staat, in het beeld gemeten. De echte knoppen (onzichtbaar) liggen precies op de getekende
   indeling() {

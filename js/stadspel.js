@@ -68,7 +68,7 @@ export class StadSpel {
   // ---- erin en eruit ----
   begin(moment = 'middag', plek = START, van) {
     this.bouw(); const { S } = this; if (S.riool.film) S.riool.filmUit(S.held, true); this.moment = moment; this.stad.licht(moment); this.zet(true); S.held.levenVol(); this.gezien.clear(); this.keer = {}; this.rustT = 0; this.gids.wis(); const y = this.vloer(plek); this.veilig = { x: plek.x, y, z: plek.z, yaw: plek.yaw ?? 0 }; this.stad.trein.tijd = this.vt = BEGINT; this.rit.begin(BEGINT); this.neer(S.held); this.stad.stap(0, los(S.held.pos())); this.elk('begin', moment, van); if (this.warm_ !== moment) { this.warm_ = moment; if (!S.achter?.klaar('stad')) this.warm(); }
-    if (moment === 'avond' || this.taak === 'lift' || !S.plekken.reeks) this.zeg(moment === 'avond' ? 'Back in the city. It is getting dark, stay close to me.' : 'So this is your city. I like it! Mostly the parts that still stand.', 'gewoon', { een: 'begin' });
+    if (!this.missie?.bezig && (moment === 'avond' || this.taak === 'lift' || !S.plekken.reeks)) this.zeg(moment === 'avond' ? 'Back in the city. It is getting dark, stay close to me.' : 'So this is your city. I like it! Mostly the parts that still stand.', 'gewoon', { een: 'begin' });
   }
   vloer(q) { const r = this.S.world.castRay(new this.S.RAP.Ray({ x: q.x + OFF.x, y: q.y + 1.2 + OFF.y, z: q.z + OFF.z }, { x: 0, y: -1, z: 0 }), 5, true, undefined, undefined, undefined, this.S.held.lijf); return r ? q.y + 1.2 - r.timeOfImpact : q.y; }
   terugPlek() { const q = this.veilig; return { ...wereld(q), yaw: q.yaw }; }
@@ -89,7 +89,7 @@ export class StadSpel {
 
   // ---- de haak ----
   // het richtpunt raakt iets hards. null = hier pakt hij niet, undefined = een gewone muur
-  vlak(h, q, p, l) { if (this.glad.has(h.collider.handle) || h.collider.gladde) return null; const v = h.collider.rijdt; if (v && v !== true) return l > 2.5 && l < CFG.haakBereik ? this.rit.haakPunt(v, q, p) : null; return h.normal.y >= .7 && q.y < p.y + .5 ? null : undefined; }
+  vlak(h, q, p, l) { if (this.glad.has(h.collider.handle) || h.collider.gladde) return null; /* de laatste ladder naar het kanon (dakspul.js) */ const m = this.missie?.dak?.haakHulp?.(h, q, p, l); if (m !== undefined) return m; const v = h.collider.rijdt; if (v && v !== true) return l > 2.5 && l < CFG.haakBereik ? this.rit.haakPunt(v, q, p) : null; return h.normal.y >= .7 && q.y < p.y + .5 ? null : undefined; }
 
   // ---- elk beeld ----
   // na de natuurkunde, voor de houding van de held. dt is al in slow motion
@@ -126,7 +126,7 @@ export class StadSpel {
   zeg(t, soort = 'gewoon', { een = null, voor } = {}) { if (een) { if (this.gezien.has(een)) return; this.gezien.add(een); } this.S.praat.zeg(t, soort, voor === undefined ? {} : { voor }); }
   // pijltje omhoog: Kling zegt waar jullie heen gaan (stadgids.js)
   raad() {
-    const { S } = this, h = S.held, naar = this.gids.doel; if (!h.flauw && !this.rit.op && this.gids.reden()) return; if (h.flauw || (!naar || this.S.plekken.s.wil !== naar) && this.elk('raad')) return; if (this.rit.op) { this.zeg('Enjoy the ride! Jump off anywhere you like, but do it before the rubber flaps.', 'blij', { voor: 3 }); S.kling.licht(1.6); return; }
+    const { S } = this, h = S.held, naar = this.gids.doel; if (!h.flauw && !this.rit.op && (!naar || this.S.plekken.s.wil !== naar) && this.missie?.tip()) return; /* in de missie van Don weet stadmissie.js het beter */ if (!h.flauw && !this.rit.op && this.gids.reden()) return; if (h.flauw || (!naar || this.S.plekken.s.wil !== naar) && this.elk('raad')) return; if (this.rit.op) { this.zeg('Enjoy the ride! Jump off anywhere you like, but do it before the rubber flaps.', 'blij', { voor: 3 }); S.kling.licht(1.6); return; }
     this.gids.raad();
   }
 }

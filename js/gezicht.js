@@ -3,12 +3,12 @@
 import * as T from 'three';
 const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), klem = (x, a, b) => Math.max(a, Math.min(b, x)), mix = (a, b, u) => a + (b - a) * u, Y = v3(0, 1, 0);
 // per persoon: het midden van zijn gezicht boven zijn hoofdbot, en hoe ver de camera staat bij een beeldhoek van 34 graden
-export const HOOFD = { held: { op: .15, ver: 1.12 }, vinnie: { op: .03, ver: 1.45 }, pinch: { op: .16, ver: 1.15 }, sledge: { op: .20, ver: 1.75 }, don: { op: .22, ver: 1.95 }, cam: { op: .10, ver: 1.35 }, kind: { op: .13, ver: 1.0 } };
+export const HOOFD = { held: { op: .15, ver: 1.12 }, vinnie: { op: .03, ver: 1.45 }, pinch: { op: .16, ver: 1.15 }, sledge: { op: .20, ver: 1.75 }, don: { op: .22, ver: 1.95 }, cam: { op: .10, ver: 1.35 }, kind: { op: .13, ver: 1.0 }, gier: { op: .06, ver: 1.4 }, kling: { op: 0, ver: .78 } };
 export class Gezicht {
   constructor(S, wie) { this.S = S; this.wie = wie; this.k = v3(); this.d = v3(0, 0, 1); this.naarK = v3(); this.nu = null; }
   // het midden van een gezicht, in de wereld. wie(n) geeft het personage (met rig en w); de held is altijd de held
   kop(n, uit = v3()) {
-    const h = HOOFD[n] || HOOFD.held; if (n === 'held') { const L = this.S.fig?.L; if (L?.b?.Head) L.plek('Head', uit); else { const p = this.S.held.pos(); uit.set(p.x, p.y + .5, p.z); } uit.y += h.op; return uit; }
+    const h = HOOFD[n] || HOOFD.held; if (n === 'held') { const L = this.S.fig?.L; if (L?.b?.Head) L.plek('Head', uit); else { const p = this.S.held.pos(); uit.set(p.x, p.y + .5, p.z); } uit.y += h.op; return uit; } if (n === 'kling') return uit.copy(this.S.kling.p);
     const q = this.wie(n), G = q?.rig; if (!G?.b?.Kop) return null; G.punt('Kop', G.b.Kop.p0, uit); uit.y += h.op; return uit.applyMatrix4(q.w.matrixWorld);
   }
   // zet de camera. t = hoe lang dit beeld al staat. Geeft de beeldhoek, of null als hij er (nog) niet is

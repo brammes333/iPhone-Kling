@@ -1,4 +1,5 @@
 // Besturing: twee joysticks, knoppen in een boog, muis, toetsen en controller. Links lopen, rechts kijken.
+import { boutjes } from './boutbeeld.js';
 import { Trillen } from './trillen.js';
 import { controller, controllerLos, dualStil, motor, motorStil } from './controller.js';
 import { scherm, punt } from './scherm.js';
@@ -19,6 +20,7 @@ export function leg() {
   for (const n of KNOPPEN) { const p = plek(n), e = $('k-' + n); e.style.setProperty('--st', STIP * schaal() / p.s); e.style.transform = `translate(${p.x - p.s / 2}px,${p.y - p.s / 2}px)`; e.style.width = e.style.height = p.s + 'px'; }
   for (const n of ['stokL', 'stokR']) { const p = plek(n), e = $(n); e.style.setProperty('--r', p.s / 2 + 'px'); if (!e.classList.contains('aan')) e.style.transform = `translate(${p.x}px,${p.y}px)`; } $('app').style.setProperty('--zicht', I.zicht / 100); $('stokR').hidden = I.kijken !== 'stick';
 }
+/* de bouten zelf zijn plaatjes, een keer getekend tijdens het laden (boutbeeld.js) */ export const knopBeeld = () => boutjes(n => plek(n).s, n => STIP * schaal() / plek(n).s);
 export const druk = (n, aan, af = false) => {
   const was = !!invoer[n + '_']; if (n === 'haak') { if (aan && !was) { const bom = invoer.soort !== 'touch' && invoer.bomIn?.(); /* met de bom in zijn hand is dit mikken: er schiet geen haak, ook niet bij het loslaten */ invoer.haakT = 0; invoer.haakAf = bom || invoer.direct() || invoer.soort !== 'touch' && !!invoer.bomWeg?.(); if (invoer.haakAf && !bom) invoer.rand.haak = true; } else if (!aan && was) { if (!invoer.haakAf && !af) invoer.rand.haak = true; invoer.mik = false; } } else if (aan && !was) { invoer.rand[n] = true; if (n === 'dash') invoer.dashT = 0; }
   invoer[n + '_'] = !!aan; $('k-' + n)?.classList.toggle('in', !!aan);

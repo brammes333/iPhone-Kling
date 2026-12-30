@@ -1,0 +1,22 @@
+// Hoe de held op de rand van het dak zit te wachten (stadmissie.js): zijn benen over de rand, zijn handen naast zich, en hij wiebelt een beetje met zijn voeten. Alleen getallen, zonder three.js. De vorm van het antwoord is die van stand(t) in ontsnapping.js, vluchthouding.js zet het op zijn botten.
+import { glad } from './ontsnapping.js';
+const G = Math.PI / 180, mix = (a, b, u) => a + (b - a) * u;
+// c = { p: het punt op de rand waar hij zit (maten van de stad), yaw: waar hij heen kijkt (graden), w(): 0 tot 1 hoe ver hij zit, lach(): 0 tot 1, kijk(): [draai, omhoog] van zijn hoofd in graden (in maten van de wereld), scherp(): 0 tot 1 = voorover, gespannen }
+// zijn lachbui (de grap van de eigenaar): borst = zijn handen op zijn borst, knie = zijn linkerhand bij zijn knie, hoog = zo ver opgetild, klap = net geslagen (zakt weg), veeg = zijn rechterhand bij zijn oog, u = zo ver geveegd, nee = hij schudt zijn hoofd
+const STIL = { borst: 0, buik: 0, knie: 0, hoog: 0, klap: 0, buig: 0, veeg: 0, u: 0, nee: 0 };
+export const KLAP = { op: .24, neer: .34, T: .70 };
+// een klap op zijn knie, tijd u vanaf het optillen: hoe hoog zijn hand is
+export const klapHoog = u => u < KLAP.op ? glad(0, KLAP.op, u) : u < KLAP.neer ? 1 - ((u - KLAP.op) / (KLAP.neer - KLAP.op)) ** 2 : .10 * Math.sin(Math.PI * Math.min(1, (u - KLAP.neer) / .16));
+export function randStand(t, c) {
+  const y = c.yaw * G, f = [Math.sin(y), 0, Math.cos(y)], l = [f[2], 0, -f[0]], op = (v, z, h) => [c.p[0] + f[0] * v + l[0] * z, c.p[1] + h, c.p[2] + f[2] * v + l[2] * z], adem = Math.sin(t * 1.5), lach = c.lach?.() || 0, s = c.scherp?.() || 0, schok = lach * Math.sin(t * 19) , [ky, kp] = c.kijk?.() || [c.yaw, 0];
+  const O = { t, w: c.w ? c.w() : 1, zwaard: 0, om: 0, recht: 0, rap: 1.2, H: op(mix(-.05, .01, s), 0, .135 + .004 * schok), yaw: c.yaw, pit: mix(-7, 12, s) - 4 * lach, rol: 0, rug: [mix(10, 20, s) + 1.2 * adem - 7 * lach + 2.4 * schok, 0, 2 * Math.sin(t * .6)], kop: [ky + 2.5 * Math.sin(t * .47), kp + 1.2 * adem + 10 * lach + 2 * schok, 0], voet: {}, hand: {}, gezicht: [0, 0, 0] };
+  for (const [n, k] of [['Left', 1], ['Right', -1]]) { const w = (1 - s) * Math.sin(t * 1.7 + (k > 0 ? 0 : 2.2)), A = op(.40 + .075 * w, k * (.125 + .01 * w), -.335 + .02 * Math.abs(w)); O.voet[n] = { A, yaw: c.yaw + k * 7, p: 22 - 9 * w, vast: false };
+    /* zijn handen op zijn bovenbenen: bij de rand naast hem kan hij niet, daar zijn zijn armen te kort voor */ O.hand[n] = { p: [.20, -.40, .06], mee: null, krom: 20, w: 1, g: { p: op(mix(.235, .275, s), k * .128, mix(.160, .150, s)), v: [f[0] * .9 - l[0] * k * .30, -.24, f[2] * .9 - l[2] * k * .30], h: [f[0] * -.2, -1, f[2] * -.2], pool: [.75, -.25, -.55] } }; }
+  const b = c.schater?.() || STIL; if (b.borst || b.buik || b.knie || b.veeg || b.buig || b.nee) {
+    /* achterover met zijn handen op zijn borst, voorover bij de klap op zijn knie. Zijn hoofd gaat mee */ const L = O.hand.Left, R = O.hand.Right, tril = .010 * schok; O.rug[0] += -9 * b.borst + 30 * b.buig + 5 * b.klap; O.pit += -3 * b.borst + 7 * b.buig; O.kop[1] += 7 * b.borst - 13 * b.buig - 5 * b.klap - 7 * b.veeg; O.kop[0] += (c.yaw - ky) * (.18 * b.borst + .42 * b.buig); O.kop[2] += 5 * b.veeg; /* zijn borst draait mee naar Kling, daar staat de camera */ O.rug[2] += 24 * b.borst + 8 * b.buig;
+    /* nee: Kling is echt niet goed bij zijn hoofd */ O.kop[0] += b.nee; O.kop[2] += .22 * b.nee; O.rug[2] += .12 * b.nee;
+    L.mee = [[{ borst: [-.030, -.260 + tril, .165], bv: [-.96, .05, .22], bh: [-.15, .05, -1], pool: [.80, -.50, -.10] }, b.borst], [{ p: op(.315 - .07 * b.hoog, .135 + .27 * b.hoog, .120 + .40 * b.hoog), v: [f[0] * (1 - .6 * b.hoog), -.10 + 1.0 * b.hoog, f[2] * (1 - .6 * b.hoog)], h: [0, -1, 0], pool: [.75, -.35, -.55] }, b.knie]]; L.krom = mix(mix(20, 26, b.borst), 12, b.knie);
+    R.mee = [[{ borst: [-.075, -.075 + tril, .150], bv: [-.72, .68, .05], bh: [-.10, .05, -1], pool: [.75, -.66, .05] }, Math.max(b.borst, b.buik)], [{ kop: [mix(-.070, -.150, b.u), mix(.035, .015, b.u), mix(.175, .130, b.u)], kv: [mix(.30, .05, b.u), 1, -.12], kh: [mix(.10, .45, b.u), .05, -1], pool: [.55, -.75, .30] }, b.veeg]]; R.krom = mix(mix(20, 26, Math.max(b.borst, b.buik)), 46, b.veeg);
+    /* zijn knie wipt op van de klap */ const V = O.voet.Left; V.A = [V.A[0] + f[0] * .05 * b.klap, V.A[1] + .035 * b.klap, V.A[2] + f[2] * .05 * b.klap]; O.rap = 1.2 + .5 * b.knie; }
+  return O;
+}

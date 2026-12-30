@@ -40,11 +40,14 @@ export const Z = {
   DX12: ['don', 'You broke my floor. You broke my rhino. You broke my evening.', [['You broke my floor', { gez: 'kwaad', L: 'sigrust', R: 'laag', lijf: .07, kop: [.17, 0, 0], kijk: naar }], ['rhino', { gez: 'gemeen', R: 'vuist', lijf: .14 }], ['You broke my evening', { gez: 'wantrouwig', R: 'dij', lijf: .21, kop: [.24, 0, 0] }]]],
   DX13: ['don', '...You start tomorrow.', [['You start', { gez: 'gemeen', L: 'sigwijs', R: 'dij', lijf: .1, kop: [.14, 0, 0], kijk: naar }], ['tomorrow', { gez: 'lach', L: 'sigwijs' }]]],
   KX20: ['kling', 'Did we just get a job?'], HX08: ['held', 'I think we did.'],
+  DX14: ['don', 'I will meet you upstairs.', [['I will', { gez: 'verveeld', L: 'sigrust', R: 'laag', lijf: .07, kop: [.12, 0, 0], kijk: naar }], ['upstairs', { gez: 'gemeen', L: 'sigwijs', lijf: 0, kop: [-.12, .1, 0] }]]],
+  // ---------------- door zijn tunnel naar buiten (kooigang.js) ----------------
+  KX29: ['kling', 'Through his door! Quick, before Don changes his mind!'], KX30: ['kling', 'So this is his room... Somebody gave him a blanket.'], HX14: ['held', 'Sledge.'], KX31: ['kling', 'Daylight! Real, actual daylight!'], KX32: ['kling', 'Just keep walking. This tunnel has to come out somewhere.'],
   // ---------------- raad ----------------
   KX21: ['kling', 'When he walks to the middle, run to the wood. Jump, sword in, and wait.'], KX22: ['kling', 'He only gets slow when you hit him with the stun bomb. Then you hit him with everything.'], KX23: ['kling', 'Stand in front of the steel, and step away when he charges. Trust me. I am hiding, but I am watching.']
 };
 // hoe Kling het zegt: het teken bij zijn zin, en zonder opname ook zijn piepjes
-export const HOE = { KX01: 'ernst', KX02: 'ernst', KX03: 'schrik', KX04: 'schrik', KX05: 'schrik', KX06: 'schrik', KX07: 'schrik', KX08: 'blij', KX09: 'ernst', KX10: 'schrik', KX11: 'schrik', KX12: 'schrik', KX13: 'blij', KX14: 'schrik', KX15: 'ernst', KX16: 'blij', KX17: 'ernst', KX18: 'schrik', KX19: 'grap', KX20: 'grap', KX21: 'ernst', KX22: 'ernst', KX23: 'ernst', KX24: 'schrik', KX25: 'schrik', KX26: 'schrik', KX27: 'schrik', KX28: 'schrik' };
+export const HOE = { KX01: 'ernst', KX02: 'ernst', KX03: 'schrik', KX04: 'schrik', KX05: 'schrik', KX06: 'schrik', KX07: 'schrik', KX08: 'blij', KX09: 'ernst', KX10: 'schrik', KX11: 'schrik', KX12: 'schrik', KX13: 'blij', KX14: 'schrik', KX15: 'ernst', KX16: 'blij', KX17: 'ernst', KX18: 'schrik', KX19: 'grap', KX20: 'grap', KX21: 'ernst', KX22: 'ernst', KX23: 'ernst', KX24: 'schrik', KX25: 'schrik', KX26: 'schrik', KX27: 'schrik', KX28: 'schrik', KX29: 'blij', KX30: 'ernst', KX31: 'blij', KX32: 'gewoon' };
 // hoe ze erbij zitten en staan als ze niets zeggen: tijdens het gevecht (rust), en als het spannend wordt
 export const RUST = {
   don: { gez: 'verveeld', kop: [.14, 0, 0], lijf: .03, kijk: null }, pinch: { gez: 'stoer', L: 'heup', R: 'hap', kop: NUL, lijf: [0, 0], kijk: null }, sledge: { gez: 'sip', L: 'vuisten', R: 'vuisten', kop: [.12, 0, 0], lijf: NUL, kijk: null }, vinnie: { gez: 'benieuwd', L: 'rug', R: 'toppen', nader: 0, om: 0, kop: [.14, 0, 0], kijk: null }
