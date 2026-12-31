@@ -37,6 +37,8 @@ export class Achtergrond {
   schoon(s) { s.klaar = false; s.deel = s.bouw = 0; s.stand = ''; s.zagV = new Set(); s.zagS = new Set(); s.loop = this.maak(s); }
   // dit stuk is opgebruikt (de steeg van het openingsfilmpje): in het menu komt er weer een nieuwe
   opnieuw(id) { const s = this.K.get(id); if (s) { s.eigen.clear(); s.over = true; this.schoon(s); } }
+  // de videochip is leeggelopen en weer terug (videochip.js): wat klaarstond moet opnieuw klaargezet. Gebouwd is alles nog
+  herstel() { this.hek = null; this.gezien = new WeakMap(); this.vorm = new WeakSet(); for (const s of this.L) if (s.stand && s.stand !== 'bouwt') this.schoon(s); }
   // gedeeld = alles in de wereld wat op meer plekken te zien kan zijn
   stukken() {
     const { S } = this, rg = S.rbeeld.g, vast = new Set([...this.veld, rg]), alsof = q => gloedAan({ riool: leeg, spin: leeg, stad: leeg, plek: null, hier: null, ...q }), daar = { aan: true }; this.gedeeld = S.scene.children.filter(o => !vast.has(o));
