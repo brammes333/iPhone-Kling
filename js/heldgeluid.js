@@ -1,5 +1,6 @@
 // Wat je hoort van de held zelf (H..), zijn kreten (C..), Kling (K..) en het spel (I..). De opnames speelt klank.js af, de lijst staat in docs/geluid-elevenlabs.md. Hier staat alleen: wanneer, en hoe hard.
 // zag(e) krijgt elke gebeurtenis van de held, wereld(e) die van de wereld, en stap(dt) loopt elk beeld, na de houding van de held. In het openingsfilmpje en in de sprong zwijgt hij: die maken hun eigen geluid (straatgeluid.js, openriool.js, sprong.js). In alle andere filmpjes hoor je hem gewoon.
+import { INSTEEK } from './schedehand.js';
 import { KAMERS, HAL, langsHal } from './rioolkaart.js';
 import { GALM2 } from './klank.js';
 import { ondiep } from './voetwater.js';
@@ -23,6 +24,8 @@ export class HeldGeluid {
   s(id, hard, o = {}, gat = .14) { const t = this.nu; if (this.spoelt || t - (this.laatst[id] ?? -9) < gat) return null; const m = this.moe[id] ??= { n: 0, t }; m.n *= Math.exp(-(t - m.t) / 1.6); m.t = t; const q = this.S.klank.speel(id, hard / (1 + .15 * m.n), o); if (q) { this.laatst[id] = t; m.n++; } return q; }
   // zijn eigen geluiden zitten aan hem vast
   h(id, hard, o = {}, gat) { return this.s(id, hard, { pos: this.S.p, ver: 10, ...o }, gat); }
+  // zijn zwaard erin of eruit, precies op het schuiven (schedehand.js)
+  wisselKlank() { const w = this.wissel, z = this.S.fig?.zs; if (!w) return; if (z && !z.stop && z.in === w.in && z.t < (w.in ? INSTEEK.IN.schuif[0] + .02 : INSTEEK.UIT.pak + .04)) return; this.wissel = null; w.in ? this.h('H13', HG.weg) : this.h('H12', HG.pak); }
   // een kreet: nooit twee door elkaar, en nooit terwijl hij zelf iets zegt. zwaar 0 = een sprong of een slag, 1 = geraakt, 2 = dood. Een zwaardere gaat voor
   kreet(id, zwaar = 0, kans = KREET.kans, hard = HG.kreet) {
     const { S } = this, t = this.nu, q = S.stem?.zegt, bezig = this.kr && S.klank.los.has(this.kr.q); if (this.spoelt || q?.wie === 'held' && zwaar < 2) return; if (!zwaar && (bezig || t - this.krT < KREET.rust || Math.random() > (q ? kans / 2 : kans))) return; if (bezig) { if (this.kr.zwaar >= zwaar) return; this.kr.q.stop(.05); }
@@ -51,7 +54,7 @@ export class HeldGeluid {
       case 'tegen': case 'muur': if (e.kracht > 11) this.kreet('C04', 1, .6); break;
       case 'zit': if (e.deel === 'plof') this.h('H11', HG.cape); break;
       /* het zwaard en de vuisten. Zijn slag door de lucht staat in stap: die hoort bij het moment dat de kling gaat */
-      case 'wapen': e.naar === 'zwaard' ? this.h('H12', HG.pak) : this.h('H13', HG.weg); break;
+      case 'wapen': this.wissel = { in: e.naar !== 'zwaard' }; break; /* gaat het rustig, dan klinkt het pas als het staal echt schuift (wisselKlank) */
       case 'raak': this.raak(e); break;
       case 'steek': if (e.deel === 'punt') this.s('H16', HG.kets, { pos: e.pos, ver: 10, deel: 1 + (Math.random() * 3 | 0) }); break;
       case 'prik': if (e.deel === 'stoot' && !e.vuist) this.h('H26', HG.steek, { na: .05 }, .35); break;
@@ -86,7 +89,7 @@ export class HeldGeluid {
   wereld(e) { const { S } = this, r = S.riool; if (e.t === 'herstart') { this.st = {}; this.haakD = null; } else if (e.t === 'riool' && r.aan && !S.kijkje && r.soort === 'verhaal' && !S.test?.aan && !S.les?.aan && (e.deel === 'punt' && e.id === r.punt || e.deel === 'hekOpen' && e.id === 'uit2')) this.bewaard = true; } /* hetzelfde als bewaarPlek in spel.js */
 
   // ---------------- elk beeld ----------------
-  stap(dt) {
+  stap(dt) { this.wisselKlank();
     const { S } = this, t = this.nu, h = S.held, f = S.riool.film?.soort, stil = zwijgt(f); this.spoelt = t - this.t0 < VLUG; this.t0 = t; if (this.spoelt) return; this.plek(); this.spel(t, f);
     const v = h.snel(), vh = Math.hypot(v.x, v.z); this.stappen(h, vh, stil, t); if (stil) { this.wilLos = 0; this.slagN = h.slag; return; } this.kling(f);
     // slaan: op het moment dat de kling gaat. In volle vaart is het een andere, bredere haal

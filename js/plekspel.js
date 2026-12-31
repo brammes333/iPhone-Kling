@@ -5,11 +5,13 @@ import { v3 } from './rioolbak.js';
 import { CFG, V } from './fysica.js';
 import { gloedTextuur } from './effecten.js';
 import { Klus } from './knip.js';
+import { invoer } from './besturing.js';
+import { Vastnet } from './vastnet.js';
 const GROEP = 0x0008ffff, $id = i => document.getElementById(i), nul = () => ({ x: 0, z: 0, wacht: true });
 
 export class PlekSpel {
   // id = de naam in plekken.js. off = waar hij in de wereld ligt, ver = hoe ver je er kunt kijken
-  constructor(S, id, { off, ver = 400 }) { this.S = S; this.id = id; this.OFF = off; this.ver = ver; this.aan = false; this.tempo = 1; this.ringen = []; this.gezien = new Set(); this.keer = {}; this.f = null; this.t = 0; this.rustT = 0; }
+  constructor(S, id, { off, ver = 400 }) { this.S = S; this.id = id; this.OFF = off; this.ver = ver; this.aan = false; this.tempo = 1; this.ringen = []; this.gezien = new Set(); this.keer = {}; this.f = null; this.t = 0; this.rustT = 0; this.losNet = new Vastnet(); }
 
   // ---- zelf invullen ----
   get start() { return { x: 0, y: 0, z: 0, yaw: 0 }; }      // waar je begint, in maten van de plek (y = de grond)
@@ -53,7 +55,7 @@ export class PlekSpel {
 
   // ---- erin en eruit ----
   begin(van) {
-    this.bouw(); const { S } = this; if (S.riool.film) S.riool.filmUit(S.held, true); S.plek = this; this.gezien.clear(); this.keer = {}; this.t = this.rustT = 0; this.tempo = 1; this.zet(true); S.held.levenVol(); this.zetHeld(this.start); if (!this.warm_) { this.warm_ = true; if (!S.achter?.klaar(this.id)) this.warm(); } this.erin(van);
+    this.bouw(); const { S } = this; if (S.riool.film) S.riool.filmUit(S.held, true); S.plek = this; this.losNet.leeg(); this.gezien.clear(); this.keer = {}; this.t = this.rustT = 0; this.tempo = 1; this.zet(true); S.held.levenVol(); this.zetHeld(this.start); if (!this.warm_) { this.warm_ = true; if (!S.achter?.klaar(this.id)) this.warm(); } this.erin(van);
   }
   // zet de held ergens neer, in maten van de plek. Dat is meteen de plek waar hij terugkomt
   zetHeld({ x, y, z, yaw = 0 }) { const { S, OFF } = this, h = S.held, q = { x: x + OFF.x, y: y + OFF.y, z: z + OFF.z }; this.veilig = { x, y, z, yaw }; h.start = { ...q }; h.los(); h.reset(q); h.vrijT = 1; h.kijk = { x: Math.sin(yaw), z: Math.cos(yaw) }; h.front = { ...h.kijk }; h.wereld.ev.push({ t: 'herstart', ...q, yaw }); S.kling.zet(true, v3(q.x + 1.1, q.y + 1.9, q.z + .4)); }
@@ -79,7 +81,10 @@ export class PlekSpel {
   voor(dt) { if (this.f && this.S.riool.film === this.f) { const f = this.f; f.t += dt; this.S.held.vrijT = Math.max(this.S.held.vrijT, .3); if (f.t >= f.T) this.S.riool.filmUit(this.S.held, false); } }
   // elke natuurkundestap, voor de held: hier beweeg je platforms
   natuur(DT) {}
-  stap(dt) { if (!this.aan) return; this.t += dt; this.veiligStap(dt); this.S.praten.stap(dt); this.beeld(dt); }
+  stap(dt) { if (!this.aan) return; this.t += dt; this.veiligStap(dt); this.netStap(dt); this.S.praten.stap(dt); this.beeld(dt); }
+  // zit hij ergens klem, dan staat hij even later weer op een goede plek (vastnet.js). netMag = mag dat hier nu
+  get netMag() { return true; }
+  netStap(dt) { const { S } = this, i = invoer, q = this.losNet.stap(dt, S.held, this.p, i.x, i.y, this.netMag && !this.f && !S.riool.film && !S.film.aan && !S.praten.bezig && !S.pauze); if (q) this.zetHeld(q === 'begin' ? this.start : q); }
   na(dt, dtEcht) {
     if (!this.aan) return; const { S } = this; if (!S.don) S.praat.stap(dtEcht); this.erna(dt, dtEcht); S.kling.stap(Math.max(dt, dtEcht * .4), S.camera, !!S.praat.nu && S.praat.nu.wie === 'kling');
     const a = S.doel?.a || (S.held.haak?.soort === 'punt' ? this.ringen.find(r => V.len(V.sub(r.p, S.held.haak.vastPunt)) < .1) : null), r = this.ringen.includes(a) ? a : null; if (r) { this.ring.position.set(r.p.x, r.p.y, r.p.z); this.ring.rotation.y = r.yaw || 0; } this.ringS += ((r ? 1 : 0) - this.ringS) * (1 - Math.exp(-16 * dtEcht)); this.ring.visible = this.ringS > .03; this.ring.scale.setScalar(Math.max(.01, this.ringS * (1.1 + .08 * Math.sin(S.tijd * 9))));

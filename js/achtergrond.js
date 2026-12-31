@@ -8,7 +8,7 @@ import { REEKS, FILMS, STAD } from './plekken.js';
 
 /* alle knoppen bij elkaar, in milliseconden: spel = zo lang mag een hapje tijdens het spelen, menu = in het hoofdmenu, balk = met de balk in beeld, vrij = dit deel van een beeld blijft altijd over, traag en laat = een beeld dat zoveel keer te lang duurt (en minstens zoveel milliseconden) is te laat, rust = zoveel beelden wacht hij dan, min en minMenu = dit deel van de tijd werkt hij altijd, ook op een toestel dat het altijd druk heeft: anders komt het nooit af. bytes = zoveel gaat er in een hapje naar de videokaart */
 export const HAP = { spel: 4, menu: 8, balk: 24, vrij: .25, traag: 1.6, laat: 20, rust: 5, min: .05, minMenu: .14, bytes: 1.5e6 };
-const EERST = new Set(['', 'bouwt', 'zoekt', 'plaatjes', 'stoffen']), BUUR = { winkel: 'stad', kroeg: 'stad' }, WACHT = 'wacht', KANT = { [T.FrontSide]: T.BackSide, [T.BackSide]: T.FrontSide, [T.DoubleSide]: T.DoubleSide }, nu = () => performance.now(), leeg = { aan: false };
+const EERST = new Set(['', 'bouwt', 'zoekt', 'plaatjes', 'stoffen']), BUUR = { winkel: 'stad', kroeg: 'stad' }, /* voor de streep in het menu: hoe lang het bouwen van een plek ongeveer duurt, met het bouwen van het hoofdmenu als maat (gemeten), en REST = al het andere aan een stuk */ BOUW = { menu: 1, riool: 0, opening: 1, stad: 7, val: 4.4, spin: 1.3, kooi: 1.1, kroeg: .8, oefen: 0 }, REST = { riool: 4 }, WACHT = 'wacht', KANT = { [T.FrontSide]: T.BackSide, [T.BackSide]: T.FrontSide, [T.DoubleSide]: T.DoubleSide }, nu = () => performance.now(), leeg = { aan: false };
 const tekent = o => o.isMesh || o.isPoints || o.isLine || o.isSprite, stoffen = o => [o.material].flat().filter(Boolean), zonnen = S => S.scene.children.filter(o => o.isHemisphereLight || o.isDirectionalLight);
 /* alles van een vorm waar three naar kijkt als hij een programma kiest */
 const soort = o => { const { attributes: a, morphAttributes: m } = o.geometry; return [o.type, !!o.isInstancedMesh, !!o.isBatchedMesh, !!o.instanceColor, !!o.morphTexture, a.color?.itemSize, !!a.position, !!a.normal, !!a.uv, !!a.uv1, !!a.uv2, !!a.uv3, !!a.tangent, ...Object.keys(m).map(k => k + m[k].length)].join(); };
@@ -34,7 +34,7 @@ export class Achtergrond {
   // ---------------- de stukken ----------------
   // d = { klus: () => het bouwen (een Klus uit knip.js, of niets), wortels: () => alles wat er alleen daar is, mist, lampen: () => waar de lampen in zitten die er naast de losse lampen van de wereld branden (niets = de wortels), gloed: tekent het spel daar met gloed, los: true = een eigen tafereel, alleen: true = de held en zo zijn al ergens anders gedaan, wacht: () => belofte, proef: even iets neerzetten wat pas later komt, na }
   erbij(id, d) { const s = { id, eigen: new Set(), ...d }; this.L.push(s); this.K.set(id, s); this.schoon(s); return s; }
-  schoon(s) { s.klaar = false; s.deel = 0; s.stand = ''; s.zagV = new Set(); s.zagS = new Set(); s.loop = this.maak(s); }
+  schoon(s) { s.klaar = false; s.deel = s.bouw = 0; s.stand = ''; s.zagV = new Set(); s.zagS = new Set(); s.loop = this.maak(s); }
   // dit stuk is opgebruikt (de steeg van het openingsfilmpje): in het menu komt er weer een nieuwe
   opnieuw(id) { const s = this.K.get(id); if (s) { s.eigen.clear(); s.over = true; this.schoon(s); } }
   // gedeeld = alles in de wereld wat op meer plekken te zien kan zijn
@@ -54,7 +54,7 @@ export class Achtergrond {
   // ---------------- een stuk maken, in hapjes ----------------
   // elke yield is een plek om te stoppen. yield WACHT = nu niets te doen (de videokaart of een bestand is nog bezig): dan mag een ander stuk intussen verder
   *maak(s) {
-    yield; const { S } = this; s.stand = 'bouwt'; const k = s.klus?.(); if (k) while (!k.klaar) { const L = S.scene.children, n = L.length; k.stap(this.maat); for (let i = n; i < L.length; i++) s.eigen.add(L[i]); s.deel += (.45 - s.deel) * .02; yield; }
+    yield; const { S } = this; s.stand = 'bouwt'; const k = s.klus?.(); if (k) while (!k.klaar) { const L = S.scene.children, n = L.length, t = nu(); k.stap(this.maat); s.bouw += nu() - t; for (let i = n; i < L.length; i++) s.eigen.add(L[i]); yield; } s.deel = .45; if (s.id === 'menu' && s.bouw > 50) this.menuT = s.bouw;
     const b = s.wacht?.(); if (b?.then) { let ok = false; b.then(() => ok = true, () => ok = true); while (!ok) yield WACHT; }
     const weg = s.proef?.(); try { yield* this.klaarmaken(s, [...new Set([...s.wortels(), ...s.eigen])].filter(Boolean)); } finally { weg?.(); } s.na?.(); s.stand = 'klaar'; s.klaar = true; s.deel = 1;
   }
@@ -133,9 +133,11 @@ export class Achtergrond {
   /* is er in een beeld geen tijd over, dan wacht hij tot hij te veel achterloopt (tegoed). In het menu telt een beeld van een zestigste tel als snel genoeg, ook op een scherm dat er meer kan */
   beurt() { if (!this.aan || this.druk || this.af) return; const menu = this.S.menubeeld.aan, T_ = menu ? Math.max(this.T, 16.6) : this.T, over = this.t0 + T_ * (1 - HAP.vrij) - nu(), moet = this.tegoed > 12; if (over < 1 && !moet) return; const ms = Math.max(moet ? 3 : 1, Math.min(menu ? HAP.menu : HAP.spel, over)), t = nu(); this.maat = Math.min(2, ms * .6); this.deed = this.werk(ms); this.maat = 2; this.tegoed = Math.max(0, this.tegoed - (nu() - t)); }
   // ---------------- erop wachten ----------------
-  // deze stukken nu meteen afmaken. Intussen staat het spel stil: het is zwart, of je ziet de balk. deel(0 tot 1) is voor de balk
+  // hoe ver deze stukken samen zijn, 0 tot 1, zo dat het ongeveer gelijk opgaat met de tijd. Hoe snel dit toestel bouwt weet hij van het hoofdmenu. Duurt het bouwen langer dan gedacht, dan gaat het steeds langzamer verder in plaats van stil te staan
+  ver(L) { let som = 0, tel = 0; for (const s of L) { const B = BOUW[s.id] ?? .4, R = REST[s.id] ?? 1.8, u = s.bouw / Math.max(1, B * (this.menuT || 1100)), b = B / (B + R); tel += B + R; som += (B + R) * (s.klaar ? 1 : s.deel < .45 ? b * (u < .8 ? u : 1 - .2 * Math.exp(4 - 5 * u)) : b + (1 - b) * (s.deel - .45) / .55); } return som / tel; }
+  // deze stukken nu meteen afmaken. Intussen staat het spel stil: het is zwart, of je ziet de balk. deel(0 tot 1) is voor de streep in het menu, en mag na de 1 nog even laten wachten
   async haal(ids, deel) {
-    const L = ids.map(id => this.K.get(id)).filter(s => s && !s.klaar); if (!L.length) return; /* eerst plaats maken */ if (this.zuinig) this.ruimOp(ids); this.druk++; let t = nu(), hoog = 0; try { while (L.some(s => !s.klaar)) { let iets = false; /* eerst alles bouwen en naar de videokaart sturen: die maakt de stoffen klaar terwijl hier het volgende gebeurt */ for (const s of [...L].sort((a, b) => EERST.has(b.stand) - EERST.has(a.stand))) if (!s.klaar) { this.wil = s.id; if (this.werk(HAP.balk, s)) { iets = true; break; } } if (deel && nu() - t > 60) { t = nu(); deel(hoog = Math.max(hoog, L.reduce((a, s) => a + s.deel, 0) / L.length)); } if (iets) await even(); else await new Promise(r => setTimeout(r, 2)); } deel?.(1); } finally { this.druk--; this.wil = null; }
+    const L = ids.map(id => this.K.get(id)).filter(s => s && !s.klaar); if (!L.length) return; /* eerst plaats maken */ if (this.zuinig) this.ruimOp(ids); this.druk++; let t = nu(), hoog = 0; try { while (L.some(s => !s.klaar)) { let iets = false; /* eerst alles bouwen en naar de videokaart sturen: die maakt de stoffen klaar terwijl hier het volgende gebeurt */ for (const s of [...L].sort((a, b) => EERST.has(b.stand) - EERST.has(a.stand))) if (!s.klaar) { this.wil = s.id; if (this.werk(HAP.balk, s)) { iets = true; break; } } if (deel && nu() - t > 60) { t = nu(); deel(hoog = Math.max(hoog, this.ver(L))); } if (iets) await even(); else await new Promise(r => setTimeout(r, 2)); } await deel?.(1); } finally { this.druk--; this.wil = null; }
   }
   haalVoor(w, deel) { return this.haal(this.voor(w), deel); }
   haalKeus(w, deel) { return this.haal(this.keus(w), deel); }

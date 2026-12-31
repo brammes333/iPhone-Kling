@@ -1,6 +1,8 @@
 // De deur van de kroeg van de mobsters in Claw Street (DEFINITELY NOT HERE). Pas na de robotspin, als het avond is en je bij Cam Leon je geld hebt gehaald, kun je naar binnen: daarvoor zit hij dicht en klop je alleen. Hoort bij de stad (stadspel.js), binnen gaat het verder in kroegspel.js. Hoe de gevel, het bord en de deurbladen eruitzien staat in stadkroeggevel.js, de maten in KROEGPUI (stadklim.js).
 // 's Avonds bedenken jij en Kling onderweg waarom je hierheen gaat en waar hij zich verstopt (PLAN). Kling weet alleen dat ze ergens in Claw Street een kroeg hebben, hoe die heet weet hij niet. Ziet hij het bord, dan maakt hij er een grap over (BORD). Vraag je om raad, dan wijst hij de weg langs WEG.
 // De knop staat er ook als jullie nog praten: ga je naar binnen, dan stopt het gesprek netjes. De deur gaat dan echt open (een filmpje van ruim anderhalve tel): licht en rook erachter, en hij loopt naar binnen.
+import { nog } from './gezichtja.js';
+import { Regie } from './regie.js';
 import * as T from 'three';
 import { huisBij } from './stadkaart.js';
 import { KROEGPUI, op } from './stadklim.js';
@@ -8,7 +10,7 @@ import { deurblad } from './stadkroeggevel.js';
 import { Stof, rond } from './tuinstof.js';
 import { kl, lu } from './deelgeluid.js';
 import { glad, v3 } from './rioolbak.js';
-import { SCHUIL } from './kling.js';
+import { SCHUIL, schuilPlek } from './kling.js';
 const P = KROEGPUI, HUIS = huisBij('kroeg'), Y = HUIS.y + P.grond, bij = (u, v) => op(HUIS, u, v), [DX, DZ] = bij(P.u, P.diep + .06), [SX, SZ] = bij(P.bord.u, P.bord.v), IN = Math.atan2(-HUIS.n[0], -HUIS.n[1]);
 // de plek van de knop: precies op de deur die je ziet
 export const DEUR = { x: +DX.toFixed(2), y: +(Y + 1.25).toFixed(2), z: +DZ.toFixed(2) };
@@ -19,7 +21,7 @@ export const WEG = [[4, 36], [6, 5], [34, 5.5], [59, 5.5], [+(DX - 1.1).toFixed(
 const PLAN = [
   { wie: 'kling', t: 'The mobsters work for the aliens. So they know things. Dangerous things.', soort: 'ernst' }, { wie: 'held', t: 'Good. Then we go and ask them.' },
   { wie: 'kling', t: 'Ask them? They are looking for a little robot! I am a little robot!', soort: 'schrik' }, { wie: 'held', t: 'Then you hide under my cape.', wacht: .3 },
-  { wie: 'kling', t: 'If they find me, they will send me back up there. Back to the row.', soort: 'ernst', wacht: .7 }, { wie: 'held', t: 'Nobody is taking you back to any row.', wacht: .4 }, { wie: 'kling', t: '...Good. Then I will hold my breath. I do not have any breath. But I will hold it.', soort: 'gewoon', wacht: .5 },
+  { wie: 'kling', t: 'If they find me, they will send me back up there. Back to the row.', soort: nog('kling', 'verdriet', 'ernst'), wacht: .7, /* de ene zin komt hierna: hij kijkt eerst naar Kling, en zegt het dan pas */ regie: [['Back', { held: 'kling' }], [.25, { lijf: { stand: 'vertedering', k: .6 } }]] }, { wie: 'held', t: 'Nobody is taking you back to any row.', wacht: .4, regie: [['Nobody', { held: 'kling', lijf: { stand: 'vast', k: .7 } }], [.5, { held: null, lijf: null }]] }, { wie: 'kling', t: '...Good. Then I will hold my breath. I do not have any breath. But I will hold it.', soort: 'gewoon', wacht: .5 },
   { wie: 'kling', t: 'Is it clean under there?', soort: 'ernst', wacht: .5 }, { wie: 'held', t: 'No.', wacht: .4 },
   { wie: 'held', t: 'So where are they?', wacht: .6 }, { wie: 'kling', t: 'In a bar, somewhere in Claw Street. That is all I know.', soort: 'gewoon' }
 ], BORD = [{ wie: 'kling', t: 'A giant sign that says they are not here. Very secret.', soort: 'grap' }, { wie: 'held', t: 'I almost missed it.', wacht: .4 }];
@@ -45,13 +47,15 @@ export class StadKroeg {
   // na de neushoorn: Don wacht boven. Dan gaat de deur ook overdag open. Binnen is alleen Vinnie, en die brengt je de trap op (kroegboven.js)
   get boven() { const s = this.S.plekken?.s; return !!s?.kooi && !s.plan; }
   // van = waar je vandaan komt. Kom je net uit de kroeg, dan ken je het plannetje en de grap over het bord al: die hoor je maar een keer. Uit de mijn ('luik'), en vanuit het menu, begint de avond opnieuw
-  /* kom je bij Cam de winkel uit, dan begint staddeur.js ermee: "So. The mobsters.", en dan dit in een adem */ plannetje(voor = []) { this.gezegd = true; this.S.praten.begin([...voor, ...PLAN].map(z => ({ ...z })), { over: false }); }
+  get rg() { return this.rg_ ??= new Regie(this.S, { punt: n => n === 'kling' ? this.S.kling.w.position : null }); }
+  /* kom je bij Cam de winkel uit, dan begint staddeur.js ermee: "So. The mobsters.", en dan dit in een adem */ plannetje(voor = []) { this.gezegd = this.regie_ = true; this.S.praten.begin([...voor, ...PLAN].map(z => ({ ...z })), { over: false }); }
   begin(moment, van) { const al = moment === 'avond' && van !== 'luik'; this.t = this.ruk = 0; this.gezegd = al && (van === 'kroeg' || !!this.gezegd); this.gezien = al && (van === 'kroeg' || !!this.gezien); this.vertrek = false; this.film = null; this.laatKling(); this.vast_ = undefined; this.rook.leeg(); this.zetDeur(0, 0); }
   uit() { this.film = null; this.laatKling(); }
   // Kling schiet onder zijn cape voordat ze naar binnen gaan. Binnen blijft hij daar (schuil in kroegspel.js)
-  duik(t) { const { S } = this, C = S.fig.L?.b?.Chest; if (!C || !this.k0) return; S.kling.verstop(); /* eerst krimpt hij met drie schokjes, dan schiet hij eronder */ const u = glad(.26, .84, t), y = S.held.front ? Math.atan2(S.held.front.x, S.held.front.z) : IN, m = C.getWorldPosition(this.cp ??= v3()), p = this.kp ??= v3(), ver = .20 + .45 * Math.sin(Math.PI * Math.min(1, u)); p.set(m.x - Math.sin(y) * ver, m.y - .17 - .62 * Math.sin(Math.PI * u) /* van onderen, tussen zijn rug en de stof */, m.z - Math.cos(y) * ver).lerp(this.k0, (1 - u) ** 2); S.kling.baan = { p, tol: 0 }; if (u > .6) { const B = S.fig.bultF ??= { p: v3(), r: .02 }; B.p.copy(p); B.r = SCHUIL.bult * glad(.60, 1.0, t); } this.verstopt = true; }
+  duik(t) { const { S } = this, C = S.fig.L?.b?.Chest; if (!C || !this.k0) return; S.kling.verstop(); /* eerst krimpt hij met drie schokjes, dan schiet hij eronder */ const u = glad(.26, .84, t), y = S.held.front ? Math.atan2(S.held.front.x, S.held.front.z) : IN, p = schuilPlek(S.fig, this.kp ??= v3()), ver = .45 * Math.sin(Math.PI * Math.min(1, u)); p.set(p.x - Math.sin(y) * ver, p.y - .60 * Math.sin(Math.PI * u) /* van onderen, tussen zijn rug en de stof */, p.z - Math.cos(y) * ver).lerp(this.k0, (1 - u) ** 2); S.kling.baan = { p, tol: 0 }; if (u > .6) { const B = S.fig.bultF ??= { p: v3(), r: .02 }; B.p.copy(p); B.r = SCHUIL.bult * glad(.60, 1.0, t); } this.verstopt = true; }
   laatKling() { if (!this.verstopt) return; const { S } = this; this.verstopt = false; S.kling.baan = null; S.fig.bultF = null; }
   stap(dt, p) {
+    if (this.regie_) { if (this.S.praten.bezig) this.rg.volg(dt); else { this.regie_ = false; this.rg.uit(); } }
     const { S } = this, l = Math.hypot(p.x - DEUR.x, p.z - DEUR.z); if (l < 40) { this.rook.stap(dt); lu(S, 'J18', .30, { pos: this.stad.wer((this.bordP ??= v3()).set(SX, Y + 4, SZ), this.bordW ??= v3()), ver: 9 }); } if (this.ruk > 0) { this.ruk = Math.max(0, this.ruk - dt); const k = .035 * Math.abs(Math.sin(this.ruk * 42)) * glad(0, .2, this.ruk); this.zetDeur(k / HOEK[0], k * .6 / HOEK[1]); }
     if (S.riool.film) return; if (l < 5 && Math.abs(p.y - Y) < 2.5) S.doen.bied({ id: 'kroeg', tekst: this.open ? 'Go in' : 'Knock', p: this.stad.wer(DEUR, this.w), r: 2.4, praat: true, doe: () => this.doe() });
     if (S.praten.bezig) return; this.t += dt; if (!this.open || S.plekken.s.kroeg || S.praat.nu || S.held.flauw) return;

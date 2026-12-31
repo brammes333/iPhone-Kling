@@ -6,6 +6,7 @@ import { v3, glad, klem, TAU, Bak } from './rioolbak.js';
 import { mix } from './plek.js';
 import { Mond } from './mond.js';
 import { kl } from './deelgeluid.js';
+import { filmSchede } from './schedefilm.js';
 import { tuinHoog, GAT, SCHOMMEL } from './tuin.js';
 const PI = Math.PI, kort = a => a - TAU * Math.round(a / TAU), GROET = 'Hello! Welcome to my garden. Touch nothing. Everything is for sale.';
 // PLEK = waar hij hangt, SLAP = hoe hij erbij hangt als hij uit staat (naar de muur, omlaag), HELD = waar de held staat in het filmpje
@@ -68,19 +69,19 @@ export class TuinCam {
       { s: 'gezicht', z: z("Behind you, partner. I'm the speaker.", 'kameleon'), na: .35, bij: (t, n) => { this.op('achter', () => this.schrik(.35)); if (n < 7) { this.kijk = VOOR; this.kijkK = null; } else { this.kijk = this.hoornMond(); this.kijkK = this.kijk; } this.blik = this.naarPaal(); if (n >= 22) this.naarShot('om', () => { this.kp.set(-.42, 1.62, 5.30); this.kw.set(-.62, 1.74, 5.55); }); } },
       /* een tel niets. Een piepje, het lampje, en dan draait hij naar hen toe */ { s: 'dicht', T: .95, na: 0, bij: t => { const F = this.film_; this.kijk = this.kijkK = PLEK; if (t > .22) { this.op('motor', () => { kl(S, 'E02', .34, { pos: d.wer(PLEK), ver: 9, wissel: 0 }, () => S.geluid.kraak(.18)); }); F.naar = this.hoofd(); F.naar2.set(-4, 6.5, 5); } if (t > .30) this.op('piep', () => { kl(S, 'U53', .42, { pos: d.wer(PLEK), ver: 12, wissel: 0, toon: .92 }, () => S.geluid.ping?.(.3)); F.aan = true; }); if (t > .72) F.zoom = 1; if (t > .92) F.zoom = .35; } },
       { s: 'dicht', z: z('...And the camera.', 'kameleon'), na: .15, bij: (t, n) => { const F = this.film_; F.naar = this.hoofd(); F.zoom = n > 9 ? .9 : .35; if (n > 12) F.naar2.copy(this.kp); } },
-      /* en wat het cameraatje zelf ziet: ze kijken recht in de lens. Eerst de held, met een ruk dichterbij, dan Kling */ { s: 'lens', T: 1.75, na: 0, doe: () => { this.kp.set(.10, 1.72, 5.35); this.kw.copy(this.kp); this.gelaat('verrast'); }, bij: t => { const F = this.film_; F.naar = t < .75 ? this.hoofd() : this.kp; F.naar2.copy(this.kp); F.zoom = t < .30 ? .2 : 1; if (t > .70) this.op('prijs', () => { this.gelaat(null); K.voel('blij', 2); S.praat.zeg('How much for the camera?', 'grap', { voor: 6, naar: d.wer(PLEK) }); }); if (t > 1.15) { this.kijk = null; this.blik = PI; } } }
+      /* en wat het cameraatje zelf ziet: ze kijken recht in de lens. Eerst de held, met een ruk dichterbij, dan Kling */ { s: 'lens', T: 2.80, na: 0, doe: () => { this.kp.set(.10, 1.72, 5.35); this.kw.copy(this.kp); this.gelaat('verrast'); }, bij: t => { const F = this.film_; F.naar = t < .75 ? this.hoofd() : t < 1.80 ? this.kp : /* allebei */ this._m1 ??= v3(.56, 1.60, 5.12); F.naar2.copy(this.kp); F.zoom = t < .30 ? .2 : t < 1.80 ? 1 : .55; if (t > .70) this.op('prijs', () => { this.gelaat(null); K.voel('blij', 2); S.praat.zeg('How much for the camera?', 'grap', { voor: 6, naar: d.wer(PLEK) }); }); /* de held kijkt nog in de lens, en dan heel droog naar Kling. Pas daarna draait hij zich om */ if (S.fig?.gelaat) S.fig.gelaat.staar = t > 1.4 && t < 2.6; if (t > 1.45) this.kijk = this.kp; if (t > 2.62) { this.kijk = null; this.blik = PI; } } }
     ];
-    this.i = -1; this.f = d.film('speaker', 60, { na: 1.0, wat: () => ({ x: 0, z: 0, wacht: true, blokY: this.blik, blik: this.blik }), klaar: over => this.klaar(over) }); this.volgende();
+    this.i = -1; this.f = d.film('speaker', 60, { na: 1.0, wat: () => ({ x: 0, z: 0, wacht: true, blokY: this.blik, blik: this.blik }), klaar: over => this.klaar(over) }); filmSchede(S, this.f); this.volgende();
   }
   // het is voorbij, of overgeslagen: je staat in de tuin met je neus naar het nest, en hij volgt je
   klaar(over) {
-    const { S, d } = this, K = S.kling; this.L = null; this.f = null; if (over) S.praat.wis(); this.gelaat(null); if (S.fig) { S.fig.filmKijk = null; S.fig.filmSchrik = 0; } K.baan = K.kijkt = null; d.gezien.add('cam'); d.faseT = d.hintT = 0; this.wakker = true; this.weg = 0; if (over) { const q = this.hoofd(); this.y.a = Math.atan2(q.x - PLEK.x, q.z - PLEK.z); this.p.a = .4; } S.plekken.bewaar({ oog: true }); d.kamNa = { yaw: d.hoek(0) + TAU, n: 2 }; if (S.kijkje) S.plekken.menu();
+    const { S, d } = this, K = S.kling; this.L = null; this.f = null; if (over) S.praat.wis(); this.gelaat(null); if (S.fig) { S.fig.filmKijk = null; S.fig.filmSchrik = 0; if (S.fig.gelaat) S.fig.gelaat.staar = false; } K.baan = K.kijkt = null; d.gezien.add('cam'); d.faseT = d.hintT = 0; this.wakker = true; this.weg = 0; if (over) { const q = this.hoofd(); this.y.a = Math.atan2(q.x - PLEK.x, q.z - PLEK.z); this.p.a = .4; } S.plekken.bewaar({ oog: true }); d.kamNa = { yaw: d.hoek(0) + TAU, n: 2 }; if (S.kijkje) S.plekken.menu(); else d.speelNa();
   }
   volgende() { const b = this.b = this.L[++this.i]; this.bT = this.naT = 0; this.gedaan = new Set(); if (!b) { this.f.t = this.f.T; return; } this.naarShot(b.s); this.q = b.z?.() || null; b.doe?.(); }
   naarShot(n, doe) { if (n === this.shot) return; this.shot = n; this.shotT = 0; doe?.(); }
   op(id, fn) { if (!this.gedaan.has(id)) { this.gedaan.add(id); fn(); } }
   // is hij uitgesproken? Zonder opname zo lang als je erover doet om het te lezen
-  uit(q) { const { praat, stem } = this.S; if (!q) return true; if (praat.rij.includes(q)) return false; if (praat.nu !== q && praat.bij !== q) return true; return q.stem ? (stem?.rest(q) ?? 0) <= .03 : q.t > Math.max(1.3, .35 + q.tekst.length / 18.5); }
+  uit(q) { const { praat, stem } = this.S; if (!q) return true; if (praat.rij.includes(q)) return false; if (praat.nu !== q && praat.bij !== q) return true; return q.stem ? stem.stilNa(q) >= 0 : q.t > Math.max(1.3, .35 + q.tekst.length / 18.5); }
   hoofd() { const p = this.d.p, L = this.S.fig?.L, q = this._h ??= v3(); if (L?.b?.Head) { L.plek('Head', q); this.d.lok(q, q); q.y += .12; return q; } return q.set(p.x, p.y + 1.45, p.z); }
   gelaat(oog) { const G = this.S.fig?.gelaat; if (G) G.film = oog ? { oog, w: 1 } : null; }
   hoornMond() { return this.d.tuin.hoorn; }

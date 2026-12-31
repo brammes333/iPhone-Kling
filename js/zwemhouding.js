@@ -14,7 +14,7 @@ export const ZwemHouding = {
   zwemClip(D, tik) { const W = this.zw; if (this.held.gepakt) { tik('Fall'); return 16; } if (this.held.zwem) { tik('Idle'); return 12; } return 0; },
   // hoe zijn lijf in het water ligt. In de bek hangt hij dwars tussen de tanden
   zwemStand(Qd, yaw) {
-    const { held } = this, W = this.zw, z = held.zwem, g = held.gepakt; if (g) { const r = g.o.robot, a = r.yaw + (r.kopY || 0) + Math.PI / 2; e.set(1.32 + .10 * Math.sin(W.t * 17), a, .22 * Math.sin(W.t * 13)); Qd.setFromEuler(e); return 34; }
+    const { held } = this, W = this.zw, z = held.zwem, g = held.gepakt; if (g?.q) { Qd.set(g.q.x, g.q.y, g.q.z, g.q.w); return 30; } /* in de hand van de octopus: rechtop */ if (g) { const r = g.o.robot, a = r.yaw + (r.kopY || 0) + Math.PI / 2; e.set(1.32 + .10 * Math.sin(W.t * 17), a, .22 * Math.sin(W.t * 13)); Qd.setFromEuler(e); return 34; }
     if (!z) return 0; const haal = Math.sin(W.f * TAU), p = mix(7 + 3 * Math.sin(W.t * 1.7), 63 + 7 * haal, W.lig), duik = z.t < .7 ? glad(.7, .1, z.t) * 26 : 0; e.set((p + duik) / G, yaw, (mix(3, 5, W.lig) * Math.sin(W.t * mix(1.3, 2.6, W.lig))) / G); Qd.setFromEuler(e); return 9;
   },
   // zijn rug, nek en benen: trappelen als hij rechtop hangt, en bij de slag de knieen naar buiten en dan strekken

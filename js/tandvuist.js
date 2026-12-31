@@ -22,7 +22,7 @@ export class TandVuist {
   // het punt waar tand i van deze hand in de wereld hoort te zitten
   plek(k, i, uit = v3()) { const g = this.h[k].g; g.updateWorldMatrix(true, false); return g.localToWorld(uit.set(...KNOKKEL(i))); }
   stap(dt) {
-    this.t += dt; const h = this.S.held, F = this.film, heeft = !!buit().vuisten; this.wiel(heeft); const aan = heeft && !F && h.wapen === 'vuisten' && !h.bomHand && !h.bomWorp && !h.bomWeg && !h.bomWapen && !this.S.riool.film?.soort; h.tandvuist = heeft; const gl = .85 + .15 * Math.sin(this.t * 3.1) + (h.slag ? .5 : 0); this.rood.color.set('#ff2a14').multiplyScalar(gl);
+    this.t += dt; const h = this.S.held, F = this.film, heeft = !!buit().vuisten; this.wiel(heeft); const aan = heeft && !F && h.wapen === 'vuisten' && !h.bomHand && !h.bomWorp && !h.bomWeg && !h.bomWapen && !this.S.riool.film?.soort && !this.S.fig.toneel?.hadZwaard /* zijn zwaard hangt aan zijn riem omdat hij binnen is of praat: dan heeft hij gewone handen */; h.tandvuist = heeft; const gl = .85 + .15 * Math.sin(this.t * 3.1) + (h.slag ? .5 : 0); this.rood.color.set('#ff2a14').multiplyScalar(gl);
     for (const k of ['Left', 'Right']) { const H = this.h[k], f = F?.[k]; H.k += Math.max(-dt / .08, Math.min(dt / .10, (f ? f.k : aan ? 1 : 0) - H.k)); if (f) H.k = f.k; const n = f ? f.n : 4; H.g.visible = H.k > .02 || f && n > 0; H.staal.visible = H.rood.visible = H.k > .02; for (const m of [H.staal, H.rood]) m.scale.setScalar(Math.max(.01, H.k)); H.tand.forEach((m, i) => { m.visible = i < n; m.scale.setScalar(f ? 1 : Math.max(.01, H.k)); }); }
   }
 }

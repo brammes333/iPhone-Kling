@@ -29,10 +29,11 @@ export const StampRegels = {
 };
 
 // de golven die nu over de grond rollen. Hij raakt je pas als hij echt bij je voeten is, stopt bij een muur en gaat niet over de lijn van zijn cirkel
+/* hoe hoog hij is op r meter van het midden: die van de octopus begint laag en wordt steeds hoger */ export const golfHoog = (D, r) => D.groei ? D.laag + (D.hoog - D.laag) * Math.min(1, r / D.groei) : D.hoog;
 export function golvenStap(R, held, dt) {
-  const D = W.golf, p = held.pos(), voet = p.y - CFG.zweefhoogte; for (const g of R.golven) {
-    g.t += dt; const was = g.r; g.r += D.snel * dt; if (g.r > D.ver) { g.weg = true; continue; } if (g.raak) continue; const l = Math.hypot(p.x - g.p.x, p.z - g.p.z); if (l > g.r + D.dik / 2 || l < was - D.dik / 2 || Math.hypot(p.x - g.C.x, p.z - g.C.z) > g.C.r) continue;
-    const h = R.w.world.castRay(new R.w.R.Ray({ x: p.x, y: voet + .6, z: p.z }, { x: 0, y: -1, z: 0 }), 4, true, undefined, undefined, undefined, undefined, k => !k.parent()?.isDynamic()), y = h ? voet + .6 - h.timeOfImpact : -99; if (Math.abs(y - g.p.y) > 1.2 || voet - y > D.hoog) continue; if (l > .3 && R.muurTussen({ x: g.p.x, y: g.p.y + .3, z: g.p.z }, { x: p.x, y: y + .3, z: p.z })) continue;
+  const p = held.pos(), voet = p.y - CFG.zweefhoogte; for (const g of R.golven) {
+    const D = g.D || W.golf; /* de octopus heeft een eigen, veel grotere golf */ g.t += dt; const was = g.r; g.r += D.snel * dt; if (g.r > D.ver) { g.weg = true; continue; } if (g.raak) continue; const l = Math.hypot(p.x - g.p.x, p.z - g.p.z); if (l > g.r + D.dik / 2 || l < was - D.dik / 2 || Math.hypot(p.x - g.C.x, p.z - g.C.z) > g.C.r) continue;
+    const h = R.w.world.castRay(new R.w.R.Ray({ x: p.x, y: voet + .6, z: p.z }, { x: 0, y: -1, z: 0 }), 4, true, undefined, undefined, undefined, undefined, k => !k.parent()?.isDynamic()), y = h ? voet + .6 - h.timeOfImpact : -99; if (Math.abs(y - g.p.y) > 1.2 || voet - y > golfHoog(D, l)) continue; if (l > .3 && R.muurTussen({ x: g.p.x, y: g.p.y + .3, z: g.p.z }, { x: p.x, y: y + .3, z: p.z })) continue;
     const d = l > .05 ? { x: (p.x - g.p.x) / l, z: (p.z - g.p.z) / l } : { x: 0, z: 1 }, hoe = held.krijgGolf({ pos: { x: p.x - d.x * .2, y: y + .1, z: p.z - d.z * .2 }, richt: d }); if (hoe === 'niets') continue; g.raak = true; if (hoe === 'verdoofd') g.o.robot.S.stampRaak(g.o, R, held);
   }
   if (R.golven.some(g => g.weg)) R.golven = R.golven.filter(g => !g.weg);

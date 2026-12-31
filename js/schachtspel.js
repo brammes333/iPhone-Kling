@@ -11,9 +11,11 @@ import { LADDER, ladderWand } from './ladder.js';
 import { kromme, enkel } from './ontsnapping.js';
 import { kl, lu } from './deelgeluid.js';
 import { moe, nieuw } from './knip.js';
+import { Mijnpraat } from './mijnpraat.js';
+import { Regie } from './regie.js';
 
 // alles wat er gezegd wordt (nummers staan in docs/delen/schacht.md)
-const BEGIN = [{ t: 'We did it! A giant spider! And I was not scared for one second.', soort: 'blij', wacht: .7 }, { wie: 'held', t: 'You screamed.', na: .3 }, { t: 'That was my battle song.', soort: 'grap' }];
+const BEGIN = [{ t: 'We did it! A giant spider! And I was not scared for one second.', soort: 'blij', wacht: .7, na: 0 }, { wie: 'held', t: 'You screamed.', na: 0, wacht: .5, tempo: 'eigen' }, { t: 'That was my battle song.', soort: 'grap', wacht: .6, tempo: 'eigen', /* betrapt, en dan trots op zijn smoes */ regie: [['That', { kling: { voel: ['schrik', .5] } }], ['battle', { kling: { voel: ['blij', 1.6] } }]] }];
 const HALSBAND = [{ t: 'Look at this. A collar. The size of a car tire.', soort: 'ernst', wacht: .3 }, { t: 'There is a name on it. Betty Two.', soort: 'ernst', na: .5 }, { wie: 'held', t: 'Don. That is what he wanted down here. The spider.', na: .35 }, { t: 'As a pet! He loses a crocodile, so he goes shopping for something worse.', soort: 'grap' }, { wie: 'held', t: 'He will not like what we did to it.', na: .3 }, { t: 'So we do not tell him. We walk into his bar, we smile, we ask for work.', soort: 'gewoon' }, { wie: 'held', t: 'And if he asks about a spider?', na: .4 }, { t: 'What spider?', soort: 'grap' }];
 const HART = [{ t: 'Can I ask you something? Down there, with the spider. Were you scared?', soort: 'ernst', wacht: .3 }, { wie: 'held', t: 'Yes.', wacht: .5, na: .4 }, { t: 'You did not look scared.', soort: 'gewoon' }, { wie: 'held', t: 'My father used to say: being brave is being scared, and singing anyway.', wacht: .4, na: .5 }, { t: 'You did not sing.', soort: 'gewoon' }, { wie: 'held', t: 'Nobody needs to hear that. I sing like him.', na: .4 }, { t: 'One day I want to hear it. Badly. The whole song.', soort: 'blij' }];
 const ONDER = { haak: ['Try to climb with your grapple! Hook the wall above that ledge.', 'blij'], put: ['Oh! Look up. That little line up there is real evening light!', 'blij'], kooi: ['Careful. That cage is older than my whole family.', 'ernst'], breuk: ['And there goes the way back. Good. I did not like it down there.', 'grap'], hoog: ['I can hear the street! Somebody is shouting. I missed that so much.', 'blij'], rots: ['You are good at this. I just float, but you are good at this.', 'blij'], top: ['You and me. All the way up from the bottom. I am proud of us.', 'blij'], val: [['I have got you! Well. The ledge has got you.', 'grap'], ['Down is the other way. We are going up.', 'grap'], ['Nobody saw that. I saw that. Again!', 'grap']] };
@@ -31,7 +33,8 @@ export function duwStand(t) {
 }
 
 export class SchachtSpel extends PlekSpel {
-  constructor(S, id) { super(S, id, { off: v3(1500, 0, 1500), ver: 90 }); }
+  constructor(S, id) { super(S, id, { off: v3(1500, 0, 1500), ver: 90 }); this.mp = new Mijnpraat(this); }
+  /* vlak voor een van de twee korte films laat hij de stok los: de film begint pas als hij stilstaat */ wat(w) { return this.mp.halt ? { x: 0, z: 0, wacht: true, blokY: w.blokY, blik: w.blik } : super.wat(w); }
   get start() { return { x: 0, y: 0, z: 2.2, yaw: Math.PI }; }
   *maak(g) {
     const b = this.beeld_ = yield* nieuw(Schachtgang, g); for (const [x, y, z, m, yaw, o] of b.bots_) { if (moe()) yield; this.doos(x, y, z, m, yaw, { ...o }); }
@@ -46,7 +49,7 @@ export class SchachtSpel extends PlekSpel {
   erin(van) {
     for (const W of [this.wand, ...Object.values(this.ladW)]) if (!WANDEN.includes(W)) WANDEN.push(W); const { S } = this; this.hoogst = 0; this.klaarT = -1; this.valN = this.hulpT = 0; this.top_ = 0; this.tikT = 3; this.dreunT = 9; this.open = 0; this.heelKooi(); for (const q of this.pofs) { q.t = 9; q.s.visible = false; } S.kling.wijs?.(null); if (van !== 'film') S.praten.begin(BEGIN.map(q => ({ ...q })), { over: false });
   }
-  eruit() { const { S } = this; for (const W of [this.wand, ...Object.values(this.ladW)]) this.wegWand(W); S.held.vlucht = null; S.fig.capeOp = 0; Object.assign(S.kling, { baan: null, vast: null, kijkt: null }); }
+  eruit() { const { S } = this; this.mp.weg(); for (const W of [this.wand, ...Object.values(this.ladW)]) this.wegWand(W); S.held.vlucht = null; S.fig.capeOp = 0; Object.assign(S.kling, { baan: null, vast: null, kijkt: null }); }
   // een klimwand weghalen, en hangt hij eraan, dan laat hij los
   wegWand(W) { const i = WANDEN.indexOf(W), h = this.S.held; if (i >= 0) WANDEN.splice(i, 1); if (h.klim && (h.klim.W === W || h.klim.wand === W)) h.klim = null; }
   heelKooi() { const K = this.kooi, b = this.beeld_; this.ladT = undefined; this.ladC.kooi.setEnabled(true); Object.assign(K, { y: KOOI.y, v: 0, x: 0, vx: 0, st: 'heel', t: 0, sta: 0 }); const w = this.wer({ x: KOOI.x, y: KOOI.y, z: KOOI.z }); this.kooiL.setTranslation(w, true); this.kooiL.setNextKinematicTranslation(w); for (const c of this.kooiC) c.setEnabled(true); b.kooi.visible = b.ladder.visible = true; b.kooi.rotation.set(0, 0, 0); b.kooi.position.set(KOOI.x, KOOI.y, KOOI.z); b.ladder.position.copy(b.ladder0.p); b.ladder.rotation.copy(b.ladder0.e); b.kabelT = 1; b.luik.rotation.x = 0; }
@@ -67,20 +70,24 @@ export class SchachtSpel extends PlekSpel {
   neer() { const A = this.S.geluid, d = this.p.y; if (!this.S.klank?.kan('X57')) { A.klap(1); A.knal(.55); A.scheur(.4); } this.schud(.16); this.pof(v3(KOOI.x, .6, KOOI.z), { n: 9, r: 1.8, v: [0, 1.4, 0], wijd: 1.2, T: 3.4, k: .30 }); const b = this.beeld_; b.kooi.position.set(KOOI.x + .3, .28, KOOI.z); b.kooi.rotation.set(.10, .35, -.16); this.dreunT = 0; }
 
   beeld(dt) {
-    const { S, beeld_: b } = this, p = this.p, K = this.kooi, A = S.geluid, film = !!this.f; b.stap(dt, film ? TOP : p.y, this.open);
+    const { S, beeld_: b } = this, p = this.p, K = this.kooi, A = S.geluid, film = !!this.f; b.stap(dt, this.f?.naam === 'luik' ? TOP : p.y, this.open); this.mp.stap(dt); if (!this.mp.aan) (this.rg ??= new Regie(S)).volg(dt);
     for (const q of this.pofs) { if (q.t >= q.T) { q.s.visible = false; continue; } q.t += dt; const u = q.t / q.T; q.p.addScaledVector(q.v, dt); q.v.multiplyScalar(Math.exp(-1.6 * dt)); q.s.position.copy(q.p); q.s.scale.setScalar(q.r * (1 + 2.2 * Math.sqrt(u))); q.s.material.opacity = q.k * glad(0, .08, u) * (1 - glad(.25, 1, u)); }
     /* de kooi en de ladder */ if (K.st !== 'weg') { b.kooi.position.set(KOOI.x + .10 * K.x, K.y, KOOI.z); b.kooi.rotation.z = -.05 * K.x; b.kooi.rotation.x = .02 * Math.sin(K.t * 1.7) + .03 * K.x; } if (K.st === 'los') { if (K.t > .55) { K.st = 'valt'; K.v = 0; b.kabelT = .16; if (!S.klank?.kan('X57')) { A.snap(1); A.scheur(.5); } } else if (K.t > .2 && !S.klank?.kan('X57') && Math.random() < dt * 14) A.kraak(.3); }
     if (this.ladT !== undefined && K.st !== 'heel') { const t = this.ladT += dt, L = b.ladder, o = b.ladder0; if (t < 2.4) { const v = Math.max(0, t - .32), u = glad(0, .32, t); L.position.set(o.p.x + .10 * u + .12 * v, o.p.y - .16 * u - 7.5 * v * v, o.p.z - .12 * u - .75 * v); L.rotation.set(o.e.x - .13 * u - .8 * v, o.e.y + .3 * v, .06 * Math.sin(t * 40) * u * (1 - glad(.3, .5, t)) - .35 * v, 'YXZ'); if (L.position.y < 5.6 && !this.ladN) { this.ladN = true; if (!S.klank?.kan('X57')) A.klap(.6); } } else L.visible = false; }
     if (this.dreunT < 3) { const v = this.dreunT; this.dreunT += dt; /* na de dreun valt er overal nog gruis */ if (Math.random() < dt * 9 * (1 - v / 3)) { const a = Math.random() * 6; this.pof(v3(Math.cos(a) * 4, p.y + 2 + Math.random() * 4, CZ + Math.sin(a) * 4), { r: .22, v: [0, -1.6, 0], wijd: .08, k: .32 }); if (Math.random() < .5) A.tik(.10, 700); } }
-    if (film) return; const doet = !S.praat.nu && !S.praten.bezig;
+    if (film) { if (this.mp.aan) this.klanken(dt, p); return; } const doet = !S.praat.nu && !S.praten.bezig; this.rust_ = doet ? (this.rust_ || 0) + dt : 0;
     /* waar hij is, en wat ze zeggen */ if (p.z < CZ + 4.2) this.eens('put', doet); /* en dan een keer: klimmen kan ook met je grapple */ if (this.gezien.has('put') && p.z < CZ + 3.6 && p.y < 21 && this.eens('haak', doet)) this.wijs({ x: -4.6, y: 5.9, z: CZ - 1.2 }, 4, .7, 'om'); if (p.y > 7.3 && p.y < 9) this.eens('kooi', doet && Math.hypot(p.x - KOOI.x, p.z - KOOI.z) < 5.5); const vast = S.held.opGrond && !this.opKooi; if (vast) this.hoogst = Math.max(this.hoogst, p.y); if (vast && p.y > 14.2 && K.st === 'heel') { this.ladN = false; this.breuk(); }
-    if (K.st === 'weg' && p.y > 14.2) { if (this.eens('breuk', true)) this.bandT = 0; if (this.bandT !== undefined && !this.gezien.has('band') && (this.bandT += dt) > 4.2 && doet && p.y < 21) { const d = Math.hypot(p.x - b.band.x, p.z - b.band.z); if (d < 5.5) { this.gezien.add('band'); this.wijs({ x: b.band.x, y: b.band.y + .1, z: b.band.z }, 5, .7, 'om'); S.praten.begin(HALSBAND.map(q => ({ ...q })), { over: false }); } } }
-    if (p.y > 23.5 && p.y < 30 && doet && this.gezien.has('band') && !this.gezien.has('hart')) { this.gezien.add('hart'); S.praten.begin(HART.map(q => ({ ...q })), { over: false }); } if (p.y > 30) this.eens('hoog', doet); if (p.y > 37) this.eens('rots', doet && !!S.held.klim); if (p.y > TOP - .4 && vast) this.eens('top', doet);
+    if (K.st === 'weg' && p.y > 14.2) { /* eerst uitpraten, anders kapt hij zichzelf af */ if (this.eens('breuk', doet)) this.bandT = 0; if (this.bandT !== undefined && !this.gezien.has('band') && (this.bandT += dt) > 1 && this.rust_ > .5 && p.y < 26) { /* op de richel van Don, of anders op de volgende */ if (this.mp.kan('band', ['E', 'F'], HALSBAND, dt)) { this.gezien.add('band'); return; } } }
+    if (p.y > 23.5 && p.y < 36 && this.rust_ > .6 && this.gezien.has('band') && !this.gezien.has('hart') && this.mp.kan('hart', ['G', 'H', 'I'], HART, dt)) { this.gezien.add('hart'); return; } if (p.y > 30 && !this.mp.halt) this.eens('hoog', doet); if (p.y > 37) this.eens('rots', doet && !!S.held.klim); if (p.y > TOP - .4 && vast) this.eens('top', doet);
     /* gevallen: terug naar de laatste richel. Een klein stukje vallen mag gewoon */ const v = S.held.snel(), q = this.veilig; if (!S.held.opGrond && !S.held.klim && v.y < -6 && p.y < q.y - 5.2 || this.hoogst > 14.2 && p.y < 13.0 || p.y < -4) this.terug();
     /* kom je een tijdje niet hoger, dan helpt Kling uit zichzelf */ if (p.y > this.top_ + .8) { this.top_ = p.y; this.hulpT = 0; } else if (doet) this.hulpT += dt; if (this.hulpT > 24) { this.hulpT = 4; this.raad(); }
-    lu(S, 'X55', .28 * (1 - .45 * glad(20, 44, p.y)), {}); lu(S, 'X56', K.st === 'heel' ? .34 * glad(.05, .5, Math.abs(K.v) + (K.sta > 0 ? .35 : 0)) : 0, { pos: this.wer((this._xk ??= v3()).set(KOOI.x, K.y + 1, KOOI.z)), ver: 9, vlug: .2 }); /* hoe dichter bij boven, hoe meer stad: wind over de daken */ lu(S, 'U02', .18 * glad(22, 44, p.y), {});
-    /* water dat drupt, hout dat kraakt, en hoe hoger hoe meer straat */ if ((this.tikT -= dt) < 0) { this.tikT = 2.5 + Math.random() * 5; const nu = S.klank?.kan('X55'); if (Math.random() < .6) { if (!nu) A.drup(.05 + .06 * Math.random()); } else { if (!nu) A.kraak(.05 + .06 * Math.random()); this.pof(v3((Math.random() - .5) * 7, p.y + 3 + Math.random() * 3, CZ + (Math.random() - .5) * 7), { r: .25, v: [0, -.8, 0], wijd: .1, k: .22 }); } } A.stad(.16 * glad(16, 44, p.y), 420 + 500 * glad(20, 44, p.y));
+    this.klanken(dt, p);
     if (p.y > TOP - .3 && Math.hypot(p.x, p.z - LUIKZ) < 2.6 && this.klaarT < 0) S.doen.bied({ id: 'luik', tekst: 'Push the hatch open', p: this.wer({ x: 0, y: TOP + 1.1, z: LUIKZ }), r: 2.7, praat: true, doe: () => this.duwOpen() });
+  }
+  // wind, water, hout en de straat: ook tijdens de twee korte films
+  klanken(dt, p) {
+    const { S } = this, K = this.kooi, A = S.geluid; lu(S, 'X55', .28 * (1 - .45 * glad(20, 44, p.y)), {}); lu(S, 'X56', K.st === 'heel' ? .34 * glad(.05, .5, Math.abs(K.v) + (K.sta > 0 ? .35 : 0)) : 0, { pos: this.wer((this._xk ??= v3()).set(KOOI.x, K.y + 1, KOOI.z)), ver: 9, vlug: .2 }); /* hoe dichter bij boven, hoe meer stad: wind over de daken */ lu(S, 'U02', .18 * glad(22, 44, p.y), {});
+    /* water dat drupt, hout dat kraakt, en hoe hoger hoe meer straat */ if ((this.tikT -= dt) < 0) { this.tikT = 2.5 + Math.random() * 5; const nu = S.klank?.kan('X55'); if (Math.random() < .6) { if (!nu) A.drup(.05 + .06 * Math.random()); } else { if (!nu) A.kraak(.05 + .06 * Math.random()); this.pof(v3((Math.random() - .5) * 7, p.y + 3 + Math.random() * 3, CZ + (Math.random() - .5) * 7), { r: .25, v: [0, -.8, 0], wijd: .1, k: .22 }); } } A.stad(.16 * glad(16, 44, p.y), 420 + 500 * glad(20, 44, p.y));
   }
   // een zin die maar een keer komt, zodra het stil is
   eens(naam, nu) { if (!nu || this.gezien.has(naam)) return false; this.gezien.add(naam); const [t, soort] = ONDER[naam]; this.zeg(t, soort); return true; }
@@ -89,16 +96,17 @@ export class SchachtSpel extends PlekSpel {
 
   // ---- het luik ----
   duwOpen() {
-    const { S } = this; if (this.klaarT >= 0) return; this.klaarT = 0; if (S.praten.bezig) S.praten.stop(); S.held.los(); const w = this.wer({ x: 0, y: 0, z: 0 }), d = this.gedaan = new Set(); this.zetHeld({ x: -1.5, y: TOP + .02, z: HZ - .1, yaw: Math.PI / 2 }); this.film('luik', DUW.T, { na: 5, klaar: () => { S.held.vlucht = null; this.open = 0; this.klaarT = 9; this.verder(); } });
+    const { S } = this; if (this.klaarT >= 0) return; this.klaarT = 0; this.mp.weg(); if (S.praten.bezig) S.praten.stop(); S.held.los(); const w = this.wer({ x: 0, y: 0, z: 0 }), d = this.gedaan = new Set(); this.zetHeld({ x: -1.5, y: TOP + .02, z: HZ - .1, yaw: Math.PI / 2 }); this.film('luik', DUW.T, { na: 5, klaar: () => { S.held.vlucht = null; this.open = 0; this.klaarT = 9; this.verder(); } });
     S.held.vlucht = { af: { x: this.OFF.x, y: this.OFF.y, z: this.OFF.z }, tijd: () => (this.f?.t ?? DUW.T) + (this.f ? S.rest || 0 : 0), stand: duwStand, riem: () => null, klaar: null }; S.fig.capeOp = 0; d.clear();
   }
   op(t0, naam, fn) { if (this.f && this.f.t >= t0 && !this.gedaan.has(naam)) { this.gedaan.add(naam); fn(); } }
   erna(dt) {
-    if (!this.f) return; const { S, beeld_: b } = this, t = this.f.t, A = S.geluid; b.luik.rotation.x = -luikHoek(t); this.open = Math.max(.45 * glad(0, .12, luikHoek(t)), glad(DUW.open, DUW.licht, t)); const P = v3(0, LUIKY, LUIKZ);
+    if (this.f?.naam !== 'luik') return; const { S, beeld_: b } = this, t = this.f.t, A = S.geluid; b.luik.rotation.x = -luikHoek(t); this.open = Math.max(.45 * glad(0, .12, luikHoek(t)), glad(DUW.open, DUW.licht, t)); const P = v3(0, LUIKY, LUIKZ);
     this.op(.1, 'zin', () => S.praat.zeg('Use your back! Not your head. Your back.', 'gewoon', { voor: 4 })); DUW.duw.forEach((d, i) => { this.op(d + .04, 'duw' + i, () => { if (i < 2) kl(S, 'X59', .50 + .10 * i, { wissel: .04 }, () => { A.kraak(.5 + .2 * i); A.blik(.3 + .2 * i); }); this.schud(.04 + .03 * i); this.pof(P, { n: 4 + i, r: .30, v: [0, -1.1, 0], wijd: .7, T: 1.5, k: .34, kleur: '#d8b48a' }); }); if (i < 2) this.op(d + .60, 'dicht' + i, () => { if (!S.klank?.kan('X59')) A.klap(.5); this.schud(.06); }); });
     this.op(DUW.duw[1] + .75, 'zin2', () => S.praat.zeg('Again! Push!', 'schrik', { voor: 4 })); this.op(DUW.open, 'open', () => { kl(S, 'X60', .85, { wissel: 0 }, () => { A.knal(.5); A.klap(1); A.blik(.9); }); this.schud(.22); this.pof(P, { n: 9, r: .6, v: [0, .8, 0], wijd: 1.0, T: 2.2, k: .4, kleur: '#ffd29a' }); });
   }
   camera(t, P, L) {
+    if (this.mp.aan) return this.mp.camera(t, P, L);
     const u = glad(DUW.stap - .3, DUW.open, t), k = glad(DUW.open - .05, DUW.open + .4, t), w = this.OFF; /* laag naast hem, en bij het openknallen recht omhoog mee het licht in */ P.set(w.x + mix(1.85, 1.50, u), w.y + TOP + mix(1.55, 1.25, u) - .15 * k, w.z + LUIKZ + mix(1.65, 1.42, u)); L.set(w.x, w.y + mix(TOP + 1.72, TOP + 1.86, u) + .50 * k, w.z + LUIKZ - .08); return mix(56, 60, k);
   }
 }

@@ -18,7 +18,7 @@ export const OPKAART = [
   { id: 'station', naam: 'Broken Track', x: 78, z: -24, y: 1.8, r: 9 }
 ];
 // waarom jullie daarheen gaan: dat zegt Kling de eerste keer dat je om raad vraagt, en als je ergens te vroeg voor een dichte deur staat
-const DAKPRAAT = [
+export const DAKPRAAT = [
   ['dak1', 9, [{ t: 'What was it like here? Before?', soort: 'ernst' }, { wie: 'held', t: 'Loud. Everybody was always shouting about something. Soup. Football. Love.', wacht: .3 }, { t: 'And now?', soort: 'gewoon' }, { wie: 'held', t: 'Now I miss the shouting.', wacht: .4, na: .5 }, { t: 'I can shout for you. I am very good at it.', soort: 'blij' }, { wie: 'held', t: 'I noticed.', wacht: .2 }]],
   ['dak2', 4, [{ t: 'Why do you live under the city, and not up here?', soort: 'gewoon' }, { wie: 'held', t: 'Up here, they look down. Nobody ever looks under a bridge.', wacht: .3 }, { t: 'I did not look either. I just fell on your head.', soort: 'grap' }, { wie: 'held', t: 'Best thing that hit me all year.', wacht: .3 }]]
 ];

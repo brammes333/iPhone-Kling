@@ -112,7 +112,7 @@ const NUL = { b: [0, 0, 0], br: [0, 0, 0], r: [0, 0, 0], k: [0, 0, 0] }, EU = ne
 /* zo ziet het materiaal van iedereen uit het gezin eruit: gelijk aan dat van de held */ export const STOF = { lijf: { roughness: .88, licht: .05 }, kop: { roughness: .82, licht: .13 }, oog: { roughness: .70, licht: .16, side: T.DoubleSide }, los: { roughness: .88, licht: .04, side: T.DoubleSide } };
 /* ---------------- een gezicht zoals dat van de held: platte ogen waar de iris in schuift, oogleden, wenkbrauwen, en een mond die uit een streepje bestaat ---------------- */
 export class Gezin extends Persoon {
-  constructor(S, bron, o) { super(S, bron, { nekgrens: [.80, 1.15], nekmax: [-.62, .55, 1.15, .42], ...o }); const q = bron.oog || {}; this.oogUx = v3(...(q.ux || [1, 0, 0])); this.oogUy = v3(...(q.uy || [0, 1, 0])); this.nk ??= [[0, 0], [0, 0], [0, 0]]; }
+  constructor(S, bron, o) { super(S, bron, { polsVrij: true, nekgrens: [.80, 1.15], nekmax: [-.62, .55, 1.15, .42], ...o }); const q = bron.oog || {}; this.oogUx = v3(...(q.ux || [1, 0, 0])); this.oogUy = v3(...(q.uy || [0, 1, 0])); this.nk ??= [[0, 0], [0, 0], [0, 0]]; }
   // ---------------- hoofd: net te zwaar, het komt later aan en schiet iets door ----------------
   hoofd(dt) {
     const G = this.rig, X = this.x, W = this.wil, t = this.t, M = this.mnd, S = this.stand || NUL, kp = G.punt('Borst', G.b.Kop.p0, v3()).add(v3(0, .10, 0)), d = this.doel().sub(kp), gr = this.o.nekgrens, by = klem(Math.atan2(d.x, d.z), -1.7, 1.7), bx = klem(-Math.atan2(d.y, Math.hypot(d.x, d.z)), -1.2, 1.1), hoog = W.kijk === 'hoog', om = 24, ze = .62, n_ = Math.max(1, Math.ceil(dt / .012)), dd = dt / n_; for (let i = 0; i < 3; i++) X.kop[i] = mix(X.kop[i], W.kop[i] || 0, deel(8, dt));

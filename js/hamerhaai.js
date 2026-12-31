@@ -24,7 +24,11 @@ const GEZ = {
   sip: { lid: .38, on: .50, bh: .012, bs: -.42, sipL: 1.05, sipR: 1.05, dicht: .4 },
   vies: { lid: [.28, .42], on: [.22, .34], bh: [-.014, .004], bs: [.30, .06], snauwL: .95, snauwR: .15, neus: 1, sipL: .1, sipR: .75 },
   tevreden: { lid: [.66, .60], on: .44, bh: .008, bs: -.12, pup: 1.25, lachL: .55, lachR: .50, breed: .2, kaak: .06, suf: .35 },
-  greep: { lid: [.80, .66], on: [.60, .66], bh: .010, bs: -.16, pup: [1.0, 1.3], lachL: .72, lachR: .50, breed: .35, kaak: .16, tuit: 0, wang: .1, suf: .25 }
+  greep: { lid: [.80, .66], on: [.60, .66], bh: .010, bs: -.16, pup: [1.0, 1.3], lachL: .72, lachR: .50, breed: .35, kaak: .16, tuit: 0, wang: .1, suf: .25 },
+  /* 30 december 2026: pas in een scène als de eigenaar ze op een plaatje heeft goedgekeurd */
+  teder: { lid: .40, on: .42, bh: .014, bs: -.36, pup: 1.45, lachL: .55, lachR: .48, breed: .1, dicht: .5, suf: .3 },
+  betrapt: { lid: [1.02, .86], on: .80, bh: [.016, .010], bs: -.24, pup: .58, breed: .95, snauwL: .35, snauwR: .35, sipL: .25, sipR: .25 },
+  gekwetst: { lid: .46, on: .60, bh: .016, bs: -.54, pup: 1.25, sipL: .80, sipR: .80, tuit: .30, dicht: .5 }
 };
 // ---- vingers: [duim [naar zijn palm, krom, top, opzij uitgestoken], wijsvinger, middelvinger, pink]. 0 = gestrekt, 1 = vuist, twee getallen = elk kootje apart ----
 const HAND = {
@@ -46,7 +50,7 @@ const ARM = {
   bretels: { p: [.46, 1.66, .50], d: [-.80, .52, .10], r: [.12, .02, .99], h: 'haak', e: [.9, -.45, -.25], voor: .12 },
   stop: { p: [.34, 1.74, .82], d: [.04, .97, .20], r: [.02, .20, -.98], h: 'plat', e: [.6, -.75, -.1], voor: .3 },
   deur: { p: [.74, 1.86, .42], d: [-.92, .38, -.04], r: [.15, .46, .87], h: 'duim', e: [.9, -.7, -.2], voor: .1, op: .1, f: t => { const u = stoot(t, .45, .30) + stoot(t, .95, .22); return [.03 * u, .05 * u, -.07 * u]; } },
-  /* boog = zo hoog is hij boven zijn brede kop: pas daarboven gaat zijn hand naar binnen, en hij gaat er ook weer over de buitenkant af */ krab: { boog: 2.90, p: [.44, 2.955, -.17], d: [-.82, -.30, .50], r: [-.20, .93, .24], h: 'krab', aan: 'Kop', e: [1, .10, -.75], op: .55, f: t => { const u = Math.sin(t * 21) * glad(.35, .5, t) * (.5 + .5 * glad(-.3, .3, Math.sin(t * 2.6))); return [.026 * u, .004 * u, .012 * u]; }, fk: t => .12 * Math.sin(t * 21 + 1) * glad(.35, .5, t) * (.5 + .5 * glad(-.3, .3, Math.sin(t * 2.6))) },
+  /* boog = zo hoog is hij boven zijn brede kop: pas daarboven gaat zijn hand naar binnen, en hij gaat er ook weer over de buitenkant af */ /* zijn schouder blijft laag (op) en zijn elleboog gaat achterlangs: met een hoge schouder ging zijn bovenarm dwars door het oog aan die kant (de eigenaar, 31 december 2026). Zijn kop hoort erbij een beetje weg te kantelen (kop: derde getal onder nul) */ krab: { boog: 2.90, p: [.44, 2.965, -.20], d: [-.82, -.30, .50], r: [-.20, .93, .24], h: 'krab', aan: 'Kop', e: [1, -.05, -1.15], op: -.16, f: t => { const u = Math.sin(t * 21) * glad(.35, .5, t) * (.5 + .5 * glad(-.3, .3, Math.sin(t * 2.6))); return [.026 * u, .004 * u, .012 * u]; }, fk: t => .12 * Math.sin(t * 21 + 1) * glad(.35, .5, t) * (.5 + .5 * glad(-.3, .3, Math.sin(t * 2.6))) },
   wijs: { p: [.36, 1.80, .80], d: [-.12, .02, .99], r: [.30, .95, .02], h: 'wijs', e: [.7, -.6, -.2], voor: .35 },
   schouders: { p: [.86, 1.52, .36], d: [.62, .12, .78], r: [.10, -.96, .20], h: 'open', e: [.5, -.6, -.7], op: .42 },
   borst: { p: [.42, 1.70, .56], d: [-.86, .48, -.05], r: [.10, .10, .99], h: 'vuist', e: [.9, -.4, -.1], voor: .3 },

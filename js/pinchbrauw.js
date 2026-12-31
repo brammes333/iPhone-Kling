@@ -21,11 +21,12 @@ export function brauwOp(o, rig, tot) {
   /* de assen van een ring, precies zoals de balk in Blender gemaakt is: langs, omhoog, naar buiten */ const d = v3(), u = v3(), b_ = v3(), assen = (L, i, voor, M) => { d.copy(L[Math.min(i + 1, N - 1)]).sub(L[Math.max(i - 1, 0)]).normalize(); if (voor) u.crossVectors(voor, d); else u.set(0, 1, 0).addScaledVector(d, -d.y); u.normalize(); return M.makeBasis(d, u, b_.crossVectors(d, u)); };
   /* hoe ver opzij je op elke hoogte kunt komen voor hij achter de rand van zijn kop verdwijnt: daar draait de balk een beetje naar binnen, anders schiet zijn punt bij elk beeld een stuk naar achteren */ const BREED = [-1, 1].map(s => [...Array(28)].map((_, i) => plek(s * 1.4, i * .05, OP * DIK[0], v3()).clone())), smal = (x, y) => { const L = BREED[x < 0 ? 0 : 1]; let i = 1; while (i < L.length - 1 && L[i].y < y) i++; const a = L[i - 1], b = L[i], u = klem((y - a.y) / (b.y - a.y || 1), 0, 1), g = SMAL * Math.abs(a.x + (b.x - a.x) * u), k = .010, m = Math.abs(x), h = Math.max(0, k - Math.abs(m - g)) / k; return Math.sign(x) * (Math.min(m, g) - h * h * k * .25); };
   const m0 = rust.map((_, i) => assen(rust, i, null, new T.Matrix4()).transpose()), M = new T.Matrix4(), q = new T.Quaternion(), t = v3(), t1 = v3(), t2 = v3(), voor = v3();
-  // hoog = omhoog (m), scheef en boos in radialen. Roepen nadat zijn kop staat
-  return (hoog, scheef, boos) => {
+  const HALF = Math.max(...rust.map(p => Math.abs(p.x)));
+  // hoog = omhoog (m), scheef en boos in radialen, knik = in het midden geknikt (m): boven nul staan de punten hoger dan het midden (boos, een V), onder nul lager (verdriet). Roepen nadat zijn kop staat
+  return (hoog, scheef, boos, knik = 0) => {
     const K = rig.b.Kop, c = Math.cos(scheef), s = Math.sin(scheef);
     for (let i = 0; i < N; i++) {
-      const r = rust[i], h = OP * DIK[i], y0 = r.y - DRAAIPUNT, y = Math.min(DRAAIPUNT + r.x * s + y0 * c + hoog - .035 * Math.sin(boos), .996), x = smal(r.x * c - y0 * s, y); let a = klem(r.x * 7, -.9, .9), e = .7;
+      const r = rust[i], h = OP * DIK[i], y0 = r.y - DRAAIPUNT, y = Math.min(DRAAIPUNT + r.x * s + y0 * c + hoog - .035 * Math.sin(boos) + knik * (2 * Math.abs(r.x) / HALF - 1), .996), x = smal(r.x * c - y0 * s, y); let a = klem(r.x * 7, -.9, .9), e = .7;
       /* zoek de plek op zijn huid waar je de balk van voren op (x, y) ziet. Elk beeld opnieuw vanaf dezelfde plek vooraan, en met een rem (REM): aan de zijkant van zijn kop is er nog zo'n plek op zijn achterhoofd, en daar sprong hij anders heen */
       for (let k = 0; k < 9; k++) { plek(a, e, h, t); const fx = x - t.x, fy = y - t.y; if (Math.abs(fx) + Math.abs(fy) < 5e-5) break; plek(a + .03, e, h, t1).sub(t).divideScalar(.03); plek(a, e + .03, h, t2).sub(t).divideScalar(.03); const A = t1.x * t1.x + t1.y * t1.y + REM, B_ = t1.x * t2.x + t1.y * t2.y, C = t2.x * t2.x + t2.y * t2.y + REM, u_ = t1.x * fx + t1.y * fy, w_ = t2.x * fx + t2.y * fy, D = A * C - B_ * B_; a = klem(a + klem((C * u_ - B_ * w_) / D, -.3, .3), -ZIJ, ZIJ); e = klem(e + klem((A * w_ - B_ * u_) / D, -.3, .3), 0, 1.35); }
       plek(a, e, h, P[i]); W[i].copy(nm);

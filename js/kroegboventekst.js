@@ -1,6 +1,7 @@
 // Wat Vinnie, jij en Kling zeggen als je na de neushoorn terugkomt in de kroeg en hij je naar boven brengt (kroegboven.js). Dezelfde vorm als kroegtekst.js: [wie, zin, spel, meer]. De ids (VM173 tot VM193) staan ook in docs/delen/missie.md, onder "Met Vinnie naar boven". VM194, boven in de klas, staat in plantekst.js.
 // Extra in meer: snij = [[woord, camera], ...], vanaf dat woord een ander beeld. doe = een naam uit DOET (kroegboven.js), op het moment dat de zin begint.
-// Er zijn nog geen opnames. Wijzig je een zin, wijzig hem dan ook in de docs.
+// regie = [[wanneer, wat], ...], zie regie.js. Plekken [x, y, z] zijn in maten van de bar. Wijzig je een zin, wijzig hem dan ook in de docs.
+import { nog } from './gezichtja.js';
 export const RUST = { /* terwijl hij op je wacht */ poetst: { gez: 'kalm', L: 'glas', R: 'poets', nader: 0, om: 0, kop: [0, 0, 0], lijf: [0, 0, 0], kijk: 'glas' }, /* met lege handen: netjes op zijn rug */ rug: { gez: 'beleefd', L: 'rug', R: 'rug', nader: 0, om: 0, slinger: 0, kop: [0, 0, 0], lijf: [0, 0, 0] } };
 // je komt binnen: hij roept over de hele bar
 export const ROEPT = [
@@ -10,16 +11,16 @@ export const ROEPT = [
 // het gesprek
 export const PRAAT = [
   ['vinnie', 'I mopped the pit for nothing. I wasss sssure I would be mopping you.', [['I mopped', { gez: 'verveeld', kijk: 'glas', L: 'glas', R: 'poets', kop: [.04, 0, -.06] }], ['for nothing', { gez: 'twijfel', kijk: 'held', kop: [0, 0, .08] }], ['I wasss', { gez: 'sluw', R: 'rust', nader: .25 }], ['mopping you', { gez: 'beleefd', R: 'wijs', nader: .40, kop: [0, 0, .12] }]], { shot: 'bsamen', snij: [['I wasss', 'bvinnie']], na: .4 }],
-  ['held', 'Nice to see you too, Vinnie.', null, { shot: 'bheld', na: .35 }],
-  ['held', 'Where is Don?', null, { shot: 'bheld' }],
+  /* Vinnie zegt niets terug en poetst door. Jij kijkt langs hem heen de lege bar in, en vraagt dan pas naar Don */ ['held', 'Nice to see you too, Vinnie.', null, { shot: 'bheld', na: .6, regie: [['Nice', { lijf: { stand: 'trots', k: .6 } }], ['Vinnie', { lijf: { beweeg: 'knik' } }], [.06, { held: [-4.6, 1.75, -2.0], lijf: { stand: null } }]] }],
+  ['held', 'Where is Don?', null, { shot: 'bheld', tempo: 'eigen', regie: [['Don', { held: null }]] }],
   ['vinnie', 'Upssstairs, with the othersss. The bosss doesss not like to wait.', [['Upssstairs', { gez: 'kalm', kijk: 'voor', R: 'vinger', nader: 0, kop: [-.20, .10, 0] }], ['with the', { gez: 'beleefd', kijk: 'held', R: 'rust' }], ['The bosss', { gez: 'dreig', nader: .35, R: 'vinger' }], ['to wait', { gez: 'sluw', nader: .15, R: 'rust', kop: [0, 0, -.10] }]], { shot: 'bvinnie2' }],
-  ['held', 'There is an upstairs?', null, { shot: 'bheld2', na: .4 }],
+  ['held', 'There is an upstairs?', null, { shot: 'bheld2', na: .4, regie: [['There', { lijf: 'twijfel', held: [-2.2, 3.7, -3.4] }], [['upstairs', .25], { held: null }], [.1, { lijf: null }]] }],
   ['vinnie', 'There isss a door. Nobody asksss about the door. I like that about people.', [['There', { gez: 'beleefd', kijk: 'rechts', R: 'wijs', nader: 0, lijf: [0, 0, -.30] }], ['Nobody', { gez: 'sluw', kijk: 'held', R: 'rust', lijf: [0, 0, 0] }], ['I like', { gez: 'proeft', kop: [.05, 0, .12] }]], { shot: 'bdeur', snij: [['Nobody', 'bvinnie']], na: .4 }],
-  ['kling', 'That is two secret doors. In one bar.', null, { shot: 'bult', soort: 'ernst', na: .5 }],
+  ['kling', 'That is two secret doors. In one bar.', null, { shot: 'bult', soort: 'ernst', na: .5, tempo: 'snel', /* hij flapt het eruit, en jij schrikt */ regie: [['That', { lijf: { stand: 'angst', k: .8, beweeg: 'schok' } }]] }],
   ['vinnie', 'Your cape hasss opinions.', [['Your', { gez: 'benieuwd', kijk: 'held', nader: .55, slinger: .3, kop: [0, 0, .06] }], ['opinions', { gez: 'dreig', om: .30, nader: .70 }]], { shot: 'bvinnie2', na: .6 }],
-  ['held', 'That is... still my cough.', null, { shot: 'bheld', na: .5 }],
-  ['vinnie', 'Mm. You should sssee sssomeone about that.', [['Mm', { gez: 'twijfel', nader: .30, om: 0, slinger: 0 }], ['You', { gez: 'sluw', R: 'vinger' }], ['about', { gez: 'beleefd', R: 'rust', nader: 0, kop: [0, 0, .10] }]], { shot: 'bvinnie', na: .5 }],
-  ['vinnie', 'Come. Walk with me, my friend.', [['Come', { gez: 'beleefd', kijk: 'held', L: 'rug', R: 'wenk', nader: 0, kop: [0, 0, 0] }], ['Walk', { R: 'bied', kop: [.04, 0, .12] }], ['my friend', { gez: 'sluw', R: 'rug' }]], { shot: 'bmee', doe: 'glasWeg', na: .25 }]
+  /* hij spartelt, en Vinnie laat hem even spartelen: eerst jij, dan Vinnie die niets doet en alleen kijkt */ ['held', 'That is... still my cough.', null, { shot: 'bheld', na: .9, regie: [['That', { lijf: { stand: 'betrapt', k: 1, R: 'hals' }, held: [-2.6, 1.35, -1.1] }], ['still', { held: null }], [.10, { lijf: { beweeg: 'slik' } }], [.42, { shot: 'bvinnie' }]] }],
+  ['vinnie', 'Mm. You should sssee sssomeone about that.', [['Mm', { gez: 'twijfel', nader: .30, om: 0, slinger: 0 }], ['You', { gez: 'sluw', R: 'vinger' }], ['about', { gez: 'beleefd', R: 'rust', nader: 0, kop: [0, 0, .10] }]], { shot: 'bvinnie', na: .5, tempo: 'eigen' }],
+  ['vinnie', 'Come. Walk with me, my friend.', [['Come', { gez: 'beleefd', kijk: 'held', L: 'rug', R: 'wenk', nader: 0, kop: [0, 0, 0] }], ['Walk', { R: 'bied', kop: [.04, 0, .12] }], ['my friend', { gez: 'sluw', R: 'rug' }]], { shot: 'bmee', doe: 'glasWeg', na: .25, regie: [['Come', { lijf: { stand: null, R: null, beweeg: 'zucht' } }]] }]
 ];
 // je blijft achter, of je staat zelf al aan de dichte deur te trekken
 export const KOM = ['vinnie', 'Thisss way. I do not bite. Not before dinner.', [['Thisss', { gez: 'beleefd', kijk: 'held', R: 'wenk', kop: [0, 0, .08] }], ['I do', { gez: 'sluw' }], ['Not before', { gez: 'proeft', kop: [.05, 0, .12] }]]];
@@ -29,10 +30,11 @@ export const TREDE = [['vinnie', "Mind the sssixth ssstep. It hasss eaten two of
 export const BORDJE = [['held', 'Let me guess. Just stairs?', null, { na: .3 }], ['vinnie', 'Jussst ssstairs. The pipesss are downssstairs.', [['Jussst', { gez: 'beleefd', kijk: 'held', kop: [0, 0, .08] }], ['The pipesss', { gez: 'sluw', kop: [.05, 0, -.10] }]], {}]];
 // halverwege blijft hij staan, onder de lamp, en draait zich om
 export const WIST = [
-  ['held', 'You knew. About the rhino.', null, { shot: 'theld', na: .5 }],
+  /* hij kijkt eerst naar de trede, en pas bij "knew" omhoog */ ['held', 'You knew. About the rhino.', null, { shot: 'theld', na: .5, regie: [['You', { held: [-10.9, 1.5, 5.6], lijf: { stand: 'ingehouden', vuist: 1 } }], [['knew', -.05], { held: null }]] }],
   ['vinnie', 'Knew? My friend, I sssold the ticketsss.', [['Knew', { gez: 'verbaasd', kijk: 'held', nader: .10, L: 'rug', R: 'rug', kop: [0, 0, .10] }], ['My friend', { gez: 'beleefd', R: 'borst' }], ['I sssold', { gez: 'sluw', nader: .45, R: 'rug', kop: [0, 0, -.08] }]], { shot: 'tvinnie', na: .45 }],
-  ['held', 'I could have died down there!', null, { shot: 'theldboos', na: .5 }],
-  ['vinnie', 'And yet here you are. He likesss that. Do not make him ssstop liking it.', [['And', { gez: 'kalm', kijk: 'held', nader: .20, kop: [0, 0, 0] }], ['He', { gez: 'beleefd', R: 'vinger' }], ['Do not', { gez: 'dreig', nader: .85, slinger: .20, R: 'rug', kop: [0, 0, .08] }], ['liking', { gez: 'sluw' }]], { shot: 'tsamen', snij: [['He likesss', 'tvinnie2']], na: .7 }]
+  /* hij is kwaad omdat hij bang was, en dat zie je pas als hij klaar is met schreeuwen: zijn hand gaat naar zijn ribben */ ['held', 'I could have died down there!', null, { shot: 'theldboos', na: .7, regie: [['I', { lijf: { stand: 'woede', L: 'vuist', R: 'vuist' } }], ['died', { lijf: { beweeg: 'stoot' } }], [.06, { lijf: { beweeg: 'haal' } }], [.24, { lijf: { stand: 'angst', k: .5, L: null, R: 'buik' } }]] }],
+  /* een opname, twee zinnen (STUKJE in stemmen.js), zodat er stilte in kan. Hij is zelf ook bang voor Don: bij "He" kijkt hij even omhoog, naar de deur van de klas */ ['vinnie', 'And yet here you are. He likesss that.', [['And', { gez: 'kalm', kijk: 'held', nader: .20, kop: [0, 0, 0] }], ['He', { gez: 'beleefd', R: 'vinger', kijk: 'voor', kop: [-.16, .20, 0] }], ['that', { kijk: 'held', kop: [0, 0, .04] }]], { shot: 'tsamen', tempo: 'eigen', na: 1.2, regie: [[['He', -.10], { shot: 'tvinnie2' }], [.04, { vinnie: { gez: nog('vinnie', 'oprecht', 'dreig'), kijk: 'held', nader: .55, slinger: 0, R: 'rug', /* kin iets op: anders zit zijn oog onder zijn hoed */ kop: [-.16, 0, .03] } }], [.42, { shot: 'tdicht' }]] }],
+  /* de ene zin van dit gesprek: geen glimlach, en alles staat stil. Daarna blijft het beeld bij jou */ ['vinnie', 'Do not make him ssstop liking it.', [['Do not', { gez: nog('vinnie', 'oprecht', 'dreig'), kijk: 'held', nader: .62, slinger: 0, R: 'rug', kop: [-.16, 0, .06] }]], { shot: 'tdicht', tempo: 'eigen', na: 1.1, regie: [[.22, { shot: 'theldna', lijf: { stand: 'angst', k: .4, R: null, beweeg: 'slik' } }], [.62, { held: [-14.8, 5.1, 5.6] }]] }]
 ];
 // Kling onder je cape, als je om raad vraagt. Allebei van eerder ingesproken: praat met hem, en loop met hem mee
 export const RAAD = { praat: 'He means you. Walk slowly. Smile. ...Not like that.', mee: 'Keep walking. Please. Standing still is worse.' };

@@ -63,9 +63,9 @@ export class DakSpul extends StadPlek {
     /* de kist waar het kanon mee omhoogkwam: planken, en een zeil in een prop */ k.op(plaats(50.05, y, 20.4, .18), q => { for (let i = 0; i < 4; i++) q.op(plaats(-.24 + i * .16, i % 2 ? .02 : 0, 0, .02 * i - .03), r => r.doos(-.07, 0, -1.15, .07, .04, 1.15, i % 2 ? K.hout : K.houtl, H_)); q.kist(.06, .05, -.60, .62, .26, .52, '#4f6a58', { t: .62, ...D_ }); q.kist(-.12, .05, .34, .50, .17, .44, '#5a7763', { t: .55, ...D_ }); });
     { /* de lijn voor de was, van het hok naar de hijs */ const [hx, hz] = op(1.12, -.35); this.wasL = [[hx, VLOER + 2.0, hz], [x, VLOER + 2.18, z]]; k.dun(q => q.lijn(...this.wasL, .10, '#c9b48a', .009, 8)); }
   }
-  // op de stenen rand aan de voorkant: twee kussens, een blik popcorn, en krassen van wie hier eerder zat
+  // op de stenen rand aan de voorkant: twee kussens. De popcorn is weg (de eigenaar, 31 december 2026: "niet echt toepasselijk")
   rand(k) {
-    for (const [d, c, yaw] of [[0, '#7a3f63', .06], [.80, '#3f6a72', -.05]]) k.op(plaats(ZIT.x + d, RAND - .004, 28.02, yaw), q => { q.kist(0, 0, 0, .50, .030, .40, c, { t: 1.06, ...D_ }); q.kist(0, .030, 0, .53, .024, .43, c, { t: .84, ...D_ }); }); k.op(plaats(ZIT.x + .42, RAND, 28.03, .3), q => { q.cil(0, 0, 0, .055, .15, '#e2dccb', 8, { r2: .07, strepen: ['#b13322', '#e2dccb'], top: '#efd98a' }); for (const [a, r] of [[0, .02], [2, .035], [4.2, .03]]) q.bol(Math.sin(a) * r, .155, Math.cos(a) * r, .018, '#f3e3a6', 4); });
+    for (const [d, c, yaw] of [[0, '#7a3f63', .06], [.80, '#3f6a72', -.05]]) k.op(plaats(ZIT.x + d, RAND - .004, 28.02, yaw), q => { q.kist(0, 0, 0, .50, .030, .40, c, { t: 1.06, ...D_ }); q.kist(0, .030, 0, .53, .024, .43, c, { t: .84, ...D_ }); });
   }
   // de ladder op de oranje muur. Geel is waar je aan kunt hangen; het onderste stuk is afgebroken en ligt roestig op het dak
   ladder(k, b) {

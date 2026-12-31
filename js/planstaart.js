@@ -7,20 +7,23 @@ import { knip } from './knip.js';
 import { DIKTE, StaartVel } from './slangstaart.js';
 const PI = Math.PI, deel = (k, dt) => 1 - Math.exp(-k * dt), RUG = [0, 1, 0];
 // ---- de luxaflex. x = hoe ver voor de muur, z0 tot z1 = van links naar rechts, boven en onder = waar hij hangt als hij dicht is ----
-export const LUX = { x: -4.15, z0: -1.84, z1: .80, boven: 2.88, onder: 1.00, n: 27, koord: v3(-4.06, 1.20, .92), trek: .44 };
+export const LUX = { x: -4.15, z0: -1.84, z1: .80, boven: 2.88, onder: 1.00, n: 27, koord: v3(-4.03, 1.00, .92), trek: .46 };
 const STAP = (LUX.boven - LUX.onder) / LUX.n, STAPEL = .0105, KROM = { 4: .5, 11: -.62, 12: .38, 19: .7, 22: -.35 }, WEG = 15;
 export class Luxaflex {
   constructor(w) {
     const l = LUX.z1 - LUX.z0, g = new T.BoxGeometry(.058, .0035, l), n = LUX.n, m = this.m = new T.InstancedMesh(g, new T.MeshStandardMaterial({ color: '#ffffff', flatShading: true, roughness: 1, metalness: 0 }), n + 3), R = toeval(606), kl = new T.Color(); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; w.add(m);
     for (let i = 0; i < n + 3; i++) m.setColorAt(i, i >= n ? kl.set('#4a4236') : kl.set(R.rnd() < .5 ? '#a89a76' : '#9c8e6b').multiplyScalar(R.tus(.82, 1.05))); this.los = Array.from({ length: n }, (_, i) => ({ d: R.tus(-.10, .10), y: R.tus(-.006, .006), k: KROM[i] || 0 }));
-    /* het koordje met een houten knop, en de bak waar hij in hangt */ const b = new Bak(), h = LUX.boven - LUX.koord.y; b.staaf(v3(0, 0, 0), v3(0, -h, 0), .006, '#b5a67e', 4); b.staaf(v3(.012, 0, .02), v3(0, -h, 0), .005, '#a39570', 4); b.doos(v3(0, -h - .03, 0), [.030, .070, .030], .4, '#6a4c34'); const k = this.koord = b.mesh(new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0 })); k.position.set(LUX.koord.x, LUX.boven, LUX.koord.z); k.castShadow = true; k.frustumCulled = false; w.add(k);
+    /* het koordje met een houten knop, en de bak waar hij in hangt */ const b = new Bak(), h = LUX.boven - LUX.koord.y; /* dik en licht genoeg om te zien, gedraaid, met een rood houten handvat (de eigenaar zag geen touwtje, 31 december 2026) */ for (let i = 0, s = .075; i * s < h; i++) b.staaf(v3(0, -i * s, 0), v3(0, -Math.min(h, (i + 1) * s), 0), i % 2 ? .0125 : .0140, i % 2 ? '#c9b98c' : '#f2e8cc', 6); b.bol?.(v3(0, -h + .01, 0), .024, '#f2e8cc'); b.staaf(v3(0, -h, 0), v3(0, -h - .045, 0), .020, '#e8b04a', 7); b.staaf(v3(0, -h - .040, 0), v3(0, -h - .145, 0), .034, '#c23a28', 7); b.staaf(v3(0, -h - .140, 0), v3(0, -h - .170, 0), .024, '#8f2a1e', 7); const k = this.koord = b.mesh(new T.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1, metalness: 0 })); /* Bak.mesh zet hem vast: zonder dit bleef hij in het midden onder de vloer liggen */ k.matrixAutoUpdate = true; k.position.set(LUX.koord.x, LUX.boven, LUX.koord.z); k.castShadow = true; k.frustumCulled = false; w.add(k); /* het bovenste stuk blijft hangen: anders zakt het losse eind uit de bak als hij trekt */ { const c = new Bak(), s = .075; for (let i = 0; i < 8; i++) c.staaf(v3(LUX.koord.x, LUX.boven + .02 - i * s, LUX.koord.z), v3(LUX.koord.x, LUX.boven + .02 - (i + 1) * s, LUX.koord.z), .0148, i % 2 ? '#c9b98c' : '#f2e8cc', 6); const v = c.mesh(k.material); w.add(v); }
     this.u = [0, 0]; this.v = [0, 0]; this.dicht = 0; this.doel = 0; this.trek = 0; this.trilT = 9; this.zet();
   }
   // hoeveel van het raam er dicht is, 0 tot 1
   get k() { return klem((this.u[0] + this.u[1]) / 2, 0, 1) * (.55 + .45 * this.dicht); }
   // doel 1 = dicht (hij valt), 0 = open (hij schiet omhoog)
   naar(doel, meteen = false) { this.doel = doel; this.trilT = 0; if (meteen) { this.u = [doel, doel * .985]; this.v = [0, 0]; this.dicht = doel; this.trilT = 9; this.zet(); } }
+  // losgelaten: het touwtje schiet omhoog en slingert na
+  slinger() { this.slT = 0; }
   stap(dt) {
+    if (this.slT !== undefined) { const t = this.slT += dt, a = t < 3.2 ? Math.exp(-1.3 * t) : 0; this.koord.rotation.set(.085 * a * Math.sin(5.6 * t), 0, .035 * a * Math.sin(6.3 * t)); if (!a) this.slT = undefined; }
     if (this.trilT > 3) return false; this.trilT += dt; const { u, v, doel } = this;
     /* de kant bij het koordje valt eerst, de andere hangt erachteraan en komt nooit helemaal beneden */ for (const i of [0, 1]) { const D = doel ? (i ? 1 : .955) : 0; if (doel) { if (i === 0 && u[1] < .22) continue; v[i] += 9.5 * dt; } else v[i] -= (i ? 26 : 21) * dt; u[i] += v[i] * dt; if (doel ? u[i] > D : u[i] < D) { u[i] = D; v[i] *= -.24; if (Math.abs(v[i]) < .12) v[i] = 0; } }
     this.dicht += ((doel && u[0] > .9 ? 1 : 0) - this.dicht) * deel(doel ? 7 : 16, dt); this.zet(); return true;
@@ -42,7 +45,7 @@ export class Staart {
   constructor(w, stoel) {
     const s = Math.sin(stoel.yaw), c = Math.cos(stoel.yaw), W = (x, y, z) => v3(stoel.x + x * c + z * s, y, stoel.z - x * s + z * c);
     /* opgerold: door het gat onder de leuning, naar de grond, en dan anderhalve keer om de stoel */ const rol = [W(0, .545, -.10), W(0, .55, -.27), W(.03, .42, -.41), W(.10, .20, -.47), W(.22, .075, -.45)]; for (let a = .45; a < 9.6; a += .16) { const u = (a - .45) / 9.15, r = 1 + .20 * u; rol.push(W(Math.sin(a) * .50 * r, .072 - .035 * u + .055 * glad(.55, .8, u), -.02 - Math.cos(a) * .40 * r)); } rol.push(W(-.62, .16, .10), W(-.66, .26, .16));
-    /* uitgestrekt: over de vloer naar het raam, langs de muur omhoog, en twee slagen om het koordje */ const K = LUX.koord, heen = [W(0, .545, -.10), W(0, .55, -.27), W(-.02, .40, -.42), v3(-1.86, .16, 2.42), v3(-2.25, .055, 2.44), v3(-2.75, .05, 2.05), v3(-3.15, .05, 1.62), v3(-3.62, .06, 1.50), v3(-3.92, .16, 1.24), v3(-4.00, .50, 1.03), v3(-4.00, .85, .98)]; for (let i = 0; i <= 16; i++) { const a = i / 16 * TAU * 2.1 + .6; heen.push(v3(K.x + Math.cos(a) * .030, K.y - .20 + i * .016, K.z + Math.sin(a) * .030)); }
+    /* uitgestrekt: over de vloer naar het raam, langs de muur omhoog, en twee slagen om het koordje */ const K = LUX.koord, heen = [W(0, .545, -.10), W(0, .55, -.27), W(-.02, .40, -.42), v3(-1.86, .16, 2.42), v3(-2.25, .055, 2.44), v3(-2.75, .05, 2.05), v3(-3.15, .05, 1.62), v3(-3.62, .06, 1.50), v3(-3.92, .16, 1.24), v3(-4.00, .50, 1.03), v3(-4.00, .85, .98)]; for (let i = 0; i <= 16; i++) { const a = i / 16 * TAU * 2.1 + .6; heen.push(v3(K.x + Math.cos(a) * .036, K.y + .02 + i * .016, K.z + Math.sin(a) * .036)); }
     const deelOp = L => { const D = [0]; for (let i = 1; i < L.length; i++) D.push(D[i - 1] + L[i].distanceTo(L[i - 1])); const t = D.at(-1); return Array.from({ length: N }, (_, i) => { const d = Math.min(t - 1e-4, i / (N - 1) * t); let j = 1; while (D[j] < d) j++; return L[j - 1].clone().lerp(L[j], (d - D[j - 1]) / (D[j] - D[j - 1] || 1)); }); }; this.A = deelOp(rol); this.Z = deelOp(heen); this.P = this.A.map(p => p.clone()); this.wil = 0; this.k = 0; this.trek = 0; this.t = 0; this.stilT = 0;
     knip(this.bouw_(w));
   }

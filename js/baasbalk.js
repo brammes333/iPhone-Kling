@@ -1,4 +1,5 @@
 // De levensbalk van een baas, bovenin beeld, en een groot kort bericht in het midden. Allebei alleen beeld: spel.js geeft door wat er moet staan.
+import { pixelTekst } from './pixelletter.js';
 const STIJL = `
 #baasbalk{position:fixed;left:50%;top:14px;width:46cqw;max-width:640px;transform:translate(-50%,-14px);opacity:0;transition:opacity .45s,transform .45s cubic-bezier(.2,.8,.2,1);pointer-events:none;z-index:3;filter:drop-shadow(0 1px 5px #1c1826cc);text-align:center}
 #baasbalk.aan{opacity:1;transform:translate(-50%,0)}
@@ -16,17 +17,19 @@ const STIJL = `
 /* de klok: zo lang ligt hij nog op de hoop */
 #baasbalk .klok{position:relative;height:14px;width:70%;margin:8px auto 0;background:#2a2836e0;border-radius:7px;opacity:0;transform:scaleY(.2);transition:opacity .2s,transform .2s;overflow:hidden}#baasbalk .klok.aan{opacity:1;transform:none}
 #baasbalk .klok span{position:absolute;inset:2px;border-radius:5px;background:linear-gradient(90deg,#ff8a1e,#ffd24a);transform-origin:50% 50%}#baasbalk .klok.kort span{background:#ff4a2e;animation:baasklok .3s infinite alternate}@keyframes baasklok{to{filter:brightness(1.7)}}
-.teller{position:fixed;left:50%;top:14px;display:flex;align-items:center;gap:9px;transform:translate(-50%,-14px);opacity:0;transition:opacity .35s,transform .35s cubic-bezier(.2,.8,.2,1);pointer-events:none;z-index:3;filter:drop-shadow(0 1px 5px #1c1826cc)}.teller.aan{opacity:1;transform:translate(-50%,0)}
-.teller span{font:italic 700 23px/1 Alegreya,Palatino,serif;color:var(--perzik);letter-spacing:.02em}.teller b{font:700 32px/1 Alegreya,Palatino,serif;color:var(--creme);min-width:1.1em;text-align:center;font-variant-numeric:lining-nums tabular-nums}.teller i{width:9px;height:9px;flex:none;transform:rotate(45deg);background:var(--rood);box-shadow:inset 0 0 0 2px var(--perzik)}
-.teller.tik b{animation:telpop .3s}@keyframes telpop{0%{transform:scale(1.55);color:var(--goud)}100%{transform:none}}
+/* de ratten: een balk van vijftien ratjes die een voor een vol worden, met een kiertje tussen de drie golven */
+.teller{position:fixed;left:50%;top:14px;width:46cqw;max-width:620px;transform:translate(-50%,-14px);opacity:0;transition:opacity .35s,transform .35s cubic-bezier(.2,.8,.2,1);pointer-events:none;z-index:3;filter:drop-shadow(0 1px 5px #1c1826cc);text-align:center}.teller.aan{opacity:1;transform:translate(-50%,0)}
+.teller b{display:block;font:400 23px/1 var(--titel);color:var(--perzik);letter-spacing:.02em;margin-bottom:5px}.teller .rij{display:flex;align-items:center;gap:7px}.teller i{width:11px;height:11px;flex:none;transform:rotate(45deg);background:var(--rood);box-shadow:inset 0 0 0 2px var(--perzik)}
+.teller .bak{position:relative;flex:1;min-width:0;display:flex;gap:3px;height:27px;padding:5px 16px;box-sizing:border-box}.teller .bak::before{content:"";position:absolute;inset:0;background:#2a2836e0;clip-path:polygon(10px 0,calc(100% - 10px) 0,100% 50%,calc(100% - 10px) 100%,10px 100%,0 50%)}
+.teller .rat{position:relative;flex:1;min-width:0;height:100%;text-decoration:none}.teller .nw{margin-left:11px}.teller svg{display:block;width:100%;height:100%;overflow:visible;fill:currentColor;color:#5d5872;transition:color .12s}.teller .vol svg{color:#ff6a38}
+.teller .tik svg{animation:ratpop .42s cubic-bezier(.2,.9,.3,1)}@keyframes ratpop{0%{transform:scale(1.8);color:#fff3d6}45%{color:#ffc06a}100%{transform:none}}.teller.klaar .vol svg{color:#ffc06a}
 body.baasaan #tip{display:none!important}
+/* wat Kling zegt komt onder de rattenbalk */ body:not(.film):not([data-invoer=touch]):has(.teller.aan) #praat{top:78px}
 .les .teller,.meldt .teller,.instelt .teller,.bewerkt .teller,.les #baasbalk,.meldt #baasbalk,.instelt #baasbalk,.bewerkt #baasbalk,.les #bericht,.meldt #bericht,.instelt #bericht,.bewerkt #bericht{display:none!important}
 #bericht{position:fixed;left:50%;top:15%;transform:translate(-50%,10px) scale(.94);opacity:0;transition:opacity .35s,transform .45s cubic-bezier(.2,.9,.2,1);pointer-events:none;z-index:4;text-align:center;white-space:nowrap;filter:drop-shadow(0 2px 9px #1c1826e6)}
 #bericht.aan{opacity:1;transform:translate(-50%,0)}#bericht.weg{transform:translate(-50%,-8px)}
-#bericht h2{font:italic 700 clamp(28px,4.2cqw,50px)/1 Alegreya,Palatino,serif;color:var(--creme);margin:0}
-#bericht p{font:500 clamp(16px,1.8cqw,22px)/1.25 Alegreya,Palatino,serif;color:var(--perzik);margin:6px 0 0;font-variant-numeric:lining-nums tabular-nums}
-#bericht p:empty{display:none}#bericht hr{border:0;height:3px;width:120px;margin:10px auto 0;background:linear-gradient(90deg,transparent,var(--goud),transparent)}
-@container app (max-width:1000px){#baasbalk,.teller{top:56px}#baasbalk b{font-size:19px;margin-bottom:3px}#baasbalk .bak{height:13px}#bericht{top:22%}}`; /* op de telefoon is alles boven in beeld veel kleiner: zie index.html, bij #leven */
+/* de letters van Klings scherm: pixelletter.js */ #bericht canvas{display:block;margin:0 auto}#bericht span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@container app (max-width:1000px){#baasbalk,.teller{top:56px}body:not(.film):not([data-invoer=touch]):has(.teller.aan) #praat{top:120px}#baasbalk b{font-size:19px;margin-bottom:3px}#baasbalk .bak{height:13px}#bericht{top:22%}}`; /* op de telefoon is alles boven in beeld veel kleiner: zie index.html, bij #leven */
 let stijl = false; const metStijl = () => { if (stijl) return; stijl = true; const s = document.createElement('style'); s.textContent = STIJL; document.head.append(s); }, maak = (n, ouder, c) => { const e = document.createElement(n); if (c) e.className = c; ouder.append(e); return e; };
 
 export class BaasBalk {
@@ -41,14 +44,16 @@ export class BaasBalk {
     zet('naam', naam, v => { this.naam.textContent = v; }); zet('rondes', rondes, n => { for (const s of this.strepen) s.remove(); this.strepen = []; for (let i = 1; i < n; i++) { const s = maak('u', this.bak); s.style.left = `${100 * i / n}%`; this.strepen.push(s); } }); zet('vol', Math.round(deel * 500) / 500, v => { this.vol.style.transform = `scaleX(${v})`; this.el.setAttribute('aria-label', `${naam}: ${Math.round(v * 100)}%`); }); zet('wit', Math.round(this.wit * 500) / 500, v => { this.na.style.transform = `scaleX(${v})`; });
   }
 }
-// hoeveel er nog zijn, bovenin beeld. Hij springt even op als er een af gaat
+// de ratten, bovenin beeld: een balk van vijftien ratjes (de eigenaar, 31 december 2026: een laadbalk van 15 ratten, met een passend lettertype). Voor elke rat die je verslaat wordt er een vol; is de balk vol, dan gaat het rooster open. G = hoeveel ratten er in elke golf zitten
+const RAT = '<svg viewBox="0 0 34 18"><path d="M12.500 13.400C8 15.600 5.600 13.600 4.800 10.400 4.200 7.800 2.600 6.600.6 7.200" fill="none" stroke="currentColor" stroke-width="1.500" stroke-linecap="round"/><path fill-rule="evenodd" d="M9.800 13.800C9.600 9.200 13 5.800 17.400 5.900 19.400 5.900 20.800 6.400 22 7L21.200 3.800 23.600 2.200 25.800 4 25.900 6.900C28.400 8.200 31 10.200 33.600 12.600L32.600 14C30 14.200 27.600 14.400 25.600 14.600L26.800 16.600H23.200L21.800 14.900H16.200L16.800 16.600H11.800ZM27.200 9.300L29 10.500 27.100 11.100Z"/></svg>';
 export class Teller {
-  constructor(ouder, naam) { metStijl(); this.el = maak('div', ouder, 'teller'); this.el.setAttribute('role', 'status'); maak('i', this.el); maak('span', this.el).textContent = naam; this.n = maak('b', this.el); maak('i', this.el); this.aan = false; this.nu = null; }
-  stap(aan, n = 0) { if (aan !== this.aan) { this.aan = aan; this.el.classList.toggle('aan', aan); if (aan) this.nu = null; } if (!aan || n === this.nu) return; const min = this.nu !== null && n < this.nu; this.nu = n; this.n.textContent = n; if (min) { this.el.classList.remove('tik'); void this.el.offsetWidth; this.el.classList.add('tik'); } }
+  constructor(ouder, naam, G) { metStijl(); this.naam = naam; this.el = maak('div', ouder, 'teller'); this.el.id = 'ratbalk'; this.el.setAttribute('role', 'img'); maak('b', this.el).textContent = naam; const r = maak('div', this.el, 'rij'); maak('i', r); const bak = maak('div', r, 'bak'); maak('i', r); this.R = G.flatMap((n, g) => Array.from({ length: n }, (_, k) => { const s = maak('s', bak, g && !k ? 'rat nw' : 'rat'); s.innerHTML = RAT; return s; })); this.aan = false; this.nu = null; }
+  // n = hoeveel er nog zijn
+  stap(aan, n = 0) { if (aan !== this.aan) { this.aan = aan; this.el.classList.toggle('aan', aan); if (aan) this.nu = null; } if (!aan || n === this.nu) return; const af = this.R.length - n, eerst = this.nu === null; this.nu = n; this.R.forEach((s, i) => { const v = i < af; if (v === s.classList.contains('vol')) return; s.classList.toggle('vol', v); s.classList.toggle('tik', v && !eerst); }); this.el.classList.toggle('klaar', n <= 0); this.el.setAttribute('aria-label', `${this.naam}: ${af} / ${this.R.length}`); }
 }
 // een grote korte tekst, bijvoorbeeld "Run!" of "Sewer cleared" met de tijd eronder. Gaat na `tijd` seconden vanzelf weg
 export class Bericht {
-  constructor(ouder) { metStijl(); this.el = maak('div', ouder); this.el.id = 'bericht'; this.el.setAttribute('aria-live', 'polite'); this.kop = maak('h2', this.el); this.regel = maak('p', this.el); maak('hr', this.el); }
-  toon(kop, regel = '', tijd = 2.2) { clearTimeout(this.klok); this.kop.textContent = kop; this.regel.textContent = regel; this.el.classList.remove('weg', 'aan'); void this.el.offsetWidth; this.el.classList.add('aan'); this.klok = setTimeout(() => this.weg(), tijd * 1000); }
+  constructor(ouder) { metStijl(); this.ouder = ouder; this.el = maak('div', ouder); this.el.id = 'bericht'; this.el.setAttribute('aria-live', 'polite'); this.doek = maak('canvas', this.el); this.doek.setAttribute('aria-hidden', 'true'); this.tekst = maak('span', this.el); }
+  toon(kop, regel = '', tijd = 2.2) { clearTimeout(this.klok); this.tekst.textContent = regel ? kop + '. ' + regel : kop; pixelTekst(this.doek, kop, regel, this.ouder.clientWidth || innerWidth, document.body.dataset.invoer === 'touch'); this.el.classList.remove('weg', 'aan'); void this.el.offsetWidth; this.el.classList.add('aan'); this.klok = setTimeout(() => this.weg(), tijd * 1000); }
   weg() { clearTimeout(this.klok); this.el.classList.add('weg'); this.el.classList.remove('aan'); }
 }

@@ -14,7 +14,8 @@ import { golvenStap } from './stamp.js';
 import { Krokodil } from './krokodil.js';
 import { Kast } from './kast.js';
 import { Kooineus } from './kooineus.js';
-export const SOORTEN = { muis: Muis, vleermuis: Vleermuis, neushoorn: Neushoorn, krokodil: Krokodil, kast: Kast, kooineus: Kooineus };
+import { Octopus } from './octopus.js';
+export const SOORTEN = { muis: Muis, vleermuis: Vleermuis, neushoorn: Neushoorn, krokodil: Krokodil, kast: Kast, kooineus: Kooineus, octopus: Octopus };
 const klem = (x, a, b) => Math.max(a, Math.min(b, x)), TAU = 2 * Math.PI, LOS = 0xfffffffd, VAST = 0xffffffff, groep = o => o.robot.S.groepen ?? (o.robot.klein ? LOS : VAST); // LOS: deze robot en de held lopen door elkaar heen, zodat hij nooit op een muis stapt
 // staten waarin een robot niet zelf stuurt: hij hangt aan het touw, vliegt weg, valt of ligt
 const VRIJ = { touw: 1, worp: 1, val: 1 };

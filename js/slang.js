@@ -28,6 +28,9 @@ const GEZ = {
   twijfel: { lid: [.80, .28], on: .44, bs: [.05, .85], bk: [-.12, .12], bh: [.010, -.004], pup: .9, sipL: .35, lachR: .4, dicht: .6 },
   proeft: { lid: .10, on: .20, bs: .25, bk: -.05, bh: .006, pup: 1.2, lachL: .5, lachR: .5, dicht: .7 },
   benauwd: { lid: 1.35, on: 1.12, bs: -.40, bk: -.18, bh: .009, pup: 2.1, kaak: .78, sipL: .9, sipR: .9, breed: .35, neus: 1, tong: .62 },
+  /* 30 december 2026: pas in een scène als de eigenaar ze op een plaatje heeft goedgekeurd */
+  weemoed: { lid: .30, on: .52, bs: -.45, bk: -.12, bh: .010, pup: 1.25, sipL: .55, sipR: .55, dicht: .7 },
+  oprecht: { lid: .70, on: .58, bs: -.22, bk: -.10, bh: .008, pup: 1.5, lachL: .30, lachR: .30, dicht: .5 },
 };
 // ---- vingers: [duim, wijsvinger, middelste, achterste]. Twee getallen = eerste kootje, en de rest ----
 const HAND = { klauw: [.10, [.10, .30], [.12, .33], [.15, .36]], los: [.15, [.05, .18], [.08, .22], [.12, .26]], recht: [0, [-.03, .04], [-.03, .04], [-.03, .04]], open: [-.15, [-.12, .10], [-.10, .12], [-.08, .14]], vuist: [.85, [.95, .95], [.95, .95], [.95, .95]], wijs: [.75, [-.02, .05], [.90, .95], [.95, .95]], wenk: [.45, [.10, .10], [.75, .80], [.85, .85]], spits: [.05, [.10, .09], [.10, .09], [.10, .09]], glas: [.55, [.62, .72], [.62, .72], [.64, .74]], doek: [.50, [.46, .56], [.46, .56], [.46, .56]], knijp: [.72, [.62, .50], [.72, .62], [.80, .72]], horloge: [.30, [.34, .48], [.32, .46], [.34, .48]], rug: [.35, [.45, .45], [.5, .5], [.55, .55]], grijp: [.45, [.42, .62], [.42, .62], [.42, .62]], roof: [.05, [-.10, .55], [-.10, .58], [-.08, .60]] };
@@ -35,7 +38,7 @@ const HAND = { klauw: [.10, [.10, .30], [.12, .33], [.15, .36]], los: [.15, [.05
 const ARM = {
   rust: { p: [.405, 1.245, .075], d: [.04, -.96, .26], r: [.80, .10, .59], h: 'klauw' },
   rug: { p: [.115, 1.445, -.215], d: [-.92, -.30, .12], r: [-.10, .05, -1], h: 'rug', e: [.9, -.2, -.5], hang: .1 },
-  toppen: { p: [.330, 1.620, .270], d: [-.47, .72, .50], r: [.86, .38, .26], h: 'spits', e: [.8, -.6, -.2], hang: 1, stil: true },
+  toppen: { p: [.330, 1.780, .270], d: [-.70, .47, .54], r: [.80, .55, .25], h: 'spits', e: [.75, -.80, -.35], hang: 1, stil: true },
   open: { p: [.430, 1.690, .390], d: [.35, .15, .92], r: [.25, -.93, .10], h: 'open', e: [.5, -.8, -.4] },
   bied: { p: [.250, 1.640, .560], d: [-.10, .10, .99], r: [.15, -.98, .10], h: 'open', e: [.6, -.8, -.3] },
   borst: { p: [.235, 1.800, .330], d: [-.86, .40, -.10], r: [.10, .12, .99], h: 'los', e: [.9, -.4, -.1] },
@@ -43,7 +46,7 @@ const ARM = {
   horloge: { p: [.300, 1.585, .290], d: [-.66, .30, .69], r: [.18, -.86, .48], h: 'horloge', e: [.8, -.6, -.3], hang: 1 },
   glas: { p: [.300, 1.620, .270], d: [-.68, .22, .70], r: [.70, -.02, .71], h: 'glas', e: [.8, -.6, -.4], hang: 1 },
   licht: { p: [.520, 2.270, .560], d: [-.42, .62, .66], r: [.80, -.05, .56], h: 'glas', e: [.9, -.4, -.1], hang: 1 },
-  poets: { p: [.300, 1.660, .270], d: [-.60, .10, .79], r: [.10, .95, .20], h: 'doek', e: [.85, -.35, -.35], hang: 1 },
+  poets: { p: [.300, 1.660, .270], d: [-.60, .10, .79], r: [.10, .95, .20], h: 'doek', e: [.85, -.35, -.35], hang: 1 }, /* hij houdt op met poetsen, de doek ligt stil op het glas */ glasrust: { p: [.300, 1.660, .270], d: [-.60, .10, .79], r: [.10, .95, .20], h: 'doek', e: [.85, -.35, -.35], hang: 1 },
   wenk: { p: [.330, 1.780, .520], d: [-.12, .55, .83], r: [.10, -.83, .55], h: 'wenk', e: [.6, -.8, -.2] },
   wijs: { p: [.300, 1.800, .600], d: [-.10, .02, .99], r: [.80, .58, .08], h: 'wijs', e: [.7, -.6, -.2] },
   vinger: { p: [.300, 1.800, .420], d: [-.10, .93, .34], r: [.55, -.25, .80], h: 'wijs', e: [.7, -.7, -.2] },
@@ -164,15 +167,15 @@ export class Slang extends Persoon {
   // ---- armen ----
   armen(dt) {
     const X = this.x, W = this.wil, G = this.rig; if (!!W.glas !== !!this.glasAan) this.glas(W.glas); if (W.duw) { const d = W.duw; W.duw = null; this.duw(d); } X.schouder += X.schok * .25; if (this.duwen) this.duwen.t += dt; for (const n of ['L', 'R']) { if (this.armN[n] !== W[n]) { this.armN[n] = W[n]; this.armT[n] = 0; } this.armT[n] += dt; }
-    super.armen(dt); for (const q of this.vast) { const H = G.b['Hand' + q.n].p; q.ot = G.punt('V1c' + q.n, q.top, q.ot || v3()).sub(H); q.op = G.punt('Hand' + q.n, q.palm, q.op || v3()).sub(H); } X.hor = mix(X.hor, W.L === 'horloge' && this.armT.L > .5 ? 1 : 0, deel(W.L === 'horloge' ? 14 : 8, dt)); this.spullen(dt);
+    super.armen(dt); for (const q of this.vast) { const H = G.b['Hand' + q.n].p; const o_ = G.punt('V1c' + q.n, q.top, v3()).sub(H); /* rustig aan, anders slingert zijn hand heen en weer tussen twee standen */ if (q.ot) q.ot.lerp(o_, deel(22, dt)); else q.ot = o_; q.op = G.punt('Hand' + q.n, q.palm, q.op || v3()).sub(H); } X.hor = mix(X.hor, W.L === 'horloge' && this.armT.L > .5 ? 1 : 0, deel(W.L === 'horloge' ? 14 : 8, dt)); this.spullen(dt);
   }
   // elke stand die beweegt. p, d en r zijn de plek en de stand van zijn hand, in de maten van het model
   pols(h, p, d, r) { const f = this['a_' + this.wil[h.n]]; if (f) f.call(this, h, p, d, r, glad(.10, .75, this.armT[h.n]), h.s, this.vast[h.s > 0 ? 0 : 1]); }
   // een plek op zijn borst, in de maten van het model
   opBorst(x, y, z) { return this.rig.punt('Borst', v3(x, y, z), v3()); }
   samen(n) { return this.wil.L === n && this.wil.R === n; }
-  a_toppen(h, p, d, r, k, s, q) { /* vingertoppen tegen elkaar, en heel af en toe tikken ze */ if (!q.ot) return; const M = this.opBorst(-s * .004, 1.955 + .008 * Math.sin(this.t * .7), .500).sub(q.ot); p.lerp(M, k); }
-  a_das(h, p, d, r, k, s, q) { /* zijn das recht: vastpakken, en twee kleine rukjes */ if (!q.ot) return; const t = this.armT[h.n], ruk = t > .75 && t < 2.1 ? Math.sin((t - .75) / 1.35 * PI2 * 2) : 0, M = this.opBorst(s * .020 + .010 * ruk, 2.060 + .006 * Math.abs(ruk), .235).sub(q.ot); p.lerp(M, k); }
+  a_toppen(h, p, d, r, k, s, q) { /* vingertoppen tegen elkaar, en heel af en toe tikken ze */ if (!q.ot) return; h.eigen = true; const M = this.opBorst(-s * .004, 1.955 + .008 * Math.sin(this.t * .7), .500).sub(q.ot); p.lerp(M, k); }
+  a_das(h, p, d, r, k, s, q) { /* zijn das recht: vastpakken, en twee kleine rukjes */ if (!q.ot) return; h.eigen = true; const t = this.armT[h.n], ruk = t > .75 && t < 2.1 ? Math.sin((t - .75) / 1.35 * PI2 * 2) : 0, M = this.opBorst(s * .020 + .010 * ruk, 2.060 + .006 * Math.abs(ruk), .235).sub(q.ot); p.lerp(M, k); }
   a_rug(h, p, d, r, k, s) { /* de ene hand houdt de andere vast */ if (this.samen('rug') && s < 0) { p.z -= .075 * k; p.y += .035 * k; } }
   a_borst(h, p, d, r, k, s) { if (this.samen('borst') && s < 0) { p.z += .060 * k; p.y -= .030 * k; } }
   a_leun(h, p, d, r, k) { p.y = mix(p.y, (this.wil.toog || 1.25) + .032, k); d.y = mix(d.y, 0, k); d.normalize(); r.lerp(EY, k).normalize(); }
@@ -183,6 +186,7 @@ export class Slang extends Persoon {
     /* 0 tot 0,75 tel: zijn vinger omhoog en vlak ervoor, tot 1,55 heel langzaam erheen, dan raakt hij, duwt door, en trekt terug */ const D = this.duwen; if (!D || D.arm !== h.n || !q.ot) return; const t = D.t, G = this.rig; if (!D.geraakt) D.W = (typeof D.doel === 'function' ? D.doel() : D.doel).clone(); const W = D.W.clone().applyMatrix4(this.inv), sch = G.b['Boven' + h.n].p, naar = W.clone().sub(sch).normalize(), ver = t < 1.55 ? mix(-.20, 0, glad(.70, 1.55, t)) : .17 * glad(1.55, 2.0, t), terug = glad(2.05, 2.45, t), M = W.addScaledVector(naar, ver).sub(q.ot);
     const mis = M.distanceTo(sch) - .82; this.trekW.add(naar.clone().setY(0).multiplyScalar(klem(mis, 0, .22) * (1 - terug))); this.reik = klem((this.reik || 0) + mis * .05, 0, .42) * (1 - terug); p.lerp(M, k * (1 - terug)); d.lerp(naar.setY(naar.y * .62), k).normalize(); if (t >= 1.55 && !D.geraakt) { D.geraakt = true; D.raak?.(); } if (t > 2.45) { this.duwen = null; if (this.wil[h.n] === 'duw') this.wil[h.n] = this.rust[h.n]; }
   }
+  a_glasrust(h, p, d, r, k, s) { const { t } = this; this.t = 0; this.a_poets(h, p, d, r, k, s); this.t = t; }
   a_poets(h, p, d, r, k, s) { /* zijn rechterhand ligt met de doek over de rand van het glas en draait heen en weer, zijn linker houdt het vast */ if (h.n !== 'R' || this.wil.L !== 'glas') return; const G = this.rig, t = this.t, as = this.vast[0].x0.clone().applyQuaternion(G.b.HandL.D), c = G.punt('HandL', G.b.Glas.p0, v3()), sl = Math.sin(t * PI2 * .85), om = .10 + .50 * sl, n = as.clone(), dd = v3(.62, .02, .78).applyAxisAngle(EY, om); dd.addScaledVector(n, -dd.dot(n)).normalize(); const M = c.addScaledVector(as, .148 + .012 * Math.sin(t * PI2 * 1.7)).addScaledVector(dd, -.318); p.lerp(M, k); d.lerp(dd, k).normalize(); r.lerp(n, k).normalize(); }
   a_wenk(h, p, d, r, k) { p.y += .012 * Math.sin(this.t * PI2 * .9) * k; }
   // het glas draait een stukje verder bij elke haal, en de doek hangt uit zijn hand

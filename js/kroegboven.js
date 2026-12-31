@@ -36,7 +36,7 @@ const s = (a, b, k, l, f, T_ = 6) => u => { const q = glad(0, T_, u); return [[0
 export const BOVENSHOT = {
   bsamen: s([1.62, 1.72, -.42], [1.34, 1.72, -.62], [-.98, 1.55, -1.42], null, 50), bvinnie: { gz: 'vinnie', naar: 'held', hoek: -.42, hoog: -.12 }, bvinnie2: { gz: 'vinnie', naar: 'held', hoek: .50, hoog: -.10, ver: .94 }, bheld: { gz: 'held', naar: 'vinnie', hoek: .46, hoog: .10, ver: 1.0 }, bheld2: { gz: 'held', naar: 'vinnie', hoek: .52, hoog: .12, ver: .90 },
   bdeur: s([-4.55, 1.62, 4.35], [-4.95, 1.62, 4.55], [-8.4, 1.42, 5.62], null, 48), bmee: s([-3.15, 1.55, 1.00], [-3.00, 1.55, .80], [-.80, 1.55, -1.55], null, 46),
-  theld: { gz: 'held', naar: 'vinnie', hoek: -.40, hoog: .16 }, theldboos: { gz: 'held', naar: 'vinnie', hoek: .34, hoog: .12, ver: .84 }, tvinnie: { gz: 'vinnie', naar: 'held', hoek: -.36, hoog: -.26, ver: .96 }, tvinnie2: { gz: 'vinnie', naar: 'held', hoek: -.18, hoog: -.30, ver: .90 }, tsamen: s([-8.95, 2.25, 6.35], [-9.10, 2.32, 6.30], [-11.4, 3.10, 5.45], null, 54)
+  theld: { gz: 'held', naar: 'vinnie', hoek: -.40, hoog: .26 }, theldboos: { gz: 'held', naar: 'vinnie', hoek: .30, hoog: .36, ver: .84 }, tvinnie: { gz: 'vinnie', naar: 'held', hoek: -.36, hoog: -.26, ver: .96 }, tvinnie2: { gz: 'vinnie', naar: 'held', hoek: -.18, hoog: -.30, ver: .90 }, /* het dichtste beeld op de trap */ tdicht: { gz: 'vinnie', naar: 'held', hoek: -.26, hoog: -.38, ver: .80, kant: .04 }, theldna: { gz: 'held', naar: 'vinnie', hoek: .34, hoog: .24, ver: .80 }, tsamen: s([-8.95, 2.25, 6.35], [-9.10, 2.32, 6.30], [-11.4, 3.10, 5.45], null, 54)
 };
 
 // ---------------- de botsvormen: de linkermuur met een gat, de deur, en de trap ----------------
@@ -121,10 +121,12 @@ export class Boven {
   glasWeg() { const { v, S } = this; if (!v?.glasAan) return; v.glas(false); S.geluid.tok?.(.5); }
   // een zin die begint: is er iets te doen, en is het woord voor een ander beeld al gezegd?
   zinnen() { const { sp, S } = this, z = S.praten.zin, q = S.praten.q; if (!z?.m || !q) return; if (q !== this.qo) { this.qo = q; if (z.m.doe) this[z.m.doe]?.(); } if (z.m.snij && sp.f) for (const [w, n] of z.m.snij) if (q.n > q.tekst.indexOf(w)) sp.naarShot(n); }
+  // in een gesprek kijk je naar zijn gezicht, tenzij de regie iets anders zegt (held: in kroegboventekst.js)
+  kijkAan() { const { sp, S } = this; if (!sp.f || !S.fig || sp.rg.kijkt || !/^(praat|wist)$/.test(this.fase)) return; const p = this.v && sp.gz_().kop('vinnie', this.aanP ??= v3()); /* op de trap hangt hij hoog boven je: keek je hem recht aan, dan zag je alleen je kin */ if (p && this.fase === 'wist') p.y -= .45; S.fig.filmKijk = p || null; }
 
   // ---------------- elk beeld, ook in een film ----------------
   stap(dt) {
-    if (this.fase === 'uit') return; this.lampStap(); if (!this.klaar_) return; this.t += dt; this.zinnen(); this.deurStap(dt); const { v, sp } = this; if (!v) return; this.loopStap(dt);
+    if (this.fase === 'uit') return; this.lampStap(); if (!this.klaar_) return; this.t += dt; this.zinnen(); this.kijkAan(); this.deurStap(dt); const { v, sp } = this; if (!v) return; this.loopStap(dt);
     this.camStap(dt); /* waar hij heen kijkt als hij niets zegt */ if (sp.f || v.zin || sp.straks?.length) return; if (this.fase === 'wacht') { if ((this.kijkT -= dt) < 0) { this.kijkT = .5; const h = sp.p, q = this.vp; this.doe({ kijk: Math.hypot(h.x - q.x, h.z - q.z) < 4.2 || this.S.praten.bezig ? 'held' : 'glas' }); } return; }
     /* onderweg kijkt hij af en toe om of je er nog bent */ if (this.w && !this.w.stop) { this.oogT -= dt; if (this.oogT < 0) this.oogT = 4.6; const om = this.oogT < 1.3; if (om !== this.om_) { this.om_ = om; this.doe({ kijk: om ? 'held' : null }); } } else if (this.fase !== 'deur' || !this.greepW) { this.om_ = undefined; this.doe({ kijk: 'held' }); }
   }

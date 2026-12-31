@@ -7,6 +7,7 @@ import { Korf, STOF, glad, klem, mix, plaats } from './stadbak.js';
 import { BODEM, GANGGAT } from './stadkaart.js';
 import { Stof } from './tuinstof.js';
 import { kl } from './deelgeluid.js';
+import { Regie } from './regie.js';
 import { moe } from './knip.js';
 const v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), B = .95 /* half zo breed als de opening */, H = 2.36, SCH = -.93 /* het scharnier */, ZH = .07, OPEN = 1.60 /* zo ver staat het hek open (rad) */, HEL = .7631 /* hoe schuin de wand is */;
 export const GANGPLEK = { x: (GANGGAT.x0 + GANGGAT.x1) / 2, y: BODEM, z: 54.6 };
@@ -14,7 +15,7 @@ export const GANGPLEK = { x: (GANGGAT.x0 + GANGGAT.x1) / 2, y: BODEM, z: 54.6 };
 export const BEGIN = { x: GANGPLEK.x, y: BODEM + .05, z: GANGPLEK.z - 2.7, yaw: 0 };
 // wanneer: ruk = het hek begint piepend te bewegen, val = hij zwaait dicht, dicht = de klap, om = de held heeft zich omgedraaid, T = klaar
 const F = { ruk: .30, val: .72, dicht: 1.42, T: 3.7 }, UIT = { x: -.75, z: 5.0 }, VERRAST = { oog: 'verrast', mond: 'verrast', w: 1 };
-const NA = [{ t: 'Well. We are not going back that way.', soort: 'grap' }, { wie: 'held', t: 'Good.', wacht: .3 }, { t: 'Look, it is morning! We were down there all night.', soort: 'blij', wacht: .4 }, { t: 'He said upstairs. So, back to the bar. You know the way! And if not, just ask me.', soort: 'gewoon', wacht: .2 }];
+/* m = deze plek. hoogW = zo veel hoger vliegt Kling, het ochtendlicht in */ const NA = m => [{ t: 'Well. We are not going back that way.', soort: 'grap', /* de held ademt in, en op "Good." valt alles */ regie: [[0, { lijf: { beweeg: 'zucht' } }]] }, { wie: 'held', t: 'Good.', wacht: .3 }, { t: 'Look, it is morning! We were down there all night.', soort: 'blij', wacht: .4, regie: [['Look', { kling: { kijkt: 'licht' }, doe: () => { m.hoogW = .42; } }], ['morning', { held: 'licht' }], ['We were', { kling: { kijkt: null } }], [0, { held: null }]] }, { t: 'He said upstairs. So, back to the bar. You know the way! And if not, just ask me.', soort: 'gewoon', wacht: .2, regie: [['back to', { kling: { kijkt: 'trap' } }], ['And if', { kling: { kijkt: null }, doe: () => { m.hoogW = 0; } }]] }];
 export class StadGang extends StadPlek {
   constructor(stad) { super(stad, 'gang', { ...GANGPLEK, straal: 12, zie: 130 }); this.st = 'dicht'; }
   *maak(g) {
@@ -54,9 +55,9 @@ export class StadGang extends StadPlek {
   begint(moment, van) {
     if (this.bezig) this.klaarF(false); this.wolk.leeg(); this.gedaan = new Set(); this.bezig = false; const open = van === 'uitkooi'; this.st = open ? 'open' : 'dicht'; this.zetHek(open ? 1 : 0); this.dichtBot.setEnabled(!open); this.openBot.setEnabled(open); if (open) this.stad.gidsStil = true;
   }
-  uit() { super.uit(); if (this.bezig || this.st === 'open') this.klaarF(false); }
+  uit() { super.uit(); if (this.praat_) { this.naLos(true); this.S.stad.gidsStil = false; } if (this.bezig || this.st === 'open') this.klaarF(false); }
   altijd(dt, p) {
-    const { S } = this, open = this.st !== 'dicht', f = .85 + .12 * Math.sin(this.t * 9) * Math.sin(this.t * 3.1); this.wolk.stap(dt); if (this.praat_ && !S.praten.bezig) { /* ook als iets anders het gesprek afbreekt */ this.praat_ = false; S.stad.gidsStil = false; } const k = open ? f : .12; this.lampL.k = [Math.max(.05, this.lampK[0] * k), this.lampK[1] * k, this.lampK[2] * k];
+    const { S } = this, open = this.st !== 'dicht', f = .85 + .12 * Math.sin(this.t * 9) * Math.sin(this.t * 3.1); this.wolk.stap(dt); if (this.praat_ && (!S.praten.bezig || S.praten.L !== this.naL)) { /* ook als iets anders het gesprek afbreekt */ this.naLos(); S.stad.gidsStil = false; } if (this.praat_) this.naStap(dt); const k = open ? f : .12; this.lampL.k = [Math.max(.05, this.lampK[0] * k), this.lampK[1] * k, this.lampK[2] * k];
     if (this.st === 'open' && !this.bezig && !S.riool.film && !S.held.flauw && p.z > 2.5) this.film_();
   }
   // ---- eruit, en het hek klapt dicht ----
@@ -64,9 +65,17 @@ export class StadGang extends StadPlek {
     const { S } = this; this.bezig = true; this.gedaan.clear(); S.held.los?.(); this.film('poort', F.T, { na: .9, wat: () => { const p = this.p, t = this.f?.t ?? 0, X = UIT.x - p.x, Z = UIT.z - p.z, l = Math.hypot(X, Z), k = t > F.dicht + .05 || l < .15 ? 0 : Math.min(.62, l * .8) / l; return { x: X * k, z: Z * k, wacht: true, blokY: t > F.dicht + .75 ? 2.5 : 0 }; }, klaar: () => this.klaarF(true) }); this.k0 = this.lok(S.kling.p);
   }
   klaarF(praten) {
-    const { S } = this; this.bezig = false; this.st = 'dicht'; this.zetHek(0); this.dichtBot.setEnabled(true); this.openBot.setEnabled(false); S.kling.baan = S.kling.kijkt = null; if (S.fig) { S.fig.filmKijk = null; if (S.fig.gelaat) S.fig.gelaat.film = null; } const vrij = () => { this.praat_ = false; S.stad.gidsStil = false; }; if (!praten || !this.stad.aan) { vrij(); return; }
-    /* overgeslagen terwijl hij nog binnen stond: dan staat hij nu buiten */ if (this.p.z < 2.2) this.zetHeld({ x: UIT.x, y: .02, z: UIT.z, yaw: Math.PI }); /* daarna kijk je mee naar de trap, daar ga je heen */ this.kamNa = 3; this.praat_ = true; S.praten.begin(NA.map(q => ({ ...q })), { over: false, klaar: vrij });
+    const { S } = this; this.bezig = false; this.st = 'dicht'; this.zetHek(0); this.dichtBot.setEnabled(true); this.openBot.setEnabled(false); S.kling.baan = S.kling.kijkt = null; if (S.fig) { S.fig.filmKijk = null; if (S.fig.gelaat) S.fig.gelaat.film = null; } const vrij = () => { this.naLos(); S.stad.gidsStil = false; }; if (!praten || !this.stad.aan) { vrij(); return; }
+    /* overgeslagen terwijl hij nog binnen stond: dan staat hij nu buiten */ if (this.p.z < 2.2) this.zetHeld({ x: UIT.x, y: .02, z: UIT.z, yaw: Math.PI }); /* daarna kijk je mee naar de trap, daar ga je heen */ this.kamNa = 3; this.praat_ = true; this.hoog = this.hoogW = 0; /* er wordt gepraat, dus zijn zwaard hangt aan zijn riem (het beeld springt hier toch). Trekt hij het zelf, dan mag dat */ const h = S.held; if (this.zw = h.wapen === 'zwaard' && !h.bomWapen) { h.wapen = 'vuisten'; h.wapenWil = null; } S.praten.begin(this.naL = NA(this), { over: false, klaar: vrij });
   }
+  get rg() { return this.rg_ ??= new Regie(this.S, { punt: n => n === 'trap' ? this.wer({ x: 6.5, y: 5, z: -1 }, v3()) : n === 'licht' ? this.wer({ x: 2, y: 9, z: -4 }, v3()) : null }); }
+  // het gesprek na het hek: je mag al lopen, dus Kling blijft op zijn plek naast de held, alleen een stukje hoger
+  naStap(dt) {
+    const { S } = this, K = S.kling, b = this.nb ??= { p: v3(), tol: 0, /* wijst zijn blik van ons af, dan zie je nog net zijn oog */ rug: 1.45 }; this.rg.volg(dt); this.hoog += klem(this.hoogW - this.hoog, -.6 * dt, .6 * dt); if (!this.hoog) { if (K.baan === b) K.baan = null; return; }
+    K.plek(b.p); K.blik.plek(dt, b.p); if (K.baan !== b) { if (K.baan) return; (this.no ??= v3()).subVectors(K.p, b.p); this.nt = 0; K.baan = b; } this.nt += dt; b.p.addScaledVector(this.no, 1 - glad(0, .5, this.nt)); b.p.y += .42 * glad(0, .42, this.hoog);
+  }
+  // klaar, afgebroken of weg: alles weer gewoon. nu = meteen, anders trekt hij zijn zwaard zoals altijd
+  naLos(nu) { if (!this.praat_) return; const { S } = this, h = S.held; this.praat_ = false; this.rg.uit(); S.kling.kijkt = null; if (S.kling.baan === this.nb) S.kling.baan = null; if (this.zw && h.wapen === 'vuisten' && !h.bomWapen) { if (nu) h.wapen = 'zwaard'; else h.wapenWil = 'zwaard'; } this.zw = false; }
   op(t0, naam, fn) { if (this.f.t >= t0 && !this.gedaan.has(naam)) { this.gedaan.add(naam); fn(); } }
   erna(dt, dtEcht) { super.erna?.(dt, dtEcht); if (this.kamNa > 0) { this.kamNa--; this.S.cam.yaw = -.95; this.S.cam.pitch = .14; } }
   na(dt, dtEcht) { if (this.f && this.bezig) this.filmStap(); super.na(dt, dtEcht); }

@@ -7,6 +7,7 @@ export const CIRKELS = [
   { id: 'muis', x: 32, z: 58, r: 25, kleur: '#ff9a3c', aantal: 3 },
   { id: 'vleermuis', x: -48, z: 52, r: 28, kleur: '#b06bff', aantal: 2 },
   { id: 'neushoorn', x: -55, z: -55, r: 28, kleur: '#ff4a3d', aantal: 1 },
+  { id: 'octopus', x: 58, z: -60, r: 23, kleur: '#38e0ff', aantal: 1 }, // de octopus-baas (octopus.js): de lege hoek
   // het riool: deze doen alleen mee als het riool aan is (riool.js), en komen niet vanzelf terug
   { id: 'rioolmuis', soort: 'muis', riool: true, x: KAMERS.muis.x, z: KAMERS.muis.z, r: 12.4, kleur: '#ff9a3c', aantal: 15, herstel: 4, zwerm: true }, // de zwerm (zwerm.js): ze komen in drie gulpen uit de buis, en er vallen er hooguit twee tegelijk aan. herstel = zoveel leven krijg ik hier per rat
   { id: 'rioolvleer', soort: 'vleermuis', riool: true, x: KAMERS.vleermuis.x, z: KAMERS.vleermuis.z, r: 12.4, kleur: '#b06bff', aantal: 2, hoog: 4.6, ver: [6.5, 9.5], plafond: 8.36, balk: 135 * Math.PI / 180 },
@@ -64,6 +65,46 @@ export const NEUSHOORN = {
   suf: { T: 3, snel: 7, zak: .15, schud: .5, uitloop: 6.5, max: 30 }, // zo lang versuft, vanaf welke snelheid, hoe ver hij door zijn poten zakt, wakker schudden. En sta ik zo dicht voor een muur, dan rent hij door tot die muur
   rugsteek: 100                                            // zoveel leven kost het zwaard in zijn rug
 };
+// de octopus-baas (octopus.js). Hij komt uit Blender en is vijf meter hoog. Tijden zijn die van zijn clips (blender/octopus_beweeg.py)
+export const OCTOPUS = {
+  naam: 'Octopus', gewicht: 2600, leven: 800, herstel: 60, stuk: 99,
+  tempo: 1.15,                                             // zo snel gaan al zijn aanvallen (1 = zoals ze in Blender staan). Hoe lang je ze ziet aankomen staat per aanval in octopus.js
+  snel: 5, draai: 8, optrek: 18, bij: 4.2,                 // rustig glijden tussen twee aanvallen, draaien (rad/s), optrekken, en tot hoe dichtbij hij dan komt
+  // laag op je af glibberen om te slaan of te omhelzen: hoe snel (jij rent 7,4 en sprint 13), hoe scherp hij bijstuurt, hoe lang hooguit, vanaf welke afstand, en hoe ver hij daarbij heen en weer slingert (in rad)
+  storm: { snel: 21, optrek: 90, draai: 10, duur: 2.6, tot: 46, slinger: .50, aanloop: { ver: 17, opzij: .5, max: 1.2, soms: .4 } /* razend neemt hij soms eerst een aanloop, op zijn handen: hij rent in een boog voor je langs weg, draait om, en komt dan recht op je af. Hoe ver van je af, hoe schuin, hoe lang hoogstens, en hoe vaak */ },
+  om: 4.2, door: 5, grijp: 55, naslag: 8,              // hij staat nooit stil: zo hard glijdt hij dichtbij om je heen, zo hard gaat hij nog vooruit als hij slaat, zo snel verandert hij van richting, en zo snel draait hij na een klap weer naar je toe
+  // achter je aan met een tentakel in de lucht: zo dicht komt hij achter je, zo hard glijdt hij opzij, zo snel draait hij mee, en zoveel tellen voor de knal ligt de plek vast. marge = zoveel meter achter je slaat het in als je dasht. min, max = hoe ver zijn punt komt, breed en diep = hoe groot de plek is, na = zo lang duurt het uitzwaaien
+  zweep: { bij: 4.9, om: 4.5, keer: 10, vast: .07, marge: 2.3, min: 2.6, max: 8.6, breed: .75, diep: 1.3, na: .45 },
+  // de klap van boven: om en om, elke keer opnieuw op jou gemikt. Dezelfde getallen als bij de zweep, maar breder en dieper
+  klap: { bij: 4.3, om: 3, keer: 11, vast: .09, marge: 2.6, min: 2.6, max: 9.4, breed: 1.15, diep: 1.7, na: .42 },
+  weer: { bij: 9, van: .66, tempo: 1.7, los: .12, geest: 4.2, schade: 16, weg: [9, 4] }, // vlieg je aan je touw op hem af terwijl hij niet leeg of versuft is, dan slaat hij je van zich af. bij = vanaf die afstand, van en tempo = waar hij in zijn slag begint en hoe snel, los = zoveel tellen heb je nog als je zwaard al in hem zit, geest = zo dichtbij duwt hij je met zijn geest weg als hij zijn handen vol heeft
+  // de sprong naar je toe: voor = zoveel meter voor je wil hij landen, vast = zoveel tellen voor hij neerkomt ligt de plek vast, snel = hoe hard hooguit (m/s), raak = sta je zo dichtbij, dan komt hij op je neer, keer = hoe snel hij draait
+  sprong: { voor: 1.3, vast: .34, snel: 38, raak: 2.1, keer: 9 },
+  golf: { snel: 15, ver: 24, hoog: 2.5, laag: .9, groei: 8, dik: 1.0 }, // de kring die daar vandaan rolt: hoe hard, hoe ver, hoe hoog en hoe dik. Vlak bij hem is hij laag, en na groei meter is hij op zijn hoogst. Een gewone sprong komt 2,2 m hoog en een dubbele minstens 2,8: verderop moet je dus dubbel springen
+  volg: 12,                                                // terwijl hij uithaalt glijdt hij hooguit zo hard met je mee, tot vlak voor de klap. Wegrennen is dus niet genoeg
+  // na een reeks aanvallen is hij even buiten adem, en dan kun je hem raken: na hoeveel (n, en als hij boos is), hoe lang (kans), en hoeveel korter dat is als hij boos is
+  reeks: { n: [2, 3], boos: [3, 4], kans: .95, korter: .8 },
+  // rotsen en metaal (octopuspuin.js). kans = zo lang staat hij daarna buiten adem, klaar = zoveel tellen voor de worp hangt het brok voor hem. Per soort: hoe hard het vliegt, hoe breed, en tot hoe hoog je voeten het raken. y = zo hoog vliegt het, dik = zo diep zit het eerst in de grond, stuur = zo hard buigt een rots nog mee als je dasht
+  puin: { van: 3, tussen: 9, kans: 1.1, klaar: .50, rots: { snel: 34, straal: 1.75, hoog: 1.9, dik: 1.1, stuur: 36 }, balk: { snel: 25, breed: 7.4, hoog: 1.85, y: 1.45, dik: .5 }, plaat: { snel: 19, breed: 7.0, hoog: 2.35, y: 1.15, dik: 1.3 } },
+  // zijn grote aanval met glas, een keer per gevecht (octopusglas.js). over = zoveel leven houd je altijd over, kans = zo lang is hij daarna buiten adem
+  glas: { deel: .6 /* onder dit deel van zijn leven begint hij eraan */, vloer: .4 /* en lager kun je hem niet slaan tot hij zelf razend is geworden: dat stuk van het gevecht komt altijd */, over: 5, kans: 2.5 /* waarvan je de eerste tel nog overeind komt */, woest: 1.5 /* zoveel harder sla je daarna, in je razernij (net als bij de robotspin) */ },
+  pauze: [.08, .25], boos: { pauze: .5, tempo: 1.12 }, // rust tussen twee aanvallen. Is hij razend: kortere rust, en zijn aanvallen gaan zoveel sneller
+  schade: { zweep: 13, klap: 20, zwiep: 12, steek: 11, roffel: 9, schok: 18, kristal: 14, knijp: 4, smijt: 15, puin: 15, glas: 50 /* de helft van je leven */ },
+  weg: { zweep: [5.5, 3], klap: [5.5, 3.2], zwiep: [4.5, 2.8], steek: [5, 2.8], roffel: [3.4, 2.4], schok: [8, 4], kristal: [5, 3.6], smijt: [9.5, 3.4], puin: [6.5, 3.4], glas: [-3.2, 0] /* naar voren, en niet de lucht in */ }, // hoe hard je dan weg vliegt en hoe hoog
+  wankel: 1.3, na: .7,                                     // zo lang is hij van slag als je precies op tijd blokt, en zo lang wacht hij nadat je van hem af sprong
+  // de kristallen: hij wijst naar je en schiet ze achter elkaar op je af, en ze ontploffen meteen. mik = zo lang volgt de schaduw je al voor de eerste inslag. jaag = zo hard komt die achter je aan (m/s). Hij mikt op raak, ook als je rent. Alleen na een dash (na = zo lang telt die nog) of in je sprint (harder dan vlug) is hij net te laat: dan slaat het vlak achter je hielen in, net = zoveel meter buiten de rand van de knal, buig = zo hard stuurt een kristal in de lucht nog bij.
+  // raam = zoveel tellen voor de inslag staat de plek vast, en hij rekent erop dat je zoveel van je vaart houdt (voor, m/s). snel = hoe hard ze vliegen (m/s), vlucht = hoe lang minstens en hooguit, straal en hoog = hoe wijd ze ontploffen
+  kristal: { mik: .75, jaag: 30, voor: 5, na: .42, vlug: 10, net: .45, buig: 40, raam: .30, snel: 60, vlucht: [.08, .22], straal: 2.0, hoog: 2.6, tussen: 14, van: 1.5 },
+  praat: 3.2, razend: [2.36, 4.76],                        // zo lang staat hij trots voor je als je binnenkomt. Wordt hij razend (nadat jij razend werd): vanaf wanneer hij om zich heen slaat, en tot wanneer. De eerste klap valt .92 later, precies op "ENOUGH!"
+  // de omhelzing: twee tentakels zwaaien van buiten naar binnen om je heen. aan, in = zo dichtbij stormt hij, en daar begint dan de clip. mik = tot dan draait hij nog mee. Tussen zijn tentakels ben je gepakt: breed = opzij, diep = voor hem uit, hoog = tot zo hoog. sluit = hoe snel ze dichtgaan
+  // Wegrennen, springen en dashen helpen niet: tot ze dicht zijn glijdt hij met je mee (volg = hoe snel hooguit, keer = hoe snel hij dan draait, bij = zo dichtbij wil hij je). Alleen rollen: dan ga je eronderdoor. onder = zo lang staat hij daarna met lege armen
+  // druk = zo vaak drukken om los te komen (op de helft laat een tentakel los, op het eind de andere), zak = zoveel tikken per tel zakt het weer. rondes = zo vaak knijpt hij heen en weer voor hij je wegsmijt, los = schade als je jezelf lossnijdt, suf = zo lang is hij dan versuft
+  greep: { tot: 4.4, aan: 7, in: .16, mik: .74, zwaai: [1.04, 1.72] /* dan komt eerst zijn linker en dan zijn rechter tentakel over je heen (VT in octopus_beweeg.py) */, T: 2.6, breed: 1.9, diep: 4.0, hoog: 4, tempo: .74, sluit: .70, volg: 20, keer: 8, bij: 1.8, onder: 1.0, mis: .30, tussen: 8, druk: 13, zak: .9, rondes: 3, los: 34, suf: 2.8 },
+  // na het gooien is zijn geest leeg: zo lang laadt hij op (duur), en zolang zweeft er een kristal los bij zijn hoofd (open). Heb jij het te pakken, dan komt hij hooguit zo lang niet op gang (na)
+  laad: { duur: 3.5, open: [.25, 3.2], na: 5 },
+  // het gestolen kristal. plek = waar het zweeft (naast zijn hoofd). Op de grond geslagen: schade, hoe ver de knal komt en hoe lang hij versuft is. worp = als je het gooit. breekt = zo hard moet het ergens tegenaan komen (m/s), ligt = zo lang blijft het liggen
+  buit: { gewicht: 12, plek: [1.25, 3.75, .95], schade: 140, straal: 5.6, suf: 3.4, worp: 60, worpStraal: 2.8, worpSuf: 1.3, breekt: 5.5, ligt: 5 }
+};
 // slinger je iets kleins rond terwijl er een wakkere muis in de buurt is, dan gaat het wijd en laag rond en blijven ze erbuiten
 export const RING = {
   bij: 10, straal: 2.2, hoog: .42, in: .45, traag: .30,    // vanaf hoe dichtbij, hoe wijd en hoe hoog het draait, hoe lang de overgang duurt, en hoeveel trager het dan draait
@@ -81,7 +122,9 @@ export const PRIK = {
 export const KWAK = {
   schade: 50, op: .20, neer: .14, vast: .14, terug: .26,   // uithalen, slaan, blijven zitten en overeind
   ver: 1.02, min: .45, snel: 60,                           // zo ver voor zijn voeten komt het neer, minstens zo ver, en zo hard mag het hooguit gaan
-  plat: .8, wak: .45                                       // zo lang blijft het plat liggen voor het uit elkaar valt, en zo snel veert het weer op als het nog leeft
+  plat: .8, wak: .45,                                      // zo lang blijft het plat liggen voor het uit elkaar valt, en zo snel veert het weer op als het nog leeft
+  // met het kristal van de octopus: hetzelfde, maar met een lang touw en al zijn kracht. De eerste rij is dezelfde als hierboven. naar = zo dicht bij de baas slaat hij hem naar de baas toe
+  zwaar: { op: .60, neer: .17, vast: .32, terug: .44, ver: 4.6, min: 1.3, snel: 150, naar: 14 }
 };
 export const MUUR = { p: [-55, 2, -69], s: [8, 4, 1.2] };  // de muur in zijn cirkel: midden en maten
 export const WORP = { klein: 20, middel: 50, snel: 6 };    // een los voorwerp tegen een robot: schade per soort, en vanaf welke snelheid

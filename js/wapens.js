@@ -11,6 +11,7 @@ export const WapenRegels = {
   // midden in een aanval, hangend aan het zwaard of met iets aan het touw: dan wacht hij tot dat klaar is. Aan een ring kan het wel
   wapenVrij() { const h = this.haak; return !this.slag && !this.steek && !this.aanval && !this.klap && (!h || h.st === 'mis' || h.st === 'vast' && h.soort === 'punt'); },
   stapWapen(dt, i) {
+    /* zijn zwaard hangt aan zijn riem omdat hij met iemand praat (heldlijf.js): wil je slaan, dan trekt hij het eerst, en de slag komt er meteen achteraan (slag.js wacht erop) */ if (this.praatWeg && i.slaan1) { this.praatWeg = false; this.wapenWil = null; if (this.wapen === 'vuisten') { this.wapen = 'zwaard'; this.wapenT = WISSEL.T; this.ev.push({ t: 'wapen', naar: 'zwaard', vlug: true }); } } else if (this.praatWeg && i.wapen1) this.praatWeg = false;
     this.wapenT = Math.max(0, (this.wapenT || 0) - dt); if (i.wapen1 && !this.bomKies(i.wapen1)) { const nu = this.wapenWil || this.wapen, wil = i.wapen1 === 'vorig' ? (nu !== this.wapen ? this.wapen : this.wapenVorig && this.wapenVorig !== this.wapen ? this.wapenVorig : WAPENS.find(w => w.id !== this.wapen).id) : i.wapen1; this.wapenWil = wil === this.wapen ? null : wil; }
     if (this.wapenWil && this.wapenT <= 0 && this.wapenVrij()) { this.wapenVorig = this.wapen; this.wapen = this.wapenWil; this.wapenWil = null; this.wapenT = WISSEL.T; this.ev.push({ t: 'wapen', naar: this.wapen }); }
   }

@@ -7,6 +7,7 @@ import { KANONPLEK, RAND, VLOER, ZIT } from './dakspul.js';
 import { KUIP } from './kanon.js';
 import { randStand } from './missiehouding.js';
 import { OP, randOp } from './randop.js';
+import { NEER, randNeer } from './randneer.js';
 import { TEKST } from './missietekst.js';
 import { kl, lu } from './deelgeluid.js';
 const G = Math.PI / 180, zacht = (k, dt) => 1 - Math.exp(-k * dt), kort = a => Math.atan2(Math.sin(a), Math.cos(a)), KY = KANONPLEK.yaw;
@@ -15,13 +16,13 @@ const KUS = v3(ZIT.x + .80, RAND + .150, 28.02), NAAST = v3(ZIT.x + .06, RAND + 
 // de badkuip van het kanon, en waar je staat voor je erin springt (dezelfde plek als in kanonmik.js)
 const opK = (x, z, y = 0) => v3(KANONPLEK.x + Math.cos(KY) * x + Math.sin(KY) * z, VLOER + y, KANONPLEK.z - Math.sin(KY) * x + Math.cos(KY) * z), TOBBE = opK(KUIP.x, KUIP.z, 1.1), NAASTK = opK(2.02, -1.30);
 // ---- het schip komt eraan, maar heel langzaam: tot je in het kanon zit blijft hij boven de daken aan de overkant hangen ----
-export function nadert(t) { const x = 31 + 10 * Math.sin(.36 * t + .5) * glad(1, 10, t), z = 150 + 165 * Math.exp(-t / 4.6) - 16 * glad(14, 70, t), y = 39 + 19 * Math.exp(-t / 5.5) + 1.8 * Math.sin(.62 * t); return { p: [x, y, z], yaw: Math.PI - Math.atan2(KANONPLEK.x - x, z - KANONPLEK.z) + .24 * Math.sin(.36 * t + 2.0), pitch: .08 + .03 * Math.sin(.5 * t), roll: -.16 * Math.cos(.36 * t + .5) * glad(1, 10, t) }; }
+/* tussen de torens door, en dan boven de daken waar hij echt boven past (tests/schipruimte.mjs) */ export function nadert(t) { const x = 32 - 6 * glad(0, 2.6, t) + 13 * glad(5.5, 11, t) + 7 * Math.sin(.36 * t + .5) * glad(6, 13, t), z = 138 + 177 * Math.exp(-t / 4.6) - 12 * glad(14, 70, t), y = 51.5 + 15 * Math.exp(-t / 8) + 1.6 * Math.sin(.62 * t); return { p: [x, y, z], yaw: Math.PI - Math.atan2(KANONPLEK.x - x, z - KANONPLEK.z) + .24 * Math.sin(.36 * t + 2.0), pitch: .08 + .03 * Math.sin(.5 * t), roll: -.16 * Math.cos(.36 * t + .5) * glad(1, 10, t) }; }
 const rij = q => [...q.p, q.yaw, q.pitch, q.roll];
 // Kling jaagt je op, tellen na de film. Daarna om en om de laatste twee
 const JAAG = [7, 15, 25], WEER = 11;
 
 export class WachtRand {
-  constructor(deel) { this.d = deel; this.S = deel.S; this.st = 'los'; this.b = { p: v3() }; this.q = v3(); this.van = v3(); this.t = 0; this.rol = 0; this.kant = 1; this.opU = null; this.aT = null; this.droogK = this.droogW = 0; }
+  constructor(deel) { this.d = deel; this.S = deel.S; this.st = 'los'; this.b = { p: v3() }; this.q = v3(); this.van = v3(); this.t = 0; this.rol = 0; this.kant = 1; this.opU = null; this.inU = null; this.aT = null; this.droogK = this.droogW = 0; }
   get zit_() { return this.st !== 'los'; }
 
   // ---------------- Kling op zijn kussen ----------------
@@ -30,7 +31,7 @@ export class WachtRand {
   // hij komt los van zijn kussen. Zijn veer in kling.js brengt hem naar waar hij dan hoort te hangen
   sta() { if (this.st === 'los') return; const k = this.S.kling; this.st = 'los'; if (k.baan === this.b) k.baan = null; k.gas = 0; k.kantel = 0; if (this.kijkt_) { k.kijkt = null; this.kijkt_ = false; } this.sp = null; k.v?.set(0, 1.1, 0); }
   // alles weg (stoppen in stadmissie.js)
-  los() { this.sta(); this.aT = null; this.opU = null; this.droog(0, true); if (this.S.kling.wijst && this.wijst_) this.S.kling.wijst = null; this.wijst_ = false; }
+  los() { this.sta(); this.aT = null; this.opU = this.inU = null; this.droog(0, true); if (this.S.kling.wijst && this.wijst_) this.S.kling.wijst = null; this.wijst_ = false; }
   // twee keer stuiteren op het kussen naast hem, en weer terug: kom zitten
   tik() { if (this.st === 'zit' && !this.sp && this.zT > .6) this.sp = { t: 0, n: 0 }; }
   // waar hij heen kijkt zolang hij zit: 'held', 'lucht', 'ver', 'naast', of null = gewoon (wie er praat)
@@ -58,19 +59,25 @@ export class WachtRand {
   }
 
   // ---------------- gaan zitten, en weer opstaan ----------------
-  // de houding van de held op de rand. opU = null: hij zit. Anders hoe ver hij is met opstaan (randop.js); achterstevoren is gaan zitten
+  // de houding van de held op de rand. Hij zit, tenzij inU er is = hoe ver hij is met gaan zitten (randneer.js), of opU = met opstaan (randop.js)
   pose() {
-    const { d } = this, h = this.S.held; d.zitT = 0; d.zitW = 1; d.lachK = d.lachW = 0; d.scherpK = d.scherpW = 0; d.krimpK = d.krimpW = 0; d.sch = null; d.kh = [ZIT.yaw / G, -18]; this.opU = null; this.opV = 0; this.kalm = 0;
-    const c = { p: [ZIT.rand.x, ZIT.rand.y, ZIT.rand.z], yaw: ZIT.yaw / G, w: () => d.zitW, lach: () => d.lachK, scherp: () => d.scherpK, kijk: () => d.kh, schater: () => d.sch, vloer: ZIT.y, sta: [ZIT.x, ZIT.z], kalm: () => this.kalm }; h.vlucht = { missie: true, af: d.OFF, tijd: () => d.zitT || 0, stand: t => this.opU === null ? randStand(t, c) : randOp(this.opU, t, c) };
+    const { d } = this, h = this.S.held; d.zitT = 0; d.zitW = 1; d.lachK = d.lachW = 0; d.scherpK = d.scherpW = 0; d.krimpK = d.krimpW = 0; d.sch = null; d.kh = [ZIT.yaw / G, -18]; this.opU = this.inU = null;
+    const c = { p: [ZIT.rand.x, ZIT.rand.y, ZIT.rand.z], yaw: ZIT.yaw / G, w: () => d.zitW, lach: () => d.lachK, scherp: () => d.scherpK, kijk: () => d.kh, schater: () => d.sch, vloer: ZIT.y, sta: [ZIT.x, ZIT.z] }; h.vlucht = { missie: true, af: d.OFF, tijd: () => d.zitT || 0, stand: t => this.inU !== null ? randNeer(this.inU, t, c) : this.opU === null ? randStand(t, c) : randOp(this.opU, t, c) };
   }
-  gaZitten() { this.opU = OP.T - .02; this.opV = -.78; this.kalm = 1; this.d.kijkY = OP.yaw * G; }
-  staOp() { if (this.opU !== null) return; this.opU = 0; this.opV = 1; this.kalm = 0; this.omKijk(); }
+  gaZitten() { this.inU = 0; this.d.kh = [ZIT.yaw / G + 20, -42]; if (this.S.fig) this.S.fig.capeWis = 2; }
+  staOp() { if (this.opU !== null) return; this.inU = null; this.opU = 0; this.omKijk(); }
   // zijn eigen lijf staat al met zijn rug naar het kanaal, half naar het kanon
   omKijk() { const h = this.S.held, y = this.d.hoek(OP.yaw * G); this.d.kijkY = OP.yaw * G; h.kijk = { x: Math.sin(y), z: Math.cos(y) }; h.front = { ...h.kijk }; }
   // elk beeld in een film op de rand
   lijfStap(dt) {
-    if (this.opU === null) return; const { S, d } = this, u0 = this.opU; this.opU += this.opV * dt; if (this.opV < 0 && this.opU <= .02) { this.opU = null; d.kijkY = ZIT.yaw; return; } const u = this.opU = Math.min(OP.T, this.opU);
-    /* zijn hoofd: eerst nog naar wat hij hoort, dan om met zijn lijf mee en naar het kanon */ if (this.opV > 0) { const k = Math.min(1, u / .3), w = glad(.62, 1.35, u); d.kh = [mix(mix(d.kh[0], -4, .16 * k), -241, w), mix(mix(d.kh[1], 13, .16 * k), 4, w)]; if (u0 < .10 && u >= .10) kl(S, 'H11', .30, {}); if (u0 < OP.neer && u >= OP.neer) { kl(S, 'H06', .55, {}); } if (u0 < 1.5 && u >= 1.5) kl(S, 'H11', .22, { toon: 1.1 }); } else { const y = mix(ZIT.yaw / G, OP.yaw, glad(.25, 1.2, u)); d.kh = [y, -16]; if (u0 >= 1.0 && u < 1.0) kl(S, 'H11', .24, { toon: .92 }); }
+    if (this.inU !== null) this.neerStap(dt); if (this.opU === null) return; const { S, d } = this, u0 = this.opU, u = this.opU = Math.min(OP.T, u0 + dt);
+    /* zijn hoofd: eerst nog naar wat hij hoort, dan om met zijn lijf mee en naar het kanon */ { const k = Math.min(1, u / .3), w = glad(.62, 1.35, u); d.kh = [mix(mix(d.kh[0], -4, .16 * k), -241, w), mix(mix(d.kh[1], 13, .16 * k), 4, w)]; if (u0 < .10 && u >= .10) kl(S, 'H11', .30, {}); if (u0 < OP.neer && u >= OP.neer) { kl(S, 'H06', .55, {}); } if (u0 < 1.5 && u >= 1.5) kl(S, 'H11', .22, { toon: 1.1 }); }
+  }
+  // gaan zitten: hij kijkt waar hij stapt, even naar Kling, naar de diepte, en dan voor zich uit
+  neerStap(dt) {
+    const { S, d } = this, u0 = this.inU, u = this.inU += dt, y = ZIT.yaw / G, op = m => u0 < m && u >= m, a = glad(.36, .66, u) * (1 - glad(1.0, 1.3, u)), n = glad(1.0, 1.3, u) * (1 - glad(1.9, 2.5, u)); d.kh = [y + 20 * (1 - glad(.1, .4, u)) + 76 * a, mix(mix(mix(-42, -18, glad(.2, .6, u)), -34, a), -46, n)];
+    if (op(.02)) kl(S, 'H11', .24, { toon: .92 }); if (op(NEER.op)) kl(S, 'H06', .30, { toon: 1.05 }); if (op(NEER.voor)) kl(S, 'H06', .24, { toon: 1.15 }); if (op(1.1)) kl(S, 'H11', .20, { toon: 1.05 }); if (op(NEER.plof)) kl(S, 'M47', .34, { toon: .55, van: .12, pos: d.wer(v3(ZIT.rand.x, ZIT.rand.y, ZIT.rand.z), v3()), ver: 6 });
+    if (u >= NEER.T) this.inU = null;
   }
 
   // ---------------- een droge blik ----------------
@@ -80,22 +87,22 @@ export class WachtRand {
   // ---------------- het schip komt ----------------
   // Pinch hangt aan de straal, en Kling hoort iets. In de film staat de held op, daarna doe je het zelf
   alarm() {
-    const { S, d } = this; d.naar('alarm'); d.gidsStil(true); d.uur = .55; d.stad.stad.licht(.55); d.scNaar('hok'); d.schip.heel?.(); d.schip.toon(true); this.sta(); this.aT = 0; this.spT = 0; this.jT = null; this.zei = 0; this.rent = 0; this.vaar(0); this.zetRand(); this.pose(); S.praat.wis?.();
+    const { S, d } = this; d.naar('alarm'); d.gidsStil(true); d.uur = .55; d.stad.stad.licht(.55); d.scNaar('hok'); d.schip.heel?.(); d.schip.toon(true); this.sta(); this.aT = 0; this.bang_ = false; this.spT = 0; this.jT = null; this.zei = 0; this.rent = 0; this.vaar(0); this.zetRand(); this.pose(); S.praat.wis?.();
     d.gesprek('alarm', TEKST.alarm, { eerst: 'pinchhoog', na: .001 /* geen zwaai dwars door het kanon heen: meteen achter hem */, kling: q => this.klingVlucht(q), klaar: () => { this.jT = 0; this.wijst_ = false; /* niet opnieuw neerzetten: dan springt Kling weer naast hem */ this.omKijk(); if (S.fig) S.fig.capeWis = 2; d.kamNa = 3; d.shotNa = Math.atan2(TOBBE.x - ZIT.x, TOBBE.z - ZIT.z) - d.kijkY; } });
   }
   zetRand() { const { S, d } = this, h = S.held; if (h.wapen !== 'vuisten' && h.wapen !== 'zwaard') h.wapen = 'zwaard'; d.zetHeld({ x: ZIT.x, y: ZIT.y, z: ZIT.z, yaw: ZIT.yaw }); d.kijkY = ZIT.yaw; }
   // eerst hangt hij naast hem, dan schiet hij weg naar het kanon
-  klingVlucht(q) { const d = this.d, r = glad(0, 1.25, this.rent || 0); d.klingRand(q); if (r > 0) { const T_ = TOBBE; q.set(mix(q.x, T_.x - .3, r), mix(q.y, T_.y + .75, r) + .5 * Math.sin(Math.PI * r), mix(q.z, T_.z + .4, r)); } return q; }
+  klingVlucht(q) { const d = this.d, r = glad(0, 1.25, this.rent || 0); d.klingRand(q); /* bang: dichter bij hem */ this.bijK = this.bang_ ? Math.min(1, (this.bijK || 0) + .012) : 0; if (this.bijK) { const b = .24 * glad(0, 1, this.bijK); q.x += (ZIT.rand.x - q.x) * b; q.z += (ZIT.rand.z - q.z) * b; } if (r > 0) { const T_ = TOBBE; q.set(mix(q.x, T_.x - .3, r), mix(q.y, T_.y + .75, r) + .5 * Math.sin(Math.PI * r), mix(q.z, T_.z + .4, r)); } return q; }
   vaar(dt) { const { S, d } = this, q = nadert(this.aT), sch = d.schip; sch.zet(q.p, q.yaw, q.pitch, q.roll); if (dt) sch.stap(dt, S.camera); const w = d.wer(sch.P, this.sw ??= v3()), a = glad(0, 5, this.aT); /* je hoort hem voor je hem ziet */ lu(S, 'M27', .95 * mix(.30, 1, a), { pos: w, ver: mix(170, 110, a), vlug: .4 }); }
   // de film: wat er op welk moment gebeurt
   gebeurt(w) {
-    const { S, d } = this, k = S.kling; if (w === 'gazit') { this.gaZitten(); this.kijk('voor'); } else if (w === 'samen') { this.kijk('ver'); } else if (w === 'pinchkomt') { this.kijk(null); d.pinchBegin(); } else if (w === 'stil') { this.kijk('ver'); } else if (w === 'gluur') { /* hij kijkt even opzij, en gauw weer weg */ this.kijk('held'); this.glT = .9; } else if (w === 'fluit') this.kijk('lucht'); else if (w === 'betrapt') { this.kijk('held'); this.glT = .55; this.naGl = 'lucht'; k.voel('gewoon', 1); } else if (w === 'sorry') this.kijk(null); else if (w === 'ja') this.kijk('voor'); else if (w === 'opstijg') { this.sta(); k.voel('blij', 4); k.kijkt = this.punt('voor'); }
+    const { S, d } = this, k = S.kling; if (w === 'gazit') { this.gaZitten(); this.kijk('held'); } else if (w === 'samen') { this.kijk('ver'); } else if (w === 'pinchkomt') { this.kijk(null); d.pinchBegin(); } else if (w === 'stil') { this.kijk('ver'); } else if (w === 'gluur') { /* hij kijkt even opzij, en gauw weer weg */ this.kijk('held'); this.glT = .9; } else if (w === 'fluit') this.kijk('lucht'); else if (w === 'betrapt') { this.kijk('held'); this.glT = .55; this.naGl = 'lucht'; k.voel('gewoon', 1); } else if (w === 'sorry') this.kijk(null); else if (w === 'ja') this.kijk('voor'); else if (w === 'opstijg') { this.sta(); k.voel('blij', 4); k.kijkt = this.punt('voor'); }
     else if (w === 'tik') { this.kijk('held'); this.tik(); }
-    else if (w === 'maan') { this.droog(1); k.voel('blij', 4); k.kijkt = this.punt('voor'); } else if (w === 'maanaf') this.droog(0); else if (w === 'brom') { k.voel('bang', 4); } else if (w === 'schip') { k.voel('bang', 6); this.kNaar = 'schip'; } else if (w === 'opstaan') { this.staOp(); } else if (w === 'jaag') { this.rent = .001; k.voel('bang', 5); } else if (w === 'klingzit') { this.sta(); this.zit(); d.gezien.add('wachthier'); this.tikT = -1; }
+    else if (w === 'maan') { this.droog(1); k.voel('blij', 4); k.kijkt = this.punt('voor'); } else if (w === 'maanaf') this.droog(0); else if (w === 'brom') { this.bang_ = true; k.voel('bang', 4); } else if (w === 'schip') { k.voel('bang', 6); this.kNaar = 'schip'; } else if (w === 'opstaan') { this.staOp(); } else if (w === 'jaag') { this.rent = .001; k.voel('bang', 5); } else if (w === 'klingzit') { this.sta(); this.zit(); d.gezien.add('wachthier'); this.tikT = -1; }
   }
   // ---- elk beeld na de film: jij rent, het schip wacht, en Kling jaagt je op ----
   jaag(dt, p) {
-    const { S, d } = this, k = S.kling; this.aT += dt; this.vaar(dt); if (this.rent > 0) this.rent += dt; if (d.f) { this.lijfStap(dt); if (this.opU === null) { /* zijn hoofd: naar Kling, en dan de lucht in */ const s = this.kNaar === 'schip', n = s ? nadert(this.aT).p : d.kijkNaar === 'pinch' ? [d.pp?.x ?? 32, -7, 66] : d.wer2(k.p).toArray(), dx = n[0] - ZIT.x, dz = n[2] - ZIT.z, u = zacht(s ? 9 : 4.5, dt); d.kh = [mix(d.kh[0], ZIT.yaw / G + klem(kort(Math.atan2(dx, dz) - ZIT.yaw) / G, -78, 78), u), mix(d.kh[1], klem(Math.atan2(n[1] - ZIT.y - .95, Math.hypot(dx, dz)) / G, -42, 25), u)]; } if (d.zitT !== null) d.zitT += dt; /* hij staat: meteen jouw beurt, ook als Kling nog roept (zijn zin loopt door) */ if (this.opV > 0 && this.opU > OP.T - .24 && this.rent > 0 && d.f?.naam === 'alarm') { S.praten.q = null; d.f.T = d.f.t; } return; }
+    const { S, d } = this, k = S.kling; this.aT += dt; this.vaar(dt); if (this.rent > 0) this.rent += dt; if (d.f) { this.lijfStap(dt); if (this.opU === null && this.inU === null) { /* zijn hoofd: naar Kling, en dan de lucht in */ const s = this.kNaar === 'schip', n = s ? nadert(this.aT).p : d.kijkNaar === 'pinch' ? [d.pp?.x ?? 32, -7, 66] : d.wer2(k.p).toArray(), dx = n[0] - ZIT.x, dz = n[2] - ZIT.z, u = zacht(s ? 9 : 4.5, dt); d.kh = [mix(d.kh[0], ZIT.yaw / G + klem(kort(Math.atan2(dx, dz) - ZIT.yaw) / G, -78, 78), u), mix(d.kh[1], klem(Math.atan2(n[1] - ZIT.y - .95, Math.hypot(dx, dz)) / G, -42, 25), u)]; } if (d.zitT !== null) d.zitT += dt; /* hij staat: meteen jouw beurt, ook als Kling nog roept (zijn zin loopt door) */ if (this.opU > OP.T - .24 && this.rent > 0 && d.f?.naam === 'alarm') { S.praten.q = null; d.f.T = d.f.t; } return; }
     /* van het dak gesprongen: dan sta je weer bij de rand */ if (p.y < VLOER - 2.2) { if ((this.valT = (this.valT || 0) + dt) > .35) { this.valT = 0; d.zetHeld({ x: ZIT.x, y: ZIT.y, z: ZIT.z - .3, yaw: OP.yaw * G }); d.kijkY = OP.yaw * G; d.kamNa = 3; d.shotNa = Math.atan2(TOBBE.x - ZIT.x, TOBBE.z - ZIT.z) - d.kijkY; } return; } this.valT = 0;
     this.jT += dt; if (!this.wijst_ || !k.wijst) { this.wijst_ = true; k.kijkt = null; k.wijs(d.wer(v3(TOBBE.x, TOBBE.y + .55, TOBBE.z)), 60, .42, 'plat'); /* vanaf waar hij is, niet eerst weer naast de held */ k.wijst.van = k.p.clone(); } if (!(k.stemT > .1)) { k.stem = 'bang'; k.stemT = 1; }
     const n = this.zei, wacht = n < JAAG.length ? JAAG[n] : JAAG.at(-1) + WEER * (n - JAAG.length + 1); if (this.jT > wacht && d.vrij()) { this.zei++; this.roep(n < 3 ? n : 2 - n % 2); }
@@ -117,7 +124,7 @@ export class WachtRand {
 const ZY = ZIT.yaw, zr = (v, z, h) => [ZIT.rand.x + Math.sin(ZY) * v + Math.cos(ZY) * z, ZIT.rand.y + h, ZIT.rand.z + Math.cos(ZY) * v - Math.sin(ZY) * z];
 export const WACHTSHOT = {
   /* Kling gaat zitten, en kijkt naar je om */ kussenland: (m, u) => [[44.72 - .03 * u, RAND + .95, 30.25], [43.42, RAND + .22, 27.95], 40], kussenkom: (m, u) => [[44.42, RAND + .60, 26.72], [43.42, RAND + .19, 28.05], 41],
-  /* de held gaat zitten */ gazit: (m, u) => [zr(2.75 - .03 * u, 1.75 - .05 * u, .78), zr(-.10, .22, .25), 42], /* samen: recht van voren, en dan van achteren, met de stad erachter */ samen: (m, u) => [zr(3.1 - .05 * u, .40, .42), zr(0, .40, .30), 34], samenver: (m, u) => [zr(-3.1 + .03 * u, .46, 1.02), zr(8, .30, -.35), 44],
+  /* de held gaat zitten */ gazit: (m, u) => [zr(2.75 - .03 * u, 1.75 - .05 * u, .78), zr(-.10, .22, .25), 42], /* samen: recht van voren */ samen: (m, u) => [zr(3.1 - .05 * u, .40, .42), zr(0, .40, .30), 34],
   /* de stilte: van heel ver, dan dichterbij */ stiltever: (m, u) => [zr(9.4, 1.3 - .05 * u, 2.1), zr(0, .42, .35), 17], stilte: (m, u) => [zr(2.40 - .03 * u, .42, .44), zr(0, .42, .42), 35], stilteachter: (m, u) => [zr(-2.5 + .03 * u, .40, .92), zr(5, .40, -.15), 40],
   /* de held en Kling op zijn kussen samen: hij kijkt opzij, en je ziet allebei hun gezichten */ /* ruim: zijn haar blijft onder de zwarte balk */ heldzit: (m, u) => [zr(1.95 - .02 * u, .92, .68), zr(-.10, .37, .45), 37],
   /* Kling op zijn kussen, van de kant van de held */ klingzit: (m, u) => { const k = m.lok(m.S.kling.p, m._ks ??= v3()); return [[k.x - .56, k.y + .20, k.z + .80 - .01 * u], [k.x - .04, k.y + .045, k.z], 38]; }, fluitdicht: (m, u) => [zr(2.10 - .03 * u, .86, .38), zr(0, .52, .40), 38],

@@ -1,6 +1,7 @@
 // Alles wat er in de klas van Don gezegd wordt (plek 'plan'). Een zin: [wie, zin, gebaren]. gebaren = [vanaf welk woord, wat hij dan doet], met dezelfde namen als in kooitekst.js en kroegtekst.js.
 // De nummers en hoe de zinnen klinken staan in docs/delen/missie.md: DM, PM, SM, VM, HM en KM 1 tot 39, en 122. Verander je hier een zin, dan verliest hij straks zijn stem.
 // kijk = een naam uit PUNT in planspel.js: held, don, pinch, sledge, vinnie, bord (waar het om gaat op het plan), kaart, deur. Dons rechterhand houdt een hengel vast: 'stokwijs' wijst ermee, 'stokgrond' zet hem als een staf op de grond, 'stokrust' legt hem over zijn schouder. Die houdingen, en 'vraag' (Pinch), 'schrijf', 'vinger' en 'tafel' (Sledge) en 'over' (Vinnie), staan in EIGEN in planspel.js.
+import { nog } from './gezichtja.js';
 const NUL = [0, 0, 0];
 export const RUST = {
   don: { gez: 'gemeen', L: 'sigrust', R: 'stokgrond', kop: [.06, 0, 0], lijf: 0, kijk: 'held' },
@@ -22,7 +23,7 @@ export const Z = {
   SM167: ['sledge', '...Standing in front of a board.', [['...', { gez: 'denkt', R: 'tafel', kop: [.02, 0, .12], kijk: 'don' }], ['Standing', { gez: 'trots', lijf: [-.10, 0, 0], kop: [-.14, 0, 0], kijk: 'don' }]]],
   /* je komt samen met Vinnie boven (kroegboven.js), en hij meldt je aan */ VM194: ['vinnie', 'Here he isss, bosss. Only ssslightly dented.', [['Here', { gez: 'beleefd', L: 'rug', R: 'bied', kijk: 'don', nader: 0, kop: [.06, 0, .08] }], ['Only', { gez: 'sluw', kijk: 'held', R: 'rug', kop: [0, 0, -.10] }]]],
   VM168: ['vinnie', 'Sssit, my friend. The sssooner he ssstarts, the sssooner it isss over.', [['Sssit', { gez: 'verveeld', R: 'schouder', kijk: 'held', kop: [0, 0, .08] }], ['The sssooner', { gez: 'walging', R: 'das', kijk: 'don', kop: [-.04, 0, -.08] }]]],
-  PM169: ['pinch', 'I got a job today! A big one! Nobody wants to tell me what it is!', [['I got', { gez: 'wauw', L: 'loop', R: 'loop', kop: [-.12, 0, 0], kijk: 'held' }], ['A big', { gez: 'trots', L: 'hap', R: 'hap', stoer: 1 }], ['Nobody', { gez: 'stoer', L: 'klein', R: 'klein', kop: [-.06, 0, .12], stoer: 0 }]]],
+  PM169: ['pinch', 'I got a job today! A big one! Nobody wants to tell me what it is!', [['I got', { gez: 'wauw', L: 'loop', R: 'loop', kop: [-.12, 0, 0], kijk: 'held' }], ['A big', { gez: 'trots', L: 'hap', R: 'hap', stoer: 1 }], ['Nobody', { gez: 'stoer', L: 'klein', R: 'klein', kop: [-.06, 0, .12], stoer: 0 }], /* heel even twijfelt hij: hij is het aas */ ['what it', { gez: nog('pinch', 'denkt', 'dom'), kop: [.02, 0, .16] }]]],
   KM171: ['kling', 'Psst. Sit down. The tiny one is yours.'],
   HM02: ['held', 'Is that supposed to be me?'],
   VM03: ['vinnie', 'I drew the cape. The foldsss took me an hour.', [['I drew', { gez: 'beleefd', R: 'borst', kijk: 'held', kop: [0, 0, .10] }], ['The foldsss', { gez: 'proeft', R: 'toppen', kijk: 'bord', kop: [-.06, 0, -.10], nader: .15 }]]],
@@ -34,7 +35,7 @@ export const Z = {
   PM09: ['pinch', 'I am the most important part!', [['I am', { gez: 'wauw', L: 'klein', R: 'klein', kop: [-.12, 0, 0], kijk: 'don' }], ['important', { gez: 'trots', L: 'hap', R: 'hap', kop: [-.16, 0, .08], stoer: 1 }]]],
   SM10: ['sledge', 'Boss. Is this on the test?', [['Boss', { gez: 'denkt', L: 'tafel', R: 'vinger', lijf: [0, 0, .04], kop: [.04, 0, 0], kijk: 'don' }], ['test', { gez: 'bot', kop: [.05, 0, .10] }]]],
   DM11: ['don', 'There is no test, Sledge!', [['There', { gez: 'woest', R: 'stokrust', L: 'vuist', lijf: .12, kop: [.08, 0, 0], kijk: 'sledge', rood: .8, tril: .5 }], ['Sledge', { gez: 'woest', lijf: .16, rood: 1 }]]],
-  SM12: ['sledge', '...I studied.', [['I studied', { gez: 'sip', L: 'tafel', R: 'laagneer', lijf: [.12, 0, 0], kop: [.12, 0, .10], kijk: null }]]],
+  SM12: ['sledge', '...I studied.', [['I studied', { gez: nog('sledge', 'gekwetst', 'sip'), L: 'tafel', R: 'laagneer', lijf: [.12, 0, 0], kop: [.12, 0, .10], kijk: null }]]],
   DM13: ['don', 'Step four. You, kid. You shoot that ship out of the sky.', [['Step', { gez: 'wantrouwig', R: 'stokrust', L: 'sigrust', lijf: .12, kop: [.04, 0, 0], kijk: 'held', rood: 0, tril: 0 }], ['You, kid', { gez: 'gemeen', R: 'stokwijs', wijs: 'held', lijf: .20, kop: [.06, 0, .05], kijk: 'held' }], ['You shoot', { gez: 'woest', R: 'stokwijs', lijf: 0, kop: NUL, kijk: 'bord' }]]],
   HM14: ['held', 'With what?'],
   DM15: ['don', 'With the biggest gun on this side of the canal. We built it ourselves. It is already up there, on a roof.', [['With', { gez: 'trots', R: 'stokwijs', L: 'open', lijf: -.05, kop: [-.10, 0, 0], kijk: 'bord' }], ['We built', { gez: 'trots', L: 'borst', kop: [-.12, 0, .06], kijk: 'held' }], ['It is', { gez: 'lach', R: 'stokgrond', L: 'hoog', kop: [-.14, 0, 0], kijk: 'held' }], ['on a roof', { gez: 'trots', L: 'sigrust', kop: [-.06, 0, 0] }]]],
@@ -50,7 +51,7 @@ export const Z = {
   DM22: ['don', 'SLEDGE!', [['SLEDGE', { gez: 'woest', R: 'stokwijs', wijs: 'sledge', L: 'vuist', lijf: .20, kop: [.05, 0, 0], kijk: 'sledge', rood: 1, tril: 1 }]]],
   DM23: ['don', 'That is my business, kid. Yours is a bucket of bolts. A full one.', [['That', { gez: 'sip', L: 'sigrust', R: 'zak', lijf: .05, kop: [.16, 0, 0], kijk: 'neer', rood: 0, tril: 0 }], ['kid', { gez: 'rust', kijk: 'held', kop: [.12, 0, .04] }], ['Yours', { gez: 'gemeen', L: 'sigwijs', lijf: .14, kop: [.10, 0, -.04] }], ['A full', { gez: 'trots', L: 'sigrust', lijf: .10, kop: [.10, 0, .08] }]]],
   HM24: ['held', 'Full to the top.'],
-  DM25: ['don', 'To the top. Don Smolder never breaks a deal.', [['To the', { gez: 'trots', lijf: .20, kop: [.04, 0, 0], kijk: 'held' }], ['never', { gez: 'lach', L: 'borst', kop: [-.04, 0, .10] }]]],
+  DM25: ['don', 'To the top. Don Smolder never breaks a deal.', [['To the', { gez: 'trots', lijf: .30, kop: [.04, 0, 0], kijk: 'held' }], ['never', { gez: 'lach', L: 'borst', kop: [-.04, 0, .10] }]]],
   DM26: ['don', 'Class dismissed. Pinch, go be bait.', [['Class', { gez: 'verveeld', L: 'sigrust', R: 'wuif', lijf: 0, kop: [-.06, 0, 0], kijk: 'held' }], ['Pinch', { gez: 'gemeen', R: 'wuif', L: 'sigwijs', kop: [.05, 0, 0], kijk: 'pinch' }]]],
   PM27: ['pinch', 'On it, boss!', [['On it', { gez: 'trots', L: 'hap', R: 'loop', kop: [-.10, 0, 0], lijf: [-.04, 0], kijk: 'don', stoer: 1 }]]],
   /* tegen de deurpost (planpinch.js) */ PM241: ['pinch', 'Ow!', [['Ow', { gez: 'sip', L: 'kopwrijf', R: 'loop', kijk: null, stoer: 0, snel: 1 }]]],

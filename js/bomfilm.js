@@ -12,10 +12,10 @@ const mix = (a, b, u) => a + (b - a) * u, R = STUN.straal, KR = .126, klem = (x,
 /* alle tabellen hieronder staan in deze tijd. B zelf (wat de rest van het spel ziet) loopt verder uit: zie WACHT */ const B0 = {
   begin: -2.7, rammel: -2.05, los: .52 - Math.sqrt((PIJP.mond + .3) / 10), neer: .52, stuit: [.52, .86, 1.07, 1.19], schrik: .72, stil: 1.55, trager: 2.35, uit: 3.12, piept: 3.70, komt: 4.55, scan: 5.95, om: 6.80, klaar: 7.65, tik: [8.40, 9.00, 9.62], cyaan: 9.86,
   land: 10.78, haal: 11.02, bots: 11.62, voet: 13.05, pak: 14.00, op: 14.85, werp: 15.12, vang: 15.58,
-  trots: 15.80, waar: 18.10, groot: 19.42, krimp: 20.45, schok: [22.15, 22.62, 23.09], handig: 23.62, komtT: 24.55, weg: 24.95, riem: 25.93, hoest: 26.85, kuch: [27.32, 27.62], laden: 28.35, zwaard: 29.95, eind: 31.0
+  trots: 15.80, waar: 18.10, groot: 19.42, krimp: 20.45, schok: [22.15, 22.62, 23.09], handig: 23.62, komtT: 24.55, weg: 24.95, riem: 25.93, hoest: 26.85, kuch: [27.32, 27.62], laden: 28.35, eind: 31.0
 };
-// hier wacht het beeld tot iemand uitgepraat is: [van, tot, zoveel tellen erbij]. Oh, it is broken. Is that safe. A stun bomb. Where do I keep this (twee keer: bij zijn heup, en als hij hem naar Kling uitsteekt). I can make it shrink. Huh, handy. It works, I hope (het kuchen valt op de kuch in de opname). Do not waste it
-export const WACHT = klok([[4.22, 4.50, .55], [7.57, 7.82, .20], [16.45, 17.70, 1.50], [19.03, 19.29, .45], [19.86, 20.26, .55], [20.75, 21.25, .20], [23.70, 24.10, .50], [26.93, 27.26, 1.45], [29.02, 29.50, .90]]), B = WACHT.lijst(B0);
+// hier wacht het beeld tot iemand uitgepraat is: [van, tot, zoveel tellen erbij]. Oh, it is broken (en dan hangt hij even stil voor hij zijn idee krijgt). Is that safe. A stun bomb. Where do I keep this (twee keer: bij zijn heup, en als hij hem naar Kling uitsteekt). I can make it shrink. Huh, handy. It works, I hope (het kuchen valt op de kuch in de opname). Do not waste it
+export const WACHT = klok([[4.22, 4.50, .95], [7.57, 7.82, .20], [16.45, 17.70, 1.50], [19.03, 19.29, .45], [19.86, 20.26, .55], [20.75, 21.25, .20], [23.70, 24.10, .70], [26.93, 27.26, 1.45], [29.02, 29.50, .90]]), B = WACHT.lijst(B0);
 const PLEK = [0, .95], VOET = [.135, -1.415]; // hier ligt hij stil, en hier tikt hij tegen zijn schoen
 // de vloer van de hoop is niet vlak. hoog(x, z) = hoogte van de hoop daar, vanaf zijn voeten
 export let hoog = () => 0; export const zetHoog = f => { hoog = f; };
@@ -48,7 +48,7 @@ function bombaan0(t) {
 
 // ---- Kling ----
 const HEEN = kromme2([[0, .78, 1.52, -1.50], [B0.schrik, .78, 1.53, -1.50], [B0.schrik + .42, .10, 1.36, -2.45], [2.4, .16, 1.38, -2.42], [B0.piept, .20, 1.36, -2.40], [B0.piept + .5, .48, 1.60, -2.12], [B0.komt, .62, 1.56, -1.70], [B0.komt + .7, .50, 1.05, .10], [B0.scan, .30, .74, .42], [B0.klaar, .28, .72, .44], [B0.tik[0] - .30, .24, .46, .72], [B0.tik[0], .165, .325, .84], [B0.tik[0] + .22, .24, .44, .74], [B0.tik[1] - .22, .02, .50, .74], [B0.tik[1], .0, .365, .86], [B0.tik[1] + .22, -.10, .50, .76], [B0.tik[2] - .22, -.20, .44, .80], [B0.tik[2], -.150, .315, .88], [B0.tik[2] + .10, -.48, .62, .70], [9.95, -.46, .70, .72], [10.30, -.10, .95, 1.35], [10.55, 0, .62, 1.62], [B0.land, 0, KR, 1.62]]);
-const NA = kromme2([[B0.bots + .26, 0, KR, 1.20], [B0.bots + .55, .10, .42, 1.10], [12.6, .62, .86, -.10], [B0.voet, .82, 1.02, -.62], [B0.pak, .86, 1.00, -.70], [B0.op, .84, 1.30, -.78], [16.3, .80, 1.40, -.84], [B0.krimp + .2, .78, 1.42, -.86], [21.35, .66, 1.36, -.86], [21.95, .20, 1.24, -1.12], [B0.schok[0], .19, 1.23, -1.13], [B0.schok[0] + .12, .23, 1.25, -1.09], [B0.schok[1], .19, 1.23, -1.13], [B0.schok[1] + .12, .23, 1.25, -1.09], [B0.schok[2], .19, 1.23, -1.13], [B0.schok[2] + .12, .24, 1.26, -1.08], [B0.handig + .1, .46, 1.32, -.94], [24.3, .77, 1.42, -.86], [B0.eind, .78, 1.46, -.92]]);
+const NA = kromme2([[B0.bots + .26, 0, KR, 1.20], [B0.bots + .55, .10, .42, 1.10], [12.6, .62, .86, -.10], [B0.voet, .82, 1.02, -.62], [B0.pak, .86, 1.00, -.70], [B0.op, .84, 1.30, -.78], /* hij hangt dichter bij de held dan eerst: het is zijn eerste cadeau */ [16.3, .74, 1.42, -1.06], [B0.krimp + .2, .73, 1.43, -1.07], [21.35, .62, 1.37, -1.00], [21.95, .20, 1.24, -1.12], [B0.schok[0], .19, 1.23, -1.13], [B0.schok[0] + .12, .23, 1.25, -1.09], [B0.schok[1], .19, 1.23, -1.13], [B0.schok[1] + .12, .23, 1.25, -1.09], [B0.schok[2], .19, 1.23, -1.13], [B0.schok[2] + .12, .24, 1.26, -1.08], [B0.handig + .1, .46, 1.32, -.94], /* achter het hoofd van de held vandaan zolang je zijn riem ziet, en voor It works. I hope. weer dichterbij */ [24.3, .92, 1.34, -.60], [26.05, .92, 1.34, -.60], [26.75, .73, 1.43, -1.06], [B0.eind, .75, 1.46, -1.08]]);
 const terug = 2.02, tegen = PLEK[1] + R + KR - .012;
 export function klingbaan(t_) {
   /* t = waar hij in zijn weg is, t_ = de filmtijd: zweven gaat altijd door */ const t = WACHT.oud(t_); if (t < B0.land) { const p = HEEN(t), k = WACHT.rust(t_); p[0] += .012 * k * Math.sin(t_ * 1.7); p[1] += .025 * k * Math.sin(t_ * 2.6); return { p }; } const r = z => [0, hoog(0, z) + KR, z]; let z = 1.62; if (t < B0.haal) return { p: r(z), tol: 0 }; if (t < B0.bots) { const a = B0.haal + .30; z = t < a ? mix(1.62, terug, glad(B0.haal, a, t)) : mix(terug, tegen, ((t - a) / (B0.bots - a)) ** 2); return { p: r(z), tol: (z - 1.62) / KR }; }
@@ -72,7 +72,6 @@ export const BGREEP = {
   Right: [
     { van: B0.pak, tot: B0.pak + .10, p: bij(B0.pak, B0.pak + .12, [-.82, .10, .10]), v: [.12, -.55, .82], h: [.98, -.12, -.10], in: .42, uit: .22, krom: 34, pool: [.9, .1, -.4] },
     { van: 14.42, tot: B0.riem + .14, op: t => { if (t < B0.vang + .10) { const p = HAND(t); return { p: [p[0] - .05 * R, p[1] - 1.06 * R, p[2] - .02 * R], v: [.10, .10, .99], h: [.08, .98, -.12], pool: [.5, -.8, -.3], krom: 30 }; } const h = hand(t); return { p: h.p, v: h.v, h: h.n.map(x => -x), pool: h.pool, krom: t < B0.riem ? mix(30, 66, glad(1, KLEIN, h.M.k)) : mix(66, 18, glad(B0.riem, B0.riem + .12, t)) }; }, in: .26, uit: .40, krom: 30 }, /* vasthouden en wegstoppen: zijn hand volgt de bom, en zijn vingers sluiten eromheen als hij krimpt */
-    { van: B0.zwaard, tot: B0.zwaard + .09, riemH: 1, in: .30, uit: .26, krom: 60, pool: [.7, -.35, -.5] }
   ]
 };
 // bijten, schrik, mond open
@@ -86,5 +85,5 @@ function voet(k, t) {
 export function bstand(t_) {
   const t = WACHT.oud(t_), O = { t: t_, H: HEUP(t), yaw: 0, pit: 0, rol: 0, rug: RUG(t), kop: KOP(t), voet: { Left: voet('Left', t), Right: voet('Right', t) }, hand: {}, gezicht: GEZICHT(t) }; [O.yaw, O.pit, O.rol] = BEKKEN(t); const adem = Math.sin(t_ * 3.4), bang = glad(1.0, 1.4, t) * (1 - glad(B0.trager, B0.uit, t)); O.rug[0] += .9 * adem; O.H[1] += .003 * adem + .003 * bang * Math.sin(t_ * 63); O.kop[1] += .9 * bang * Math.sin(t_ * 55);
   for (const k of ['Left', 'Right']) { const q = O.hand[k] = { p: VRIJ[k](t), krom: 26, w: 0, g: null }; for (const c of BGREEP[k]) { const v = Math.min(glad(c.van - c.in, c.van, t), 1 - glad(c.tot, c.tot + c.uit, t)); if (v > q.w) { q.w = v; q.g = c; } } if (q.g?.op) q.g = q.g.op(t); else if (Array.isArray(q.g?.p?.[0])) q.g = { ...q.g, p: greepPlek(q.g, t) }; if (q.g) q.krom = mix(26, q.g.krom, q.w); }
-  O.zwaard = glad(B0.zwaard + .02, B0.zwaard + .14, t); O.w = 1 - glad(B0.eind - .45, B0.eind - .05, t); return wieg(O, t_, WACHT.rust(t_));
+  O.zwaard = 0; /* zijn zwaard blijft in de schede tot je zelf weer loopt (bomscene.js) */ O.w = 1 - glad(B0.eind - .45, B0.eind - .05, t); return wieg(O, t_, WACHT.rust(t_));
 }

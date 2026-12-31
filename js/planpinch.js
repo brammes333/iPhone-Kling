@@ -4,6 +4,7 @@ import { glad, klem, v3 } from './rioolbak.js';
 import { mix } from './plek.js';
 import { kl } from './deelgeluid.js';
 import { sta } from './zetel.js';
+import { nog } from './gezichtja.js';
 import { KLAS } from './plankamer.js';
 const PI = Math.PI;
 // de voorkant van de deurpost. NEUS = van het midden van zijn hoofd tot de punt van zijn gezicht, PLAT = hetzelfde als het platgedrukt is
@@ -43,7 +44,7 @@ export function tegenPost(les, { klas, doe, z }) {
     { s: 'post', T: .1, na: 0, tot: () => !P || !!k, doe: () => { if (!P) return; k = null; P.x.plat = 0; P.w.visible = true; klas.pinchOp(sp.wer(v3(.90, 0, 1.78)), PI / 2); doe('pinch', { gez: 'trots', L: 'loop', R: 'loop', kop: [-.10, 0, 0], lijf: [.18, 0], kijk: null, stoer: 0, snel: 1 }); klas.gaat('pinch', [[POST.x + .9, POST.z]], 4.1); klas.loop.pinch.s = 3.6; z.kijk = 'pinch'; }, bij: () => { if (P && !k && kopX() >= POST.x - NEUS - .03) raak(); } },
     { s: 'post', T: .85, na: 0, bij: (t, dt) => stap(dt) },
     { s: 'postau', z: 'PM241', T: 1.5, na: .30, bij: (t, dt) => stap(dt) },
-    /* hij kijkt de post nog eens vuil aan, en gaat er met een boogje omheen */ { s: 'postuit', T: 1.2, na: 0, tot: () => !P || P.p.x - O.x > 5.35, doe: () => { if (!P) return; klas.pinEigen = false; klas.pinWil = P.yaw; P.x.plat = 0; const kijk = v3(POST.x + O.x, O.y + .95, POST.z + O.z); klas.mee.pinch = null; doe('pinch', { gez: 'stoer', L: 'loop', R: 'loop', lijf: [.04, 0], kop: [0, 0, 0] }); P.doe({ kijk: () => kijk }); klas.gaat('pinch', [[3.66, 2.62], [4.5, 2.84], [6.6, 2.62]], 2.1); }, bij: () => { if (P && P.p.x - O.x > 4.45) les.op(0, 'door', () => doe('pinch', { gez: 'trots', L: 'loop', kijk: 'deur', lijf: [.12, 0] })); } }
+    /* hij kijkt de post nog eens vuil aan, en gaat er met een boogje omheen */ { s: 'postuit', T: 1.2, na: 0, tot: () => !P || P.p.x - O.x > 5.35, doe: () => { if (!P) return; klas.pinEigen = false; klas.pinWil = P.yaw; P.x.plat = 0; const kijk = v3(POST.x + O.x, O.y + .95, POST.z + O.z); klas.mee.pinch = null; doe('pinch', { gez: nog('pinch', 'boos', 'stoer'), L: 'loop', R: 'loop', lijf: [.04, 0], kop: [0, 0, 0] }); P.doe({ kijk: () => kijk }); klas.gaat('pinch', [[3.66, 2.62], [4.5, 2.84], [6.6, 2.62]], 2.1); }, bij: () => { if (P && P.p.x - O.x > 4.45) les.op(0, 'door', () => doe('pinch', { gez: 'trots', L: 'loop', kijk: 'deur', lijf: [.12, 0] })); } }
   ];
 }
 // ---- Don draait zich bij de deur nog een keer om: jij moet de kaart nog bekijken. Zeg nooit waar ze zijn ----

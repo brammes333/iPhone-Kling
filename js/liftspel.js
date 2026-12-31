@@ -68,7 +68,7 @@ export function klingbaan(t) {
 }
 
 export class LiftSpel extends PlekSpel {
-  constructor(S, id) { super(S, id, { off: v3(900, 0, -500), ver: 60 }); }
+  constructor(S, id) { super(S, id, { off: v3(900, 0, -500), ver: 60 }); this.zwaardIn = true; /* in de lift zit zijn zwaard de hele tijd in de schede (heldlijf.js) */ }
   get start() { return { x: HX, y: 0, z: NETJES, yaw: 0 }; }
   *maak(g) {
     haalCam(this.S); /* hem hebben we straks in de winkel meteen nodig */ g.fog = new T.Fog('#2a1d18', 6, 40); this.kooi = new T.Group(); g.add(this.kooi); const s = this.s = yield* nieuw(Schacht, this.kooi); if (moe()) yield; for (const n of ['gang', 'wand', 'kabel']) { if (moe()) yield; g.add(s[n]); } this.strepen = new Strepen(g);

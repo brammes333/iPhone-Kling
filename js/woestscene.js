@@ -129,7 +129,8 @@ export class WoestScene {
     if (t < E.weg + .15) { const k = u(E.af - .1, E.weg); w(P, 2.35, 1.0 + .1 * k, -2.5); w(L, 0, mix(1.35, 1.0, k), mix(1.0, .2, k)); return 48; } /* hij springt eraf */
     if (t < E.vuist - .05) { const k = u(E.weg, E.vuist); w(P, -1.15 + .15 * k, 1.62, -2.3 + .1 * k); w(L, .25, .85, 2.6); return 50 - 2 * k; } /* over zijn schouder: hij vergaat */
     if (t < E.handen - .15) { const k = u(E.vuist, E.handen); w(P, 1.15 - .10 * k, 1.55 - .15 * k, 2.55 - .15 * k); w(L, -.20, .66 + .22 * k, .35); return 47 - 3 * k; } /* de tanden op de grond, Kling en de held */
-    if (t < E.klaar - .05) { const k = u(E.handen, E.klaar); w(P, .72 - .25 * k, 1.36 + .06 * k, 1.35 - .25 * k); w(L, -.04, 1.12, .02); return 40 - 4 * k; } /* zijn vuisten */
+    if (t < E.tand + .13) { const k = u(E.handen, E.klaar); w(P, .72 - .25 * k, 1.36 + .06 * k, 1.35 - .25 * k); w(L, -.04, 1.12, .02); return 40 - 4 * k; } /* zijn vuisten */
+    if (t < E.tand + 1.28) { const k = u(E.tand + .1, E.tand + 1.3); w(P, .80 - .05 * k, 1.58, -.45 + .03 * k); w(L, -.59, 1.31, .35); return 43 - 2 * k; } /* Trust me: over de schouder van de held, met het oog van Kling en de vuisten samen in beeld */
     if (t < E.tik - .62) { const k = u(E.klaar, E.tik - .6); w(P, -.42 + .15 * k, 1.42, .98 - .05 * k); w(L, .02, 1.22, -.12); return 38; }
     const k = u(E.tik - .6, E.tik + .1); w(P, .05, .98 - .06 * k, 1.75 - .25 * k); w(L, 0, 1.20, -.3); return 42 - 3 * k; /* en hij slaat ze tegen elkaar */
   }

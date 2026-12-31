@@ -3,7 +3,8 @@
 // Een stand is { p: [x, y, z], yaw, pitch, roll }: yaw 0 kijkt naar het zuiden (+z), pitch boven 0 = neus omlaag, roll boven 0 = zijn linkerkant omhoog.
 const PI = Math.PI, G = PI / 180, TAU = PI * 2, klem = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), glad = (a, b, x) => { const u = klem((x - a) / (b - a)); return u * u * (3 - 2 * u); };
 // waar het kanon staat, en het midden van zijn rondje. e = de kant die hij heen en weer gaat, n = de kant van het kanon op
-export const KANON = [46.4, 17.4, 25.2], MIDDEN = [23, 28, 80.5];
+// Hij hangt boven het kanaal en hoger dan de daken aan de overkant (die zijn 31 m hoog, hij is 46 m lang en steekt er dus boven uit). Hij vloog er dwars doorheen (de eigenaar, 31 december 2026: "dat moet niet kunnen"). Schuif je hem lager of verder weg, meet dan alles opnieuw: tests/schipruimte.mjs
+export const KANON = [46.4, 17.4, 25.2], MIDDEN = [23, 40, 69];
 const E = [.925, .380], N = [.380, -.925];
 // T = zo lang duurt een rondje. lang en diep = hoe ver heen en weer, en hoe ver naar je toe
 export const RONDE = { T: 18, lang: 23, diep: 8.5, hoog: 2.6, draai: 70 * G };
@@ -11,7 +12,7 @@ export const RONDE = { T: 18, lang: 23, diep: 8.5, hoog: 2.6, draai: 70 * G };
 export const SNEL = ronde => 1 + .06 * ronde;
 export function rondje(t, ronde = 0) {
   const r = klem(ronde, 0, 2), w = TAU / RONDE.T, f = PI + w * t, s = Math.sin(f), c = Math.cos(f), a = RONDE.lang + 1.5 * r, b = RONDE.diep + 1.2 * r;
-  const l = a * s + r * .9 * Math.sin(3 * f + .8), d = b * c + r * .7 * Math.sin(4 * f), x = MIDDEN[0] + E[0] * l + N[0] * d, z = MIDDEN[2] + E[1] * l + N[1] * d, y = MIDDEN[1] + (RONDE.hoog + .5 * r) * Math.sin(2 * f + .7) + r * .6 * Math.sin(5 * f + 1.1);
+  const l = a * s + r * .9 * Math.sin(3 * f + .8), d = b * c + r * .7 * Math.sin(4 * f), x = MIDDEN[0] + E[0] * l + N[0] * d, z = MIDDEN[2] + E[1] * l + N[1] * d, y = MIDDEN[1] + 1.85 * r * r /* voor het laatste schot hangt hij scheef (kantel in kanonmik.js): dan zakt zijn achterkant een heel eind */ + (RONDE.hoog + .5 * r) * Math.sin(2 * f + .7) + r * .6 * Math.sin(5 * f + 1.1);
   /* hij kijkt naar het kanon, en draait mee met de kant die hij op gaat, net iets eerder dan hij gaat */ const naar = yawNaar(x, z), q = f + .42, yaw = naar - RONDE.draai * Math.cos(q) + r * .07 * Math.sin(4 * f + 1.3), snel = RONDE.draai * Math.sin(q) * w;
   return { p: [x, y, z], yaw, pitch: .055 + .045 * Math.sin(2 * f) + r * .035 * Math.sin(5 * f + .4), roll: -.62 * snel + r * .055 * Math.sin(3 * f + 2) + r * .03 * Math.sin(7 * f) };
 }
@@ -22,13 +23,14 @@ export const vaart = (f, t, h = 1e-3) => { const a = rij(f(t - h)), b = rij(f(t 
 
 // ---- hij komt eraan ----
 export const KOMT = { T: 8.5 };
-const VAN = [52, 60, 318, PI + .05, .10, .02], VAN_V = [-2.2, -2.4, -45, .01, .012, 0]; let eind = null;
+/* tussen de torens door: links van hem staat er een van 97 m */ const VAN = [33, 60, 176, PI + .05, .10, .02], VAN_V = [0, -.6, -16, .01, .012, 0]; let eind = null;
 // t van 0 tot KOMT.T. Op het eind is hij op rondje(0, 0), met dezelfde snelheid en dezelfde draai. van = { L, V }: hing hij al ergens boven de stad (wachtrand.js), dan komt hij daarvandaan, met de vaart die hij had
 export function komt(t, van = null) {
   const A0 = van?.L || VAN, A1 = van?.V || VAN_V;
   const T = KOMT.T, u = klem(t / T); eind ??= [rij(rondje(0, 0)), vaart(q => rondje(q, 0), 0), vaart(q => { const v = vaart(w => rondje(w, 0), q); return stand(v); }, 0)]; const [P, V, A] = eind;
   /* een kromme van de vijfde graad: plaats, snelheid en versnelling kloppen aan het eind precies */ const u2 = u * u, u3 = u2 * u, u4 = u3 * u, u5 = u4 * u, h = [1 - 10 * u3 + 15 * u4 - 6 * u5, u - 6 * u3 + 8 * u4 - 3 * u5, 10 * u3 - 15 * u4 + 6 * u5, -4 * u3 + 7 * u4 - 3 * u5, .5 * u3 - u4 + .5 * u5];
-  return stand(P.map((p, i) => h[0] * A0[i] + h[1] * A1[i] * T + h[2] * p + h[3] * V[i] * T + h[4] * A[i] * T * T));
+  /* onderweg een boogje omhoog, over de daken heen: aan het begin en het eind is het nul, ook de vaart */ const op = 640 * u3 * (1 - u) ** 3;
+  return stand(P.map((p, i) => (i === 1 ? op : 0) + h[0] * A0[i] + h[1] * A1[i] * T + h[2] * p + h[3] * V[i] * T + h[4] * A[i] * T * T));
 }
 
 // ---- hij stort neer ----
@@ -48,7 +50,7 @@ function kromme(K, v0) {
 // van = de stand waarin hij geraakt wordt (wat rondje toen gaf), met v = zijn snelheid op dat moment (vaart(q => rondje(q, ronde), t)); zonder v begint hij stil. Geef steeds hetzelfde ding mee: de kromme wordt dan maar een keer uitgerekend
 export function neer(t, van = null) {
   const q = van || (neer.los ??= { ...rondje(3, 2), v: vaart(w => rondje(w, 2), 3) }); let f = banen.get(q);
-  if (!f) { const a = rij(q), v = q.v || [0, 0, 0, 0, 0, 0], K = WEG.map(([T, x, y, z, g, p, s]) => [T, x, y, z, g * G, p * G, s * G]); /* de eerste tel en een half zwiept hij door de klap opzij en omhoog, half een slag om. Hij draait rechtsom, een hele slag voor hij boven het dak is */ const k = Math.round((a[3] - 250 * G - 260 * G) / TAU); for (const r of K) r[4] += k * TAU; K[0] = [1.5, a[0] + .6 * v[0] + (24 - a[0]) * .35, Math.min(35, a[1] + 3.2), a[2] + .6 * v[2] + (74 - a[2]) * .35, (a[3] + K[1][4]) / 2 + .35, 9 * G, -20 * G]; const L = LIGT; f = kromme([[0, ...a], ...K, [NEER.ligt, ...L.p, L.yaw + k * TAU, L.pitch, L.roll]], v); f.k = k * TAU; banen.set(q, f); }
+  if (!f) { const a = rij(q), v = q.v || [0, 0, 0, 0, 0, 0], K = WEG.map(([T, x, y, z, g, p, s]) => [T, x, y, z, g * G, p * G, s * G]); /* de eerste tel en een half zwiept hij door de klap opzij en omhoog, half een slag om. Hij draait rechtsom, een hele slag voor hij boven het dak is */ const k = Math.round((a[3] - 250 * G - 260 * G) / TAU); for (const r of K) r[4] += k * TAU; K[0] = [1.5, a[0] + .6 * v[0] + (24 - a[0]) * .35, Math.min(52, a[1] + 2.4), a[2] + .6 * v[2] + (74 - a[2]) * .35, (a[3] + K[1][4]) / 2 + .35, 9 * G, -20 * G]; const L = LIGT; f = kromme([[0, ...a], ...K, [NEER.ligt, ...L.p, L.yaw + k * TAU, L.pitch, L.roll]], v); f.k = k * TAU; banen.set(q, f); }
   const L = f(Math.min(t, NEER.ligt)), N = NEER; return { ...stand(L), fase: t < N.dak - 1.3 ? 'tolt' : t < N.dak + 1.2 ? 'dak' : t < N.val ? 'smog' : t < N.raak ? 'val' : t < N.klap ? 'raakt' : t < N.ligt ? 'ploegt' : 'ligt' };
 }
 // waar zijn neus is (de punten van zijn grijpers, 23 m voor zijn midden), en zijn staart: voor stof, vonken en wie ervoor wegrent
