@@ -339,6 +339,7 @@ export class Held {
     q.tn += dt; if (inp) { this.vang = null; this.kijkSlot = 0; this.startW = 0.45; this.ev.push({ t: 'afzet2', soort: q.soort, kant: q.kant, kijk: { ...q.f } }); return; } if (q.tn > 0.42 || s < 0.1 && q.tn > 0.3) this.vang = null;
   }
   vrijeWeg(a, d, l) { const h = this.world.castRay(new this.R.Ray(a, d), l, true, undefined, undefined, undefined, this.lijf, this.telt); return h ? h.timeOfImpact : l; }
+  /* is er in dit vak helemaal niets? (de cape vraagt het voor hij met tien of twintig stralen gaat zoeken) */ leeg(x0, y0, z0, x1, y1, z1) { const B = this.vak_ ??= new this.R.Cuboid(1, 1, 1), h = B.halfExtents; h.x = (x1 - x0) / 2 + .01; h.y = (y1 - y0) / 2 + .01; h.z = (z1 - z0) / 2 + .01; return !this.world.intersectionWithShape({ x: (x0 + x1) / 2, y: (y0 + y1) / 2, z: (z0 + z1) / 2 }, Q0, B, undefined, undefined, undefined, this.lijf); }
   raak(a, d, l) { const h = this.world.castRayAndGetNormal(new this.R.Ray(a, d), l, true, undefined, undefined, undefined, this.lijf); return h ? { t: h.timeOfImpact, n: h.normal } : null; }
   // blijft hij te lang over zijn schouder kijken, dan stapt hij met zijn voeten mee tot hij recht vooruit kijkt
   stapBlik(i, inp, v, dt) {

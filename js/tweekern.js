@@ -3,6 +3,7 @@
 // Hij tekent op een eigen doek (.beeld2) dat precies op het gewone ligt. Gaat er iets mis, dan tekent het spel gewoon weer zelf, zoals altijd. Het hoofdmenu en de televisie van de pauze tekent het spel ook altijd zelf.
 // ?kernen=1 = uit, ?kernen=2 = twee kernen zonder tussenbeelden, ?kernen=3 = met. Met ?snel (de tests) staat hij uit, tenzij je hem aanzet.
 import { Kern } from './kernlijn.js';
+import { Doeklijn } from './doeklijn.js';
 import * as T from 'three';
 import { gloedAan } from './gloed.js';
 import { opTelefoon } from './scherm.js';
@@ -15,14 +16,14 @@ export class Tweekern {
   /* de tekst van de tweede kern, een keer opgehaald. In een artifact staat alles al in een gewoon bestand (web/artifact.mjs), anders plakken we de losse bestanden hier aan elkaar, three.js ook: in een tweede kern werkt de lijst met adressen uit index.html niet, en zo hoeft hij zelf niets op te halen */
   static bron() {
     return this.bron_ ??= (async () => { const haal = async u => { const r = await fetch(u); if (!r.ok) throw Error('second core: ' + r.status); return r.text(); }, blob = (...t) => URL.createObjectURL(new Blob(t, { type: 'text/javascript' })); if (window.KLINGKERN) return [blob(await haal(window.KLINGKERN)), undefined];
-      const drie = import.meta.resolve('three'); let t = await haal(drie); for (const [heel, naam] of [...t.matchAll(/from\s*['"](\.\/[^'"]+)['"]/g)]) if (t.includes(heel)) t = t.replaceAll(heel, `from '${blob(await haal(new URL(naam, drie)))}'`); const ruil = { three: blob(t) }; for (const n of ['gloed', 'spaar', 'kaartklok', 'tekenaar']) { let s = await haal(new URL(n + '.js', import.meta.url)); for (const k in ruil) s = s.replaceAll(`from '${k}'`, `from '${ruil[k]}'`); ruil[`./${n}.js`] = blob(s); } return [ruil['./tekenaar.js'], { type: 'module' }]; })();
+      const drie = import.meta.resolve('three'); let t = await haal(drie); for (const [heel, naam] of [...t.matchAll(/from\s*['"](\.\/[^'"]+)['"]/g)]) if (t.includes(heel)) t = t.replaceAll(heel, `from '${blob(await haal(new URL(naam, drie)))}'`); const ruil = { three: blob(t) }; for (const n of ['gloed', 'spaar', 'kaartklok', 'cape', 'slinger', 'doekkern', 'tekenaar']) { let s = await haal(new URL(n + '.js', import.meta.url)); for (const k in ruil) s = s.replaceAll(`from '${k}'`, `from '${ruil[k]}'`); ruil[`./${n}.js`] = blob(s); } return [ruil['./tekenaar.js'], { type: 'module' }]; })();
   }
   static async werker() { return new Worker(...await this.bron()); }
   /* start de tweede kern hier echt, met three.js en een eigen doek? Op een klein doek, voor de meetknop in het menu: null = ja, anders wat er misging */
   static async proef() { if (!Tweekern.kan()) return 'not in this browser'; let w; try { w = await Tweekern.werker(); const off = document.createElement('canvas').transferControlToOffscreen(); return await new Promise(r => { w.onmessage = ({ data: q }) => { if (q.s !== 'tempo') r(q.s === 'er' ? null : String(q.t)); }; w.onerror = e => r(e.message || 'it did not start'); setTimeout(() => r('no answer'), 15000); w.postMessage({ s: 'begin', doek: off, toon: T.NoToneMapping, ruimte: T.SRGBColorSpace, schaduw: T.PCFShadowMap, licht: 1 }, [off]); w.postMessage({ s: 'er' }); }); } catch (e) { return String(e.message || e); } finally { w?.terminate(); } }
   constructor(S) {
     this.S = S; this.wil = false; /* mag de tweede kern er zelf beelden tussen tekenen? */ this.glad = true; this.fout = null; this.k = this.s = null; /* k tekent (of gaat dat doen), s staat klaar voor de volgende plek */ this.fps = 60; this.nr = 0; this.telefoon = opTelefoon(); this.tel = { ms: 0, over: 0, beelden: 0, getekend: 0, laat: 0 };
-    const n = /[?&]kernen=(\d)/.exec(location.search)?.[1]; this.glad = n !== '2'; this.wacht(); this.zet(n ? n > 1 : !/[?&]snel\b/.test(location.search) && !this.stuk);
+    const n = /[?&]kernen=(\d)/.exec(location.search)?.[1]; this.glad = n !== '2'; this.derde = n !== '2' && n !== '3'; /* ?kernen=3 = zoals het was: twee kernen, zonder de derde voor zijn cape */ this.wacht(); this.zet(n ? n > 1 : !/[?&]snel\b/.test(location.search) && !this.stuk);
   }
   /* hooguit 60 beelden per tel? Op een telefoon, tenzij je in Settings voor meer kiest */ get grens() { return this.telefoon && I.snel60 !== false; }
   get aan() { return this.k?.stand === 'aan'; }
@@ -63,9 +64,9 @@ export class Tweekern {
   na() { if (!this.wil) return; const menu = this.S.menubeeld.aan, { k, s } = this; if (k?.stand === 'laadt') k.stap(menu ? HAP.menu : HAP.nu); else if (s?.stand === 'laadt') s.stap(menu ? HAP.menu : HAP.spel); if (++this.nr % 30 === 0) this.vooruit(); }
   // in plaats van tekenen. false = het spel moet zelf tekenen
   beeld() {
-    if (!this.wil) return false; const id = this.waar(); if (this.k?.plek !== id && (this.k || !(this.fout && this.misPlek === id))) this.wissel(id); const { k } = this; if (!k || k.stand === 'uit' || k.stand === 'laadt') return false; if (k.stand === 'klaar') k.wek(); else k.beeld(); const zicht = this.k === k && k.toont; /* tekent hij rustig door, dan heeft het spel zijn eigen grote beelden (gloed.js) niet nodig. Moet het toch weer zelf tekenen, dan maakt het ze opnieuw */ if (!zicht) this.rustig = 0; else if (this.telefoon && (this.rustig = (this.rustig || 0) + 1) === 90) this.S.gloed.weg(); return zicht;
+    if (!this.wil) { this.S.fig?.doek?.hier(); return false; } const id = this.waar(); if (this.k?.plek !== id && (this.k || !(this.fout && this.misPlek === id))) this.wissel(id); const { k } = this; if (!k || k.stand === 'uit' || k.stand === 'laadt') { this.S.fig.doek?.hier(); return false; } if (k.stand === 'klaar') k.wek(); else k.beeld(); const zicht = this.k === k && k.toont; if (!zicht) this.S.fig.doek?.hier(); else if (!this.S.fig.doek && this.derde && Doeklijn.kan()) this.S.fig.doek = new Doeklijn(this.S, () => Tweekern.werker()); /* de derde kern: zijn cape en zijn haar */ /* tekent hij rustig door, dan heeft het spel zijn eigen grote beelden (gloed.js) niet nodig. Moet het toch weer zelf tekenen, dan maakt het ze opnieuw */ if (!zicht) this.rustig = 0; else if (this.telefoon && (this.rustig = (this.rustig || 0) + 1) === 90) this.S.gloed.weg(); return zicht;
   }
-  verberg() { this.k?.verberg(); }
+  verberg() { this.S.fig?.doek?.hier(); this.k?.verberg(); }
   // wat de tweede kern terugzegt over een beeld
   getekend(q) { const t = this.tel, nu = performance.now(); t.ms += (q.ms - t.ms) * .1; t.nu = q.ms; t.beelden++; t.getekend += q.n; t.glad = q.glad; t.kaart = q.kaart; t.calls = q.calls; if (q.nieuw) { t.laat += q.nieuw; (t.wat ??= []).push(q.wat); } this.fn = (this.fn || 0) + q.n; if (!(nu - this.ft < 1e4)) { this.ft = nu; this.fn = 0; } else if (nu - this.ft > 500) { this.fps = this.fn * 1000 / (nu - this.ft); this.ft = nu; this.fn = 0; } }
 }

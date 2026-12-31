@@ -77,7 +77,7 @@ export class StadMissie extends StadPlek {
   // ---------------- elk beeld ----------------
   stil() { return !!this.act?.stil; }
   altijd(dt, p) {
-    const c = this.S.camera.position, bij = Math.hypot(c.x - this.OFF.x - KIP.x, c.z - this.OFF.z - KIP.z) < 70; if (bij) this.hok.stap(dt); if (this.fase === 'niet') return; this.kanon.stap(dt); this.drones.stap(dt); this.scStap(dt); if (this.scraps?.w.visible) this.scraps.stap(dt, this.S.camera); if (this.pinchAan) { this.pinchStap(dt); this.pinch.stap(dt, this.S.camera); }
+    const c = this.S.camera.position, bij = Math.hypot(c.x - this.OFF.x - KIP.x, c.z - this.OFF.z - KIP.z) < 70; if (bij) this.hok.stap(dt); if (this.fase === 'niet') return; this.kanon.stap(dt); this.drones.stap(dt); this.scStap(dt); if (this.scraps?.w.visible) this.S.half.stap(this.scraps, dt); if (this.pinchAan) { this.pinchStap(dt); this.S.half.stap(this.pinch, dt); }
   }
   beeld(dt) {
     if (this.fase === 'niet') return; this.faseT += dt; const { S } = this, p = this.p; this.mee(); if (this.f) this.rg.volg(dt); if (this.neer.bezig) this.neer.stap(dt); this['fase_' + this.fase]?.(dt, p); if (this.f) this.klingStap(dt); this.rand.stap(dt);

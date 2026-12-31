@@ -144,7 +144,7 @@ export class Persoon {
 
   // elk beeld een keer
   stap(dt, camera) {
-    if (!this.aan || dt <= 0) return; dt = Math.min(dt, .05); this.t += dt; this.cam = camera; this.zinStap(dt); this.mnd.stap(dt); this.wipje = this.mnd.nadruk * this.mnd.w; this.w.position.copy(this.p); this.w.rotation.y = this.yaw; this.w.updateMatrixWorld(true); this.inv = this.w.matrixWorld.clone().invert();
+    if (!this.aan || dt <= 0) return; dt = Math.min(dt, .1); /* twee beelden tegelijk als hij buiten beeld is (halfom.js) */ this.t += dt; this.cam = camera; this.zinStap(dt); this.mnd.stap(dt); this.wipje = this.mnd.nadruk * this.mnd.w; this.w.position.copy(this.p); this.w.rotation.y = this.yaw; this.w.updateMatrixWorld(true); this.inv = this.w.matrixWorld.clone().invert();
     this.voeten(dt); this.romp(dt); this.hoofd(dt); this.ogen(dt); this.gezicht(dt); this.armen(dt); this.benen(dt); this.naveren(dt); this.extra?.(dt); const k = 1 - .985 * this.donker; for (const n in this.m) this.m[n].material.color.setScalar(k); this.w.updateMatrixWorld(true);
   }
 }

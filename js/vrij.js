@@ -8,10 +8,11 @@ const glad = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); ret
 export const KLING = .80; // van zijn hand tot de punt
 const RH_ = v3(-.66913, .74314, 0); // rechterhand: handrug in rust
 export const GREEP = Q().setFromAxisAngle(RH_, -28 * Math.PI / 180).multiply(Q().setFromAxisAngle(VOOR, -48 * Math.PI / 180)); // handvat 28 graden schuin door de handpalm, de snede in het vlak van zijn onderarm
+const _pw = v3(), _sw = v3();
 export class Vrij {
   constructor(L, voeten, grond) { this.L = L; this.v = voeten; this.grond = grond; this.c = CAPS.map(([A, a, B, b, r]) => ({ A, B, r, been: A.endsWith('Leg'), la: v3(...a), lb: v3(...b), a: v3(), b: v3() })); }
   /* iets dat aan zijn lijf hangt (de stunbom op zijn heup): r = 0 is er niet */ bij(bot, plek) { const c = { A: bot, B: bot, r: 0, been: false, la: v3(...plek), lb: v3(...plek), a: v3(), b: v3() }; this.c.push(c); return c; }
-  volumes() { const L = this.L, q = n => L.b[n].getWorldQuaternion(_q).multiply(L.inv[n]); for (const c of this.c) { L.plek(c.A, c.a).add(_a.copy(c.la).applyQuaternion(q(c.A))); L.plek(c.B, c.b).add(_a.copy(c.lb).applyQuaternion(q(c.been ? c.A : c.B))); } }
+  volumes(vers = false) { const L = this.L, S = this.standen ??= new Map(), q = n => { if (!vers) return L.b[n].getWorldQuaternion(_q).multiply(L.inv[n]); let s = S.get(n); if (!s) S.set(n, s = { q: Q(), k: -1 }); if (s.k !== this.keer) { s.k = this.keer; L.b[n].matrixWorld.decompose(_pw, s.q, _sw); s.q.multiply(L.inv[n]); } return s.q; }; /* vers = alle botten zijn net bijgewerkt: dan hoeft niet elke vraag de hele keten naar zijn heupen langs, en elk bot maar een keer */ this.keer = (this.keer || 0) + 1; for (const c of this.c) { L.plek(c.A, c.a).add(_a.copy(c.la).applyQuaternion(q(c.A))); L.plek(c.B, c.b).add(_a.copy(c.lb).applyQuaternion(q(c.been ? c.A : c.B))); } }
   // hoe diep zit punt p (met dikte r) in een capsule? Geeft de duw naar buiten in uit
   duw(p, r, uit, lijst = this.c) { let d = 0; for (const c of lijst) { _a.subVectors(c.b, c.a); const t = klem(_b.subVectors(p, c.a).dot(_a) / Math.max(1e-9, _a.lengthSq()), 0, 1); _c.copy(c.a).addScaledVector(_a, t); const l = _b.subVectors(p, _c).length(), e = c.r + r - l; if (e > d) { d = e; uit.copy(_b).multiplyScalar(e / Math.max(l, 1e-4)); if (l < .02) uit.set(0, e, 0); } } return d; }
   // zoekt hoe ver de hand weg moet, en laat die verplaatsing vloeien zodat de arm niet verspringt

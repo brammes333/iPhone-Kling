@@ -165,7 +165,7 @@ class Klas {
     }
   }
   // de hengel in zijn vuist, tikken en tekenen: planstok.js
-  erna(dt) { if (!this.aan) return; const { S } = this; for (const n of ['vinnie', 'sledge']) if (this.wie[n]?.aan_ || n === 'vinnie' && this.vinLoopt) this.wie[n].stap(dt, S.camera); if (S.pinch) S.pinch.stap(dt, S.camera); /* het potloodje zit in Sledges vuist, en verdwijnt daar bijna in */ const h = this.wie.sledge, m = this.kamer.pen; if (h?.aan_) { h.handpunt(m.position); m.position.sub(this.spel.OFF); m.position.y -= .035; m.rotation.set(.35, 0, -.30 + .25 * Math.sin(this.spel.t * 17) * (h.wil.R === 'schrijf' ? 1 : 0)); m.visible = h.wil.R === 'schrijf' || h.wil.R === 'laagneer'; } else m.visible = false; }
+  erna(dt) { if (!this.aan) return; const { S } = this; for (const n of ['vinnie', 'sledge']) if (this.wie[n]?.aan_ || n === 'vinnie' && this.vinLoopt) S.half.stap(this.wie[n], dt); if (S.pinch) S.half.stap(S.pinch, dt); /* het potloodje zit in Sledges vuist, en verdwijnt daar bijna in */ const h = this.wie.sledge, m = this.kamer.pen; if (h?.aan_) { h.handpunt(m.position); m.position.sub(this.spel.OFF); m.position.y -= .035; m.rotation.set(.35, 0, -.30 + .25 * Math.sin(this.spel.t * 17) * (h.wil.R === 'schrijf' ? 1 : 0)); m.visible = h.wil.R === 'schrijf' || h.wil.R === 'laagneer'; } else m.visible = false; }
 }
 Object.assign(Klas.prototype, STOK, { plekDon: PLEK.don });
 
@@ -262,6 +262,7 @@ SHOT.boven2 = u => [[-1.02, 1.18, 1.05 - .02 * u], [1.35, 1.62, -3.0], 46];
 
 // ---------------- de plek ----------------
 export class PlanSpel extends PlekSpel {
+  get donHalf() { return true; } /* Don buiten beeld: om het beeld (halfom.js) */
   constructor(S, id) { super(S, id, { off: v3(2050, 0, -1000), ver: 60 }); this.binnen = true; this.klas = new Klas(this); this.les = new Les(this); /* de gesprekken buiten de les: regie staat bij de zin in BEELD */ this.rg = new Regie(S, { shot: n => this.naarBeeld(n), doe: (n, g) => { delete this.klas.terug[n]; this.klas.doe(n, g); }, punt: w => w === 'kling' ? S.kling.p : typeof w === 'string' ? this.klas.punt(w) : this.wer(v3(...w)) }); this.kp = v3(); this.fase = 'uit'; this.praatje = null; }
   get start() { return { ...(this.fase === 'voor' ? PLEK.binnen : PLEK.sta) }; }
   *maak(g) {

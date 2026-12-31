@@ -4,9 +4,9 @@ import * as T from 'three';
 const R = 9, C = 7, N = R * C, RL = R - 1, v3 = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), a = v3(), b = v3(), n = v3(), q = new T.Quaternion(), m4 = new T.Matrix4(), inv = new T.Matrix4(), klem = (x, l, h) => x < l ? l : x > h ? h : x;
 export class Cape {
   constructor(bot, opties = {}) {
-    this.bot = bot; this.g = opties.g ?? 20; this.vloer = -1e3; this.water = null; this.spreid = 0; this.golf = 0; this.wind = v3(.5, 0, .3); this.t = 0; this.raak = opties.raak || null; this.vlammen = [];
-    const chestInv = bot('Chest').matrixWorld.clone().invert(); this.b = []; this.lok = []; this.rustQ = []; const W = [], I = (r, c) => r * C + c;
-    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const k = bot(`Cape_${r}_${c}`), w = v3().setFromMatrixPosition(k.matrixWorld); this.b.push(k); W.push(w); this.lok.push(w.clone().applyMatrix4(chestInv)); this.rustQ.push(new T.Quaternion().setFromRotationMatrix(k.matrixWorld)); k.matrixAutoUpdate = k.matrixWorldAutoUpdate = false; }
+    this.bot = bot; this.g = opties.g ?? 20; this.vloer = -1e3; this.water = null; this.spreid = 0; this.golf = 0; this.wind = v3(.5, 0, .3); this.t = 0; this.raak = opties.raak || null; this.leeg = opties.leeg; this.vlammen = [];
+    const chestInv = bot('Chest').matrixWorld.clone().invert(); this.rust0 = { borst: bot('Chest').matrixWorld.toArray(), b: [] }; /* voor de derde kern (doekkern.js) */ this.b = []; this.lok = []; this.rustQ = []; const W = [], I = (r, c) => r * C + c;
+    for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const k = bot(`Cape_${r}_${c}`), w = v3().setFromMatrixPosition(k.matrixWorld); this.b.push(k); this.rust0.b.push(k.matrixWorld.toArray()); W.push(w); this.lok.push(w.clone().applyMatrix4(chestInv)); this.rustQ.push(new T.Quaternion().setFromRotationMatrix(k.matrixWorld)); k.matrixAutoUpdate = k.matrixWorldAutoUpdate = false; }
     this.P = new Float64Array(N * 3); this.O = new Float64Array(N * 3); this.V = new Float64Array(N * 3); W.forEach((w, i) => w.toArray(this.P, i * 3)); this.qv = W.map(() => new T.Quaternion()); this.rustF = W.map((_, i) => { this.frame(i, q); return q.clone().invert(); }); this.qv.forEach((k, i) => k.copy(this.rustF[i]).invert());
     // zweefvorm: bovenrand langs beide armen, geschulpte onderrand
     const X = [.445, .235, .075, 0], L = [.60, .56, .76, .86], Z = []; for (let r = 0; r < R; r++) for (let c = 0; c < C; c++) { const k = Math.min(c, 6 - c), s = c < 3 ? 1 : -1; Z.push(v3(s * X[k] * (1 - .12 * r / RL), -L[k] * r / RL, 0)); }
@@ -33,6 +33,19 @@ export class Cape {
     return w;
   }
   reset() { this.bot('Chest').updateWorldMatrix(true, false); const M = this.bot('Chest').matrixWorld; for (let i = 0; i < N; i++) a.copy(this.lok[i]).applyMatrix4(M).toArray(this.P, i * 3); this.V.fill(0); this.voor.fill(0); for (const p of this.pl) p.aan = 0; this.start = null; this.kap = []; }
+  // zijn hele stand als een rij getallen (w = { a, i }), en terug: zo kan een andere kern precies verder waar deze was, en andersom. De vlakken aftasten (beurt) blijft bij wie de natuurkunde heeft
+  groot(n) { return 11 + N * 6 + N + N * 4 + N * 6 + C * 3 + n * 6; }
+  bewaar(w) {
+    const { a: A } = w; let i = w.i; const S = this.start, B = this.bult?.was || null; A[i++] = this.t; A[i++] = this.golf; A[i++] = this.golfV ?? 0; A[i++] = this.kalm ?? 0; A[i++] = this.K || 0; A[i++] = this.kT || 0; A[i++] = S ? 1 : 0; A[i++] = B ? 1 : 0; A[i++] = B?.x ?? 0; A[i++] = B?.y ?? 0; A[i++] = B?.z ?? 0; A.set(this.P, i); i += N * 3; A.set(this.V, i); i += N * 3; A.set(this.voor, i); i += N;
+    for (const k of this.qv) { A[i++] = k.x; A[i++] = k.y; A[i++] = k.z; A[i++] = k.w; } for (const p of this.pl) { A[i++] = p.aan; A[i++] = p.x; A[i++] = p.y; A[i++] = p.z; A[i++] = p.c; A[i++] = p.raakt ? 1 : 0; } if (S) for (const s of S) { A[i++] = s.x; A[i++] = s.y; A[i++] = s.z; } else i += C * 3; for (const k of this.kap) { A[i++] = k.a1.x; A[i++] = k.a1.y; A[i++] = k.a1.z; A[i++] = k.b1.x; A[i++] = k.b1.y; A[i++] = k.b1.z; } w.i = i; w.kap = this.kap.length;
+  }
+  herstel(w, caps) {
+    const { a: A } = w; let i = w.i; const lees = v => { v.x = A[i++]; v.y = A[i++]; v.z = A[i++]; }; this.t = A[i++]; this.golf = A[i++]; this.golfV = A[i++]; this.kalm = A[i++]; this.K = A[i++]; this.kT = A[i++]; const S = A[i++], B = A[i++]; if (B) lees(this.bultWas ??= v3()); else { this.bultWas = null; i += 3; } this.P.set(A.subarray(i, i += N * 3)); this.V.set(A.subarray(i, i += N * 3)); this.voor.set(A.subarray(i, i += N));
+    for (const k of this.qv) k.set(A[i++], A[i++], A[i++], A[i++]); for (const p of this.pl) { p.aan = A[i++]; p.x = A[i++]; p.y = A[i++]; p.z = A[i++]; p.c = A[i++]; p.raakt = A[i++] > 0; } if (S) for (const s of this.start ??= Array.from({ length: C }, () => v3())) lees(s); else { this.start = null; i += C * 3; }
+    if (!S) this.kap = []; else { if (this.kap.length !== caps.length) this.kap = caps.map(c => ({ a0: v3(), b0: v3(), a1: v3(), b1: v3(), r: c.r, A: c.A })); for (const k of this.kap) { lees(k.a1); lees(k.b1); } } w.i = i;
+  }
+  // de botten op het doek leggen
+  botten(dt) { const M = this.bot('Chest').matrixWorld; inv.copy(M).invert(); for (let i = 0; i < N; i++) { const Q = this.qv[i]; if (this.frame(i, q)) { if (Q.dot(q) < 0) q.set(-q.x, -q.y, -q.z, -q.w); Q.slerp(q, 1 - Math.exp(-38 * dt)); } q.copy(Q).multiply(this.rustF[i]).multiply(this.rustQ[i]); const k = this.b[i]; k.matrixWorld.compose(this.punt(i, n), q, a.set(1, 1, 1)); k.matrix.multiplyMatrices(inv, k.matrixWorld); } }
   // rug = waar zijn rug heen wijst; caps = capsules {a, b, r, A}; op = hoe rechtop hij staat (1) of ondersteboven (-1); vrij = mag hij terugvallen (niet in een rol)
   stap(dt, { rug, caps, op = 1, vrij = true, snel = null, midden }) {
     if (dt <= 0) return; this.rug = rug; const P = this.P, O = this.O, V = this.V, w = this.spreid, sub = Math.max(2, Math.min(7, Math.round(dt * 180))), h = dt / sub, pin = this.pinnen(); let S0 = this.start;
@@ -79,12 +92,12 @@ export class Cape {
     }
     // hoe lang hangt een punt al aan de voorkant?
     for (let i = C; i < N; i++) { const j = i * 3, ox = P[j] - as0.x, oy = P[j + 1] - as0.y, oz = P[j + 2] - as0.z, dx = as1.x - as0.x, dy = as1.y - as0.y, dz = as1.z - as0.z, tt = (ox * dx + oy * dy + oz * dz) / (dx * dx + dy * dy + dz * dz), laag = tt < 0 && op > .4, rl = laag ? 1 / Math.max(.2, Math.hypot(rug.x, rug.z)) : 1, qx = laag ? ox : ox - dx * tt, qy = laag ? 0 : oy - dy * tt, qz = laag ? oz : oz - dz * tt, ac = (qx * rug.x + qy * rug.y + qz * rug.z) * rl, zl = Math.sqrt(Math.max(0, qx * qx + qy * qy + qz * qz - ac * ac)), voor = w < .5 && ac < .30 * zl + .01, kop = w < .5 && tt > 1.02 && i >= C * 3 && ac < .20; this.voor[i] = klem(this.voor[i] + ((voor || kop) && terug ? dt / (tt > .95 ? .20 : .32) : -dt / .22), 0, 1); }
-    pin.forEach((x, c) => { S0[c].copy(x); x.toArray(P, c * 3); }); inv.copy(M).invert();
-    for (let i = 0; i < N; i++) { const Q = this.qv[i]; if (this.frame(i, q)) { if (Q.dot(q) < 0) q.set(-q.x, -q.y, -q.z, -q.w); Q.slerp(q, 1 - Math.exp(-38 * dt)); } q.copy(Q).multiply(this.rustF[i]).multiply(this.rustQ[i]); const k = this.b[i]; k.matrixWorld.compose(this.punt(i, n), q, a.set(1, 1, 1)); k.matrix.multiplyMatrices(inv, k.matrixWorld); }
+    pin.forEach((x, c) => { S0[c].copy(x); x.toArray(P, c * 3); }); this.botten(dt);
   }
   // grond, trap, muur en losse dingen: een straal vanuit zijn lijf naar een punt van het doek geeft het vlak waar het tegenaan ligt. Elk punt om de drie beelden
   vlakken(M, dt) {
     const P = this.P, V = this.V; this.beurt = (this.beurt + 1) % 3; if (!this.raak) { for (const p of this.pl) p.aan = 0; return; }
+    /* eerst een vraag voor het hele vak waar de stralen doorheen gaan: is daar niets, dan raakt er ook geen een iets */ if (this.leeg) { let x0 = M.x, x1 = x0, y0 = M.y, y1 = y0, z0 = M.z, z1 = z0; for (let i = C; i < N; i++) { if ((i - C) % 3 !== this.beurt && !this.pl[i].raakt) continue; const j = i * 3, x = P[j] + V[j] * dt * 3 - M.x, y = P[j + 1] + V[j + 1] * dt * 3 - M.y, z = P[j + 2] + V[j + 2] * dt * 3 - M.z, l = Math.sqrt(x * x + y * y + z * z); if (l < .05) continue; const k = 1 + .071 / l, X = M.x + x * k, Y = M.y + y * k, Z = M.z + z * k; if (X < x0) x0 = X; else if (X > x1) x1 = X; if (Y < y0) y0 = Y; else if (Y > y1) y1 = Y; if (Z < z0) z0 = Z; else if (Z > z1) z1 = Z; } if (this.leeg(x0, y0, z0, x1, y1, z1)) { for (let i = C; i < N; i++) { const p = this.pl[i]; if ((i - C) % 3 !== this.beurt && !p.raakt) continue; const j = i * 3, x = P[j] + V[j] * dt * 3 - M.x, y = P[j + 1] + V[j + 1] * dt * 3 - M.y, z = P[j + 2] + V[j + 2] * dt * 3 - M.z; if (Math.sqrt(x * x + y * y + z * z) >= .05) p.aan = 0; } for (let i = C; i < N; i++) this.pl[i].raakt = false; return; } }
     for (let i = C; i < N; i++) { if ((i - C) % 3 !== this.beurt && !this.pl[i].raakt) continue; const j = i * 3, x = P[j] + V[j] * dt * 3 - M.x, y = P[j + 1] + V[j + 1] * dt * 3 - M.y, z = P[j + 2] + V[j + 2] * dt * 3 - M.z, l = Math.sqrt(x * x + y * y + z * z), p = this.pl[i]; if (l < .05) continue; const L = l + .07, r = this.raak(M, { x: x / l, y: y / l, z: z / l }, L); if (r && r.t > .01) { const k = r.t, h = r.n; p.aan = 1; p.x = h.x; p.y = h.y; p.z = h.z; p.c = (M.x + x / l * k) * h.x + (M.y + y / l * k) * h.y + (M.z + z / l * k) * h.z + .010; } else p.aan = 0; }
     for (let i = C; i < N; i++) this.pl[i].raakt = false;
   }

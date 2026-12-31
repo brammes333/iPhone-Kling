@@ -185,7 +185,7 @@ export class Gier extends Persoon {
     const wil = W.ding; if (wil) this.dingH = wil; this.dingU = mix(this.dingU, wil ? 1 : 0, deel(wil ? 16 : 20, dt)); { const h = this.h[this.dingH === 'L' ? 0 : 1], H = b['Hand' + h.n], x = h.s > 0 ? h.y0.clone().cross(h.z0) : h.z0.clone().cross(h.y0), p = G.punt('Hand' + h.n, H.p0.clone().addScaledVector(h.y0, .118).addScaledVector(h.z0, -.068).addScaledVector(x, .006), v3()), op = h.z0.clone().negate().applyQuaternion(H.D).lerp(OP, .35).normalize(); G.zet('Ding', Q().setFromUnitVectors(OP, op).multiply(Q().setFromAxisAngle(OP, this.t * .9)), p); b.Ding.o.scale.setScalar(Math.max(.0001, this.dingU * 1.15)); }
     this.uT.value = this.t;
   }
-  stap(dt, camera) { if (!this.aan || dt <= 0) return; this.dt_ = Math.min(dt, .05); this.daadStap(this.dt_); super.stap(dt, camera); }
+  stap(dt, camera) { if (!this.aan || dt <= 0) return; this.dt_ = Math.min(dt, .1); this.daadStap(this.dt_); super.stap(dt, camera); }
 }
 
 // ---------------- voorbeeldzinnen (de echte teksten bepaalt de eigenaar later) ----------------

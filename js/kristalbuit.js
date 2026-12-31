@@ -32,6 +32,6 @@ export const BuitRegels = {
   // ---------------- opladen ----------------
   laadStap(o, dt, R, g, staan) {
     const r = o.robot, L = W.laad, K = r.buit.kristal; staan(); r.oog = 0; r.over = true; r.ruk = Math.max(0, (r.ruk || 0) - dt * 2.2); if (!r.gaf && r.t >= L.open[0]) { r.gaf = true; this.buitOp(o, R, g); }
-    /* heb jij er een, dan komt hij niet op gang zolang je het vasthebt (maar niet eeuwig) */ const tot = r.leeg === null ? L.duur : r.leeg + (K.st === 'weg' ? .5 : L.na); if (r.t > tot) { r.over = false; this.klaar(o, R); }
+    /* heb jij er een, dan komt hij niet op gang zolang je het vasthebt (maar niet eeuwig) */ const tot = r.leeg === null ? L.duur : r.leeg + (K.st === 'weg' ? .5 : L.na); if (r.t > tot || r.t > .8 && (K.st === 'hangt' || K.st === 'weg') && this.opVloer(o) /* je hebt hem genoeg geslagen: hij komt weer op gang */) { r.over = false; this.klaar(o, R); }
   }
 };

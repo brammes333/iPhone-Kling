@@ -12,15 +12,26 @@ const SOORT = [
 ];
 export class Slingers {
   constructor(L, top, g) {
-    this.L = L; this.g = g; this.l = []; const kind = {}; for (const n in L.b) { const s = SOORT.find(([r]) => r.test(n)); if (!s) continue; const o = L.b[n].parent.name, t = top[n]; if (!t) continue; const d0 = v3(...t).sub(L.plek0[n]), len = d0.length(), hz = s[1].hz * (n.startsWith('Haar') ? klem(Math.sqrt(.10 / len), .8, 1.25) : 1); (kind[o] ??= []).push(n);
+    this.L = L; this.g = g; this.top = top; this.l = []; const kind = {}; for (const n in L.b) { const s = SOORT.find(([r]) => r.test(n)); if (!s) continue; const o = L.b[n].parent.name, t = top[n]; if (!t) continue; const d0 = v3(...t).sub(L.plek0[n]), len = d0.length(), hz = s[1].hz * (n.startsWith('Haar') ? klem(Math.sqrt(.10 / len), .8, 1.25) : 1); (kind[o] ??= []).push(n);
       this.l.push({ n, o, bot: L.b[n], k: { ...s[1], w: 2 * Math.PI * hz }, len, d0, r0: d0.clone().normalize(), b0: L.plek0[n].clone().sub(L.plek0[o]), p: v3(), v: v3(), B: v3(), B0: v3(), R: v3(), R0: v3(), vR: v3(), W: Q(), haar: n.startsWith('Haar'), vers: true, hoek: 0 }); }
-    this.l.sort((a, b) => (kind[a.o] ? 0 : 0) || (this.diep(a.n) - this.diep(b.n))); this.hoofd = v3(); this.wind = v3(); this.sjaalYaw = 0;
+    this.l.sort((a, b) => (kind[a.o] ? 0 : 0) || (this.diep(a.n) - this.diep(b.n))); this.hoofd = v3(); this.wind = v3(); this.sjaalYaw = 0; this.eigen = new Set(this.l.map(s => s.bot)); this.aan_ = new Map(); for (const s of this.l) { const o = L.b[s.o]; if (this.eigen.has(o)) continue; if (!this.aan_.has(o)) this.aan_.set(o, []); this.aan_.get(o).push(s.bot); }
   }
+  // Terwijl zijn houding uitgerekend wordt gaat three.js ruim twintig keer al zijn botten langs, ook die van zijn haar, sjaal en riem. Die krijgen hun plek pas op het eind: zolang hangen ze even los van hem (hun ouder weten ze nog wel), dan slaat hij ze over
+  af() { if (this.er_) return; this.er_ = true; for (const o of this.aan_.keys()) { const K = o.children; let j = 0; for (const k of K) if (!this.eigen.has(k)) K[j++] = k; K.length = j; } }
+  vast() { if (!this.er_) return; this.er_ = false; for (const [o, L] of this.aan_) o.children.push(...L); }
+  // zijn stand als een rij getallen, en terug (zie cape.js)
+  groot() { return 1 + this.l.length * 18; }
+  bewaar(w) { const { a: A } = w; let i = w.i; A[i++] = this.sjaalYaw; for (const s of this.l) { for (const v of [s.p, s.v, s.B0, s.R0]) { A[i++] = v.x; A[i++] = v.y; A[i++] = v.z; } A[i++] = s.vers ? 1 : 0; A[i++] = s.hoek; const q = s.bot.quaternion; A[i++] = q.x; A[i++] = q.y; A[i++] = q.z; A[i++] = q.w; } w.i = i; }
+  herstel(w) { const { a: A } = w; let i = w.i; this.sjaalYaw = A[i++]; this.stand = A; for (const s of this.l) { for (const v of [s.p, s.v, s.B0, s.R0]) { v.x = A[i++]; v.y = A[i++]; v.z = A[i++]; } s.vers = A[i++] > 0; s.hoek = A[i++]; s.qi = i; i += 4; } w.i = i; }
+  // de botten zetten zoals de laatste stand ze heeft
+  botten() { const A = this.stand; if (!A) return; for (const s of this.l) { const o = this.L.b[s.o], b = s.bot; b.quaternion.fromArray(A, s.qi); b.position.copy(this.L.lok0[s.n]); b.updateMatrix(); b.matrixWorld.multiplyMatrices(o.matrixWorld, b.matrix); } }
+  // het midden van zijn hoofd (daar kijkt de camera naar)
+  hoofdNu() { const L = this.L, H = L.b.Head; H.getWorldQuaternion(_q).multiply(L.inv.Head); return this.hoofd.set(0, .115, .004).applyQuaternion(_q).add(_p.setFromMatrixPosition(H.matrixWorld)); }
   diep(n) { let d = 0; for (let b = this.L.b[n]; b; b = b.parent) d++; return d; }
   wis() { for (const s of this.l) s.vers = true; }
   // caps = hoofd, romp en benen als capsules {a, b, r}; vloer = hoogte onder hem; v = zijn snelheid; yaw = hoe ver hij rondkijkt
   stap(dt, { caps, vloer: laag, kop = laag, hoogte = null, wind, yaw = 0 }) {
-    if (dt <= 0) return; const L = this.L, n = Math.max(1, Math.min(6, Math.round(dt * 120))), h = dt / n, HC = this.hoofd.copy(L.plek0.Head).set(0, .115, .004); { const H = L.b.Head; H.getWorldQuaternion(_q).multiply(L.inv.Head); HC.applyQuaternion(_q).add(_p.setFromMatrixPosition(H.matrixWorld)); } this.sjaalYaw += (yaw - this.sjaalYaw) * (1 - Math.exp(-7 * dt)); this.grootste = 0;
+    if (dt <= 0) return; const L = this.L, n = Math.max(1, Math.min(6, Math.round(dt * 120))), h = dt / n, HC = this.hoofdNu(); this.sjaalYaw += (yaw - this.sjaalYaw) * (1 - Math.exp(-7 * dt)); this.grootste = 0;
     for (const s of this.l) {
       const o = L.b[s.o], k = s.k; let vloer = s.haar ? kop : laag; o.getWorldQuaternion(s.W).multiply(L.inv[s.o]); s.B.copy(s.b0).applyQuaternion(s.W).add(_p.setFromMatrixPosition(o.matrixWorld)); s.R.copy(s.d0); if (s.n.startsWith('Sjaal') && !s.n.startsWith('SjaalV')) s.R.applyQuaternion(_q.setFromAxisAngle(_a.set(0, 1, 0), this.sjaalYaw * .22)); const Rl = _c.copy(s.R).normalize().clone(); s.R.applyQuaternion(s.W); const zwaar = _a.copy(NEER).applyQuaternion(s.W); // waar zijn zwaartekracht in rust al in verwerkt zit
       if (s.vers || s.B.distanceToSquared(s.B0) > 4) { s.p.copy(s.B).add(s.R); s.v.set(0, 0, 0); s.B0.copy(s.B); s.R0.copy(s.R); s.vB = null; s.vers = false; }

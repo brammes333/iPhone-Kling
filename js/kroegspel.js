@@ -50,6 +50,7 @@ const s = (a, b, k, l, f, T_ = 7) => u => { const q = glad(0, T_, u); return [[m
 };
 
 export class KroegSpel extends PlekSpel {
+  get donHalf() { return true; } /* Don buiten beeld: om het beeld (halfom.js) */
   constructor(S, id) { super(S, id, { off: v3(1500, 0, -1000), ver: 60 }); this.binnen = true; this.wie = {}; this.hoofd = v3(); this.kp = v3(); this.deurH = this.deurV = 0; this.boven = false; this.bv = new Boven(this); }
   get start() { return { x: 0, y: 0, z: 5.55, yaw: PI }; }
 
@@ -230,7 +231,7 @@ export class KroegSpel extends PlekSpel {
     if (S.don && !S.don.zegt && !S.don.trek && (this.trekT -= dt) <= 0) { S.don.trek = { t: 0 }; this.trekT = 9 + Math.random() * 6; }
     if ((this.kijkT = (this.kijkT || 0) - dt) > 0) return; this.kijkT = .5; for (const n of WIE) { if (this.straks?.some(q => q.n === n) || this.mee[n] || this.wie[n]?.zin) continue; if (n === 'pinch' && this.pinWaar !== 'krat') continue; const q = PRAATBIJ[n].p, bij = Math.hypot(q[0] - p.x, q[2] - p.z) < 3.2; if (n === 'don') { if (S.don) S.don.wil.kijk = bij ? 'held' : null; } else this.doe(n, { kijk: bij ? 'held' : n === 'vinnie' ? 'glas' : null }); if (n === 'pinch') this.pinWil = PI - .1; }
   }
-  erna(dt, dtEcht) { const { S } = this; for (const n in this.wie) if (this.wie[n].aan) this.wie[n].stap(dt, S.camera); if (S.pinch) S.pinch.stap(dt, S.camera); if (this.camNa > 0) { this.camNa--; const q = S.held.kijk; S.cam.yaw = Math.atan2(q.x, q.z) + PI; S.cam.pitch = .14; } if (this.grijpt) this.grijpt(); }
+  erna(dt, dtEcht) { const { S } = this; for (const n in this.wie) if (this.wie[n].aan) S.half.stap(this.wie[n], dt); if (S.pinch) S.half.stap(S.pinch, dt); if (this.camNa > 0) { this.camNa--; const q = S.held.kijk; S.cam.yaw = Math.atan2(q.x, q.z) + PI; S.cam.pitch = .14; } if (this.grijpt) this.grijpt(); }
   // Kling zit onder je cape: een bult op je rug die beweegt als hij praat, en meetrilt als hij bang is
   schuil(dt) {
     const { S } = this, C = S.fig.L?.b?.Chest; if (!C || this.klingLos) { S.fig.bultF = null; return; } const zeg = S.praat.nu?.wie === 'kling' ? 1 : 0; this.bultK = (this.bultK || 0) + (zeg - (this.bultK || 0)) * (1 - Math.exp(-7 * dt)); const k = this.bultK, y = S.held.front ? Math.atan2(S.held.front.x, S.held.front.z) : 0, p = schuilPlek(S.fig, this.kp, .010 * Math.sin(this.t * 2.1) + .018 * k * Math.sin(this.t * 13), S.held.pos()); /* vast onderaan zijn rug, ook als hij rent of bukt */ S.kling.verstop(true); /* hij is daar klein: zie SCHUIL in kling.js */ S.kling.baan = { p, tol: 0 }; S.kling.kijkt = this.kk ??= v3(); this.kk.set(p.x + Math.sin(y + 2.2) * 3, p.y + .4, p.z + Math.cos(y + 2.2) * 3); const B = S.fig.bultF ??= { p: v3(), r: .2 }; B.p.copy(p); B.r = SCHUIL.bult + .014 * k * Math.abs(Math.sin(this.t * 13));

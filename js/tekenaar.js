@@ -3,7 +3,8 @@ import * as T from 'three';
 import { Gloed } from './gloed.js';
 import { bespaar } from './spaar.js';
 import { KaartKlok } from './kaartklok.js';
-let ren, gl, gloed, doek, klok, gloeit = true; const scene = new T.Scene(), oog = new T.PerspectiveCamera(), G = new Map(), M = new Map(), P = new Map(), D = new Map(), B = new Map(), RIJ = new Map(); scene.matrixWorldAutoUpdate = scene.matrixAutoUpdate = false; oog.matrixWorldAutoUpdate = oog.matrixAutoUpdate = false;
+import { Doekwerk } from './doekkern.js';
+let ren, gl, gloed, doek, klok, werk = null, gloeit = true; const scene = new T.Scene(), oog = new T.PerspectiveCamera(), G = new Map(), M = new Map(), P = new Map(), D = new Map(), B = new Map(), RIJ = new Map(); scene.matrixWorldAutoUpdate = scene.matrixAutoUpdate = false; oog.matrixWorldAutoUpdate = oog.matrixAutoUpdate = false;
 const plaat = id => { let t = P.get(id); if (!t) P.set(id, t = new T.Texture()); return t; };
 const waarde = v => { if (v === null || typeof v !== 'object') return v; if (v.$ === 'plaat') return plaat(v.id); if (v.$ === 'rij') return v.v; if (v.$ === 'lijst') return v.v.map(waarde); if (v.$ === 'Color') return new T.Color().setRGB(...v.v, T.ColorManagement.workingColorSpace); if (v.$ === 'Plane') return new T.Plane(new T.Vector3(v.v[0], v.v[1], v.v[2]), v.v[3]); return new T[v.$]().fromArray(v.v); };
 /* een waarde op zijn plek zetten: 'shadow.camera.left'. Kleuren en plekken worden overgeschreven, niet vervangen: daar kan iets anders naar kijken */
@@ -64,11 +65,21 @@ const DOE = {
   },
   ding2(q) { const o = D.get(q.id); if (q.g) { o.geometry = G.get(q.g); if (o.morphTargetInfluences || o.geometry.morphAttributes.position) o.updateMorphTargets(); } o.material = stoffen(q.m); eigen(o, q); },
   veel(q) { const o = D.get(q.id); const was = o.count; o.count = q.n; if (q.m && V.aan) { o.vanI = new Float32Array(q.m.length); /* worden het er minder (een brokje of een stofje is weg), dan schuiven de andere een vakje op in de lijst: die springen naar hun plek, anders glijdt elk brokje naar dat van zijn buurman */ const minder = q.n < was; o.vanI.set(was * 16 >= q.m.length && !minder ? o.instanceMatrix.array.subarray(0, q.m.length) : q.m); if (was * 16 < q.m.length) o.vanI.set(o.instanceMatrix.array.subarray(0, was * 16)); o.naarI = q.m; sprong(o.vanI, q.m, 16, 12); V.I.add(o); } else if (q.m) { V.I.delete(o); o.instanceMatrix.array.set(q.m); zetI(o.instanceMatrix, q.m.length); } if (q.k) { o.instanceColor ??= new T.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count * 3), 3); o.instanceColor.array.set(q.k); zetI(o.instanceColor, q.k.length); } },
-  botten(q) { const k = B.get(q.id); if (!k) return; const b = q.b.length > k.boneMatrices.length ? q.b.subarray(0, k.boneMatrices.length) : q.b; k.naar = b; k.w1 = q.w; if (V.aan && k.wNu) { k.rel ??= new Float32Array(b.length); maal(k.rel, _i.fromArray(q.w).invert(), b); beginB(k, b.length); V.B.add(k); } else { V.B.delete(k); k.wNu ??= new T.Matrix4(); zetB(k, 1); } }, midden(q) { D.get(q.id).center.set(q.x, q.y); }, mond(q) { D.get(q.id).morphTargetInfluences = Array.from(q.m); },
+  botten(q) { const k = B.get(q.id); if (!k) return; if (q.doek) doekErin(q); const b = q.b.length > k.boneMatrices.length ? q.b.subarray(0, k.boneMatrices.length) : q.b; k.naar = b; k.w1 = q.w; if (V.aan && k.wNu) { k.rel ??= new Float32Array(b.length); maal(k.rel, _i.fromArray(q.w).invert(), b); beginB(k, b.length); V.B.add(k); } else { V.B.delete(k); k.wNu ??= new T.Matrix4(); zetB(k, 1); } }, midden(q) { D.get(q.id).center.set(q.x, q.y); }, mond(q) { D.get(q.id).morphTargetInfluences = Array.from(q.m); },
   lamp(q) { const l = new T[q.t](); l.matrixAutoUpdate = l.matrixWorldAutoUpdate = false; if (l.target) l.target.matrixAutoUpdate = l.target.matrixWorldAutoUpdate = false; l.visible = false; for (const [k, v] of q.w) zet(l, k, v); l.shadow?.camera.updateProjectionMatrix?.(); D.set(q.id, l); scene.add(l); },
   lamp2(q) { const l = D.get(q.id); let c = false; for (const [k, v] of q.w) { zet(l, k, v); if (k.startsWith('shadow.camera')) c = true; } if (c) l.shadow.camera.updateProjectionMatrix(); }, doel(q) { D.get(q.id).target.matrixWorld.fromArray(q.m); }, schaduw(q) { D.get(q.id).shadow.needsUpdate = true; },
   weg(q) { for (const id of q.id) { if (q.w === 'D') { const o = D.get(id); if (!o) continue; D.delete(id); V.D.delete(o); V.I.delete(o); o.removeFromParent(); o.skeleton?.dispose(); if (o.isLight || o.isInstancedMesh) o.dispose?.(); } else if (q.w === 'G') { const g = G.get(id); G.delete(id); V.G.delete(g); g?.dispose(); } else { const L = q.w === 'M' ? M : P, x = L.get(id); L.delete(id); x?.image?.close?.(); x?.dispose(); } } }
 };
+// ---------------- cape en haar van de derde kern ----------------
+// Die komen los binnen, over een eigen lijntje (doeklijn.js): R = per stap de botten van zijn cape (al klaar) en van zijn haar, sjaal en riem (ten opzichte van het bot waar ze aan vastzitten). Is een beeld er eerder dan zijn cape, dan wacht het even, hooguit DOEKT milliseconden
+const DK = { kaart: null, sk: 0, R: new Map(), nu: null, W: [], rij: [], klok: 0, poort: null }, DOEKT = 80, _w = new T.Matrix4(), _l = new T.Matrix4();
+function doekLijn(q) { DK.poort?.close(); DK.poort = q.poort; DK.kaart = { ...q.kaart, los: q.kaart.los.map(k => ({ ...k, inv: new T.Matrix4().fromArray(k.inv) })) }; DK.sk = q.sk; DK.W = q.kaart.los.map(() => new T.Matrix4()); DK.O = [0, 1, 2, 3, 4, 5].map(() => new T.Matrix4()); DK.R.clear(); q.poort.onmessage = ({ data: z }) => { DK.R.set(z.nr, z.b); DK.laatst = z.b; try { verder(); } catch (e) { fout(e); } }; }
+function doekErin(q) {
+  if (q.id !== DK.sk) return; const b = DK.R.get(q.doek) || DK.laatst; for (const n of DK.R.keys()) if (n < q.doek) DK.R.delete(n); if (!b) return; const { cape, los } = DK.kaart; for (let i = 0; i < cape.length; i++) q.b.set(b.subarray(i * 16, i * 16 + 16), cape[i] * 16);
+  const O = DK.O; for (let i = 0; i * 16 < q.o.length; i++) O[i].fromArray(q.o, i * 16); los.forEach((k, j) => { const W = DK.W[j].multiplyMatrices(k.o < 0 ? O[-1 - k.o] : DK.W[k.o], _l.fromArray(b, (cape.length + j) * 16)); _w.multiplyMatrices(W, k.inv).toArray(q.b, k.i * 16); });
+}
+/* de berichten op volgorde, en een beeld pas als zijn cape er is */
+const kan = q => q.s !== 'beeld' || !q.doek || !DK.poort || DK.R.has(q.doek), verder = laat => { while (DK.rij.length && (laat || kan(DK.rij[0]))) { laat = false; verwerk(DK.rij.shift()); } clearTimeout(DK.klok); DK.klok = DK.rij.length ? setTimeout(() => { DK.telaat = (DK.telaat || 0) + 1; try { verder(true); } catch (e) { fout(e); } }, DOEKT) : 0; };
 /* alles wat er in een bericht verandert */
 let omzet = 0; const NR = new Map(); /* plaatjes die nog omgezet worden */
 const lijst = L => { for (const z of L) DOE[z.s](z); };
@@ -84,7 +95,7 @@ function beeld(q) {
   if (q.knip) { schuif(1); for (const s of [V.G, V.I, V.B]) s.clear(); }
   ren.toneMappingExposure = q.licht; ren.localClippingEnabled = q.snij; gloed.wijd = q.wijd; gloed.tel = q.tel - 7; gloeit = q.gl; if (V.glad) lus_();
   if (glij) { V.t0 = t0; V.duur = Math.max(4, Math.min(90, V.gem)); V.u = 0; } else { V.u = 1; toon(t0); }
-  postMessage({ s: 'beeld', nr: q.nr, ms, calls: ren.info.render.calls, n: V.n, nieuw, wat, glad: V.aan, kaart: klok.ms }); V.n = nieuw = 0; wat = '';
+  postMessage({ s: 'beeld', nr: q.nr, laat: DK.telaat || 0 /* hoe vaak zijn cape er niet op tijd was */, ms, calls: ren.info.render.calls, n: V.n, nieuw, wat, glad: V.aan, kaart: klok.ms }); V.n = nieuw = 0; wat = '';
 }
 /* loopt altijd mee met het scherm: zo weet hij hoe vaak dat ververst, en tekent hij de beelden ertussen */
 let loopt = false; const lus = () => {
@@ -112,6 +123,12 @@ async function klaarzetten(q) {
 }
 onmessage = ({ data: q }) => {
   try {
+    /* dit bestand is ook de derde kern: dan rekent hij alleen zijn cape en zijn haar uit (doekkern.js) */ if (q.s === 'doek') { if (q.begin) werk = new Doekwerk(q.begin); else if (q.q) werk.bericht(q.q); else doekLijn(q); return; }
+    DK.rij.push(q); if (DK.rij.length === 1) verder();
+  } catch (e) { fout(e); }
+};
+function verwerk(q) {
+  {
     if (q.s === 'begin') {
       doek = q.doek; ren = new T.WebGLRenderer({ canvas: doek, antialias: true, powerPreference: 'high-performance' }); gl = ren.getContext(); ren.shadowMap.enabled = true; ren.shadowMap.type = q.schaduw; ren.toneMapping = q.toon; ren.outputColorSpace = q.ruimte; ren.toneMappingExposure = q.licht; ren.setOpaqueSort(dicht); ren.setTransparentSort(door); ren.localClippingEnabled = true; /* zo maakt hij een plek met snijvlakken (de winkel) meteen goed klaar. Anders maakt hij die stoffen bij het eerste beeld nog een keer, en staat het beeld twee tellen bijna stil. Elk beeld zegt daarna zelf of er gesneden wordt */ bespaar(ren); gloed = new Gloed(ren); klok = new KaartKlok(gl); gloeit = q.gl !== false;
       doek.addEventListener('webglcontextlost', () => fout('the video card stopped')); return;
@@ -121,5 +138,5 @@ onmessage = ({ data: q }) => {
     if (q.s === 'vast') { lijst(q.L); return; }
     if (q.s === 'klaar') { klaarzetten(q).catch(fout); return; }
     beeld(q);
-  } catch (e) { fout(e); }
-};
+  }
+}
