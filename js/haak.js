@@ -179,7 +179,7 @@ export const HaakRegels = {
   // klein: hoe ver het ding links van zijn neus is. Rechtsom sleept het achter zijn gestrekte linkerarm aan, linksom loopt zijn lichaam er iets op voor
   armHoek(h, voor = 0) { const e = h.kant < 0 ? 1.40 + .26 * voor : -.26 - .79 * voor; const b = h.hoek0 ?? 1.57; return b + (e - b) * glad(0, 1, h.k); },
   // klein: hoe wijd het draait
-  wijdte(h) { const r = h.R + (SLING.om - h.R) * h.om; return r + (RING.straal - r) * glad(0, 1, h.wijd || 0); },
+  wijdte(h) { const r = h.R + (SLING.om - h.R) * h.om; return (r + (RING.straal - r) * glad(0, 1, h.wijd || 0)) * (this.wereld.van?.(h.lijf)?.slinger || 1); /* slinger: aan dit ding is zijn touw zoveel keer zo lang (het kristal van de octopus) */ },
   // waar het ding hoort te zijn bij deze hoek
   baan(p, g, phi) {
     const h = this.haak, kr = klem(Math.abs(h.w) / h.max, 0, 1), q = h.lang ? h.lang.l / 2 / Math.max(.5, h.r) : 0, laag = g + h.dik + .07 + (q ? Math.max(0, (1.28 - h.dik) * q / (1 + q)) * h.k : 0); /* iets langs hangt hoger, anders slaat het verre eind op de grond */ if (h.tw) { const A = Math.sin((22 + 10 * kr) * Math.PI / 180) * Math.min(2.2, h.R), y = laag + .10 * h.k + h.k * A * (1 - Math.cos(phi - h.laagP)); return { x: p.x + Math.sin(phi) * h.r, y, z: p.z + Math.cos(phi) * h.r }; }

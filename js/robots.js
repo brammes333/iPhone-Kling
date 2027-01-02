@@ -23,7 +23,7 @@ const VRIJ = { touw: 1, worp: 1, val: 1 };
 export class Robots {
   constructor(wereld) {
     this.w = wereld; wereld.vijanden = this; this.aan = true; this.bollen = []; this.golven = []; this.kijker = null; this.zaad = 7; this.tijd = 0; this.lijst = [];
-    this.cirkels = CIRKELS.map(c => ({ ...c, thuis: { x: c.x, z: c.z, r: c.r }, S: SOORTEN[c.soort || c.id], robots: [], aan: true })); for (const C of this.cirkels) for (let i = 0; i < C.aantal; i++) C.robots.push(this.maak(C, i)); this.reset();
+    this.cirkels = CIRKELS.map(c => ({ ...c, thuis: { x: c.x, z: c.z, r: c.r, vak: c.vak || null }, S: SOORTEN[c.soort || c.id], robots: [], aan: true })); for (const C of this.cirkels) for (let i = 0; i < C.aantal; i++) C.robots.push(this.maak(C, i)); this.reset();
   }
   rnd() { return (this.zaad = this.zaad * 16807 % 2147483647) / 2147483647; }
   maak(C, i) {
@@ -34,7 +34,7 @@ export class Robots {
   // ---------------- aan, uit en terug naar het begin ----------------
   // welke cirkels meedoen. Geen lijst = allemaal. In een proef kan een cirkel met minder robots en op een andere plek staan
   zet(aan, proef = null) {
-    this.aan = aan; for (const C of this.cirkels) { C.aan = aan && (proef ? proef.soort === C.id : !!C.riool === !!this.w.riool?.aan && (C.plek || null) === (this.w.hier?.id || null)); /* plek = de cirkel hoort bij een plek van het tweede deel (S.hier.id), zoals 'stad' */ const T = C.thuis; Object.assign(C, proef && C.aan ? { x: proef.x ?? T.x, z: proef.z ?? T.z, r: proef.r ?? T.r, aantal: proef.aantal ?? C.robots.length } : { x: T.x, z: T.z, r: T.r, aantal: C.robots.length }); } this.reset();
+    this.aan = aan; for (const C of this.cirkels) { C.aan = aan && (proef ? proef.soort === C.id : !!C.riool === !!this.w.riool?.aan && (C.plek || null) === (this.w.hier?.id || null)); /* plek = de cirkel hoort bij een plek van het tweede deel (S.hier.id), zoals 'stad' */ const T = C.thuis; Object.assign(C, proef && C.aan ? { x: proef.x ?? T.x, z: proef.z ?? T.z, r: proef.r ?? T.r, vak: proef.vak || null, aantal: proef.aantal ?? C.robots.length } : { x: T.x, z: T.z, r: T.r, vak: T.vak, aantal: C.robots.length }); } this.reset();
   }
   reset() { this.bollen.length = 0; this.golven.length = 0; this.zaad = 7; this.worp = null; for (const C of this.cirkels) this.cirkelTerug(C); }
   cirkelTerug(C, held) { Object.assign(C, { binnen: false, t: 0, uitT: 99, beurt: null, beurten: [], rust: .5, dood: 0, laatst: -1 }); C.los = false; if (C.zwerm) for (const o of C.robots) o.robot.eruit = false; this.bollen = this.bollen.filter(b => b.C !== C); this.golven = this.golven.filter(g => g.C !== C); for (const o of C.robots) this.terug(o, held); }
@@ -60,7 +60,7 @@ export class Robots {
     this.w.held = held; if (!this.aan || !held) return; const dt = this.w.world.timestep; this.tijd += dt; for (const C of this.cirkels) if (C.aan) this.cirkelStap(C, held, dt); if (this.bollen.length) this.bolStap(held, dt); if (this.golven.length) golvenStap(this, held, dt);
   }
   cirkelStap(C, held, dt) {
-    const p = held.pos(), d = Math.hypot(p.x - C.x, p.z - C.z), was = C.binnen; C.d = d; C.binnen = !held.flauw && !(C.id === 'rioolmuis' && this.w.riool?.dut()) /* de buis zit nog dicht */ && (was ? d < C.r + GEBIED.uit : d < C.r) && (!C.plek || p.y > C.y - 1.5 && p.y < C.y + (C.plafond ? 8.5 : 4.5)) /* op een dak erboven of in de put eronder tel je niet mee */; C.t += dt; if (C.binnen !== was) { C.t = 0; this.w.ev.push({ t: 'cirkel', C, binnen: C.binnen }); if (!C.binnen) { C.beurt = null; C.beurten = []; C.uitT = 0; } } C.uitT = C.binnen ? 0 : C.uitT + dt; C.rust = Math.max(0, C.rust - dt);
+    const p = held.pos(), d = Math.hypot(p.x - C.x, p.z - C.z), was = C.binnen; C.d = d; C.binnen = !held.flauw && !(C.id === 'rioolmuis' && this.w.riool?.dut()) /* de buis zit nog dicht */ && (C.overal || (was ? d < C.r + GEBIED.uit : d < C.r)) && (!C.plek || C.overal || p.y > C.y - 1.5 && p.y < C.y + (C.plafond ? 8.5 : 4.5)) /* op een dak erboven of in de put eronder tel je niet mee */; C.t += dt; if (C.binnen !== was) { C.t = 0; this.w.ev.push({ t: 'cirkel', C, binnen: C.binnen }); if (!C.binnen) { C.beurt = null; C.beurten = []; C.uitT = 0; } } C.uitT = C.binnen ? 0 : C.uitT + dt; C.rust = Math.max(0, C.rust - dt);
     const leven = C.robots.filter(o => leeft(o)), over = C.robots.some(o => o.robot.i < C.aantal && !(o.stuk > 0)); C.stil = false;
     if (!C.riool && !C.binnen && C.uitT > GEBIED.heel) for (const o of leven) o.leven.nu = o.leven.vol;
     if (!C.riool && (!over || !C.binnen && leven.length < C.aantal)) { C.dood += dt; if (C.dood > (C.terug ?? GEBIED.terug) && !(d < C.ver_)) { C.dood = 0; C.beurt = null; for (const o of C.robots) if (!leeft(o)) this.terug(o, held); } } else C.dood = 0;
@@ -111,7 +111,12 @@ export class Robots {
     const k0 = r.omK ||= Math.sign(kort(r.yaw - a0)) || 1; for (let i = 1; i < 12; i++) for (const k of [k0, -k0]) if (vrij(a0 + k * i * .22)) { r.omK = k; const a = a0 + k * i * .22; return { x: q.x + Math.sin(a) * 5, z: q.z + Math.cos(a) * 5 }; } return doel;
   }
   // binnen de lijn blijven: de vaart naar buiten gaat eraf
-  binnen(o, vx, vz, marge = GEBIED.rand) { const C = o.robot.C, q = o.rb.translation(), x = q.x - C.x, z = q.z - C.z, l = Math.hypot(x, z) || 1, over = l - (C.r - marge); if (over < -1) return [vx, vz]; const u = (vx * x + vz * z) / l, max = -over * 6; if (u <= max) return [vx, vz]; return [vx + (max - u) * x / l, vz + (max - u) * z / l]; }
+  binnen(o, vx, vz, marge = GEBIED.rand) { const C = o.robot.C, q = o.rb.translation(), x = q.x - C.x, z = q.z - C.z; if (C.vak) { /* een lang vak in plaats van een kring */ const rem = (v, a, max) => { const over = Math.abs(a) - (max - marge); return over > -1 && v * a > 0 ? Math.sign(a) * Math.min(Math.abs(v), Math.max(0, -over * 6)) : v; }; return [rem(vx, x, C.vak.x), rem(vz, z, C.vak.z)]; } const l = Math.hypot(x, z) || 1, over = l - (C.r - marge); if (over < -1) return [vx, vz]; const u = (vx * x + vz * z) / l, max = -over * 6; if (u <= max) return [vx, vz]; return [vx + (max - u) * x / l, vz + (max - u) * z / l]; }
+  // ligt dit punt in de kring (of het vak)? En het dichtste punt dat er wel in ligt
+  inVak(C, x, z, marge = 0) { return C.vak ? Math.abs(x - C.x) <= C.vak.x - marge && Math.abs(z - C.z) <= C.vak.z - marge : Math.hypot(x - C.x, z - C.z) <= C.r - marge; }
+  klemVak(C, x, z, marge = 0) { const a = x - C.x, c = z - C.z; if (C.vak) return { x: C.x + klem(a, marge - C.vak.x, C.vak.x - marge), z: C.z + klem(c, marge - C.vak.z, C.vak.z - marge) }; const l = Math.hypot(a, c), m = C.r - marge; return l > m ? { x: C.x + a * m / l, z: C.z + c * m / l } : { x, z }; }
+  // een willekeurig punt erin
+  ergens(C, marge = 0) { if (C.vak) return { x: C.x + (this.rnd() * 2 - 1) * (C.vak.x - marge), z: C.z + (this.rnd() * 2 - 1) * (C.vak.z - marge) }; const a = this.rnd() * TAU, l = Math.sqrt(this.rnd()) * (C.r - marge); return { x: C.x + Math.sin(a) * l, z: C.z + Math.cos(a) * l }; }
   // hoe ver het nog is tot de lijn, recht vooruit
   totLijn(o, dx, dz) { const C = o.robot.C, q = o.rb.translation(), x = q.x - C.x, z = q.z - C.z, b = x * dx + z * dz, c = x * x + z * z - C.r * C.r; return c > 0 ? 0 : -b + Math.sqrt(b * b - c); }
 

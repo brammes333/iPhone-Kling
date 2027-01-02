@@ -59,7 +59,7 @@ export class Held {
     this.lijf = world.createRigidBody(R.RigidBodyDesc.dynamic().setTranslation(start.x, start.y + c.zweefhoogte, start.z).lockRotations().setGravityScale(0).setCcdEnabled(true).setCanSleep(false));
     this.vorm = world.createCollider(R.ColliderDesc.capsule(c.cilinder, c.straal).setMass(c.massa).setFriction(0).setRestitution(0)
       .setFrictionCombineRule(R.CoefficientCombineRule.Min).setRestitutionCombineRule(R.CoefficientCombineRule.Min).setCollisionGroups(0x0002ffff), this.lijf);
-    this.tast = new R.Ball(0.2); this.losB = null; this.telt = k => { const b = k.parent(); return !(this.losB !== null && b?.handle === this.losB) && !(b?.isDynamic() && this.wereld.van?.(b)?.robot?.klein) && !(this.sliding && b?.isDynamic() && (this.wereld.van?.(b)?.m ?? 99) < 60); }; // wat aan het touw draait, is geen grond en geen muur. En glijdend klimt hij niet op kleine losse dingen
+    this.tast = new R.Ball(0.2); this.losB = null; this.telt = k => { const b = k.parent(); return !(this.losB !== null && b?.handle === this.losB) && !(b?.isDynamic() && (q => q?.klein || q?.S?.geenVloer)(this.wereld.van?.(b)?.robot)) && !(this.sliding && b?.isDynamic() && (this.wereld.van?.(b)?.m ?? 99) < 60); }; // wat aan het touw draait, is geen grond en geen muur. En glijdend klimt hij niet op kleine losse dingen
      this.ev = []; this.reset();
   }
   reset(p = this.start) { this.plak = null; this.traagK = 1; this.stroop = 0; this.spoelT = 0; if (this.vlucht?.smak) this.vlucht = null; this.smak = null; this.slag = this.slagZet = this.steek = this.aanval = this.naAanval = this.klap = this.prik = this.kwak = null; this.wapen = this.bomWapen || this.wapen || 'zwaard'; this.bomWapen = this.bomWorp = this.bomWeg = this.bomGooi = null; this.bomHand = false; this.wapenWil = null; this.wapenT = 0; this.steekWil = false; this.slaanBuf = 0; this.sprintAan = false; this.sprintK = this.sprintUit = this.vaartN = 0; this.sliding = null; this.sprintNa = this.slidingW = 0; this.slidingHoud = false; this.zit = this.zitDruk = this.zitNa_ = null; this.zitT = this.zitKijk = 0; this.blok = null; this.blokT = 9; this.blokNa = 0; this.levenVol();
@@ -165,13 +165,13 @@ export class Held {
       const vrij = !this.laag || this.hoofdVrij(), sup = this.rolT > 0 && vrij && this.rol?.soort !== 'val' && this.rol?.soort !== 'trap', gy = g ? Math.max(0, g.v.y) : 0;
       if (dasht && this.dash.soort === 'terug') { this.kijk = { x: -this.dash.d.x, z: -this.dash.d.z }; this.dashT = 0; dasht = false; v = this.flip(v, this.dash.d, dt); this.springBuf = 0; g = null; } // dash naar achteren plus Spring: salto
       else if (vrij) {
-        const k = sup ? { soort: 'super', h: c.superHoogte } : this.kiesSprong(p, v, inp, dasht), nv = { x: v.x, y: (k.vy ?? sprongSnelheid(k.h, dt)) + gy, z: v.z }; this.vl = null; if (k.v && !k.boog) this.vloei(v, k.d.x * k.v, k.d.z * k.v, 0.12);
+        const k = sup ? { soort: 'super', h: c.superHoogte } : this.kiesSprong(p, v, inp, dasht), nv = { x: v.x, y: (k.vy ?? sprongSnelheid(k.h * (this.hoger || 1) /* razend springt hij iets hoger (octopusrazernij.js) */, dt)) + gy, z: v.z }; this.vl = null; if (k.v && !k.boog) this.vloei(v, k.d.x * k.v, k.d.z * k.v, 0.12);
         this.duw(V.sub(nv, v)); v = nv; this.sprong = k.soort; this.boog = k.boog || null; this.luchtTop = k.top || 99; this.vastP = null; this.springBuf = 0; this.gesprongen = true; this.sprongT = 0; this.kort = false; this.superT = sup ? 9 : 0; this.opGrond = false; this.grond = g = null; this.luchtT = c.coyote; if (k.d && k.soort !== 'stand') this.kijk = { ...k.d };
         if (this.rolT > 0 || this.laag) this.stopRol(); this.dashT = 0; dasht = false; this.been = -this.been; if (sup) this.stoot(p, null, c.superStoot); this.ev.push({ t: sup ? 'super' : 'sprong', soort: k.soort, been: this.been, T: k.boog?.T, wand: k.wand });
       }
     } else if (i.spring1 && !this.opGrond && this.luchtT > c.coyote && !vast && !this.bijnaGrond(p, v) && !(this.bijnaMuur(p, v, inp0) && (this.springBuf = 0.24))) {
       if (this.dubbel) {
-        v.y = sprongSnelheid(c.dubbelHoogte, dt); this.dubbel = false; this.boog = null; this.luchtTop = 99; if (this.duik) { this.duik = null; if (this.hoofdVrij()) this.zetLaag(false); } this.sprong = 'dubbel'; this.springBuf = 0; this.gesprongen = true; this.sprongT = 0; this.kort = false; this.superT = this.saltoT = 0; this.naDubbel = true;
+        v.y = sprongSnelheid(c.dubbelHoogte * (this.hoger || 1), dt); this.dubbel = false; this.boog = null; this.luchtTop = 99; if (this.duik) { this.duik = null; if (this.hoofdVrij()) this.zetLaag(false); } this.sprong = 'dubbel'; this.springBuf = 0; this.gesprongen = true; this.sprongT = 0; this.kort = false; this.superT = this.saltoT = 0; this.naDubbel = true;
         if (inp && Math.hypot(v.x, v.z) < 9.6) this.vloei(v, v.x + (inp.x * this.renTop() - v.x) * 0.6, v.z + (inp.z * this.renTop() - v.z) * 0.6); this.stoot(p, { x: 0, y: -1, z: 0 }, c.dubbelStoot); this.ev.push({ t: 'dubbel' });
       } else if (!this.haak) this.zweeft = true;
     }
@@ -306,7 +306,7 @@ export class Held {
     if (this.sprintAan) { this.sprintUit = mag < .15 ? (this.sprintUit || 0) + dt : this.sprintUit < 0 && this.sprintT < .5 ? this.sprintUit + dt : 0; if (this.sprintUit > .25 || i.mik !== undefined || this.klim || this.hurk || ding || this.omverT > 0) this.sprintAan = false; }
     if (!this.sprintAan || this.rolT > 0 || this.trapS?.op || this.balk) this.vaartN = 0; /* de extra vaart van een dash houdt hij zolang hij doorrent */ const doel = this.sprintAan && !this.trap && !this.balk ? 1 : 0; this.sprintK = klem((this.sprintK || 0) + klem(doel - (this.sprintK || 0), -dt / .3, dt / .22), 0, 1);
   }
-  renTop() { const r = CFG.renSnelheid * (1 + CFG.woede.ren * (this.woede || 0)); return r + (CFG.sprintVaart[this.vaartN || 0] - r) * (this.sprintK || 0); }
+  renTop() { const r = CFG.renSnelheid * (1 + CFG.woede.ren * (this.woede || 0) + (this.raas || 0) /* heel even nog veel harder: zijn razernij bij de octopus (octopusglas.js) */); return r + (CFG.sprintVaart[this.vaartN || 0] - r) * (this.sprintK || 0); }
   // hoe hard kan hij hier? trap op en af, balk
   steunTop(inp, mag) {
     const c = CFG, vol = klem((mag - 0.5) / 0.4, 0, 1), m = (a, b) => a + (b - a) * vol; if (this.trap && this.trapS) return this.steunTopTrap(inp, mag); this.trapV = 99;

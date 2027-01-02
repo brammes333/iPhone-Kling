@@ -16,7 +16,7 @@ const DING2 = ver => ({ op: [null, [1.55, .62, -1.55], [1.75, 2.70, -3.05], [.55
 const baan = (L, u) => { u = klem(u, 0, 1) * 3; const i = Math.min(2, Math.floor(u)), t = u - i, a = L[Math.max(0, i - 1)], b = L[i], c = L[i + 1], d = L[Math.min(3, i + 2)]; return b.map((_, j) => .5 * (2 * b[j] + (c[j] - a[j]) * t + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * t * t + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * t * t * t)); };
 export const lichtMonster = o => !!o?.robot && o.soort === 'klein';
 export const KwakRegels = {
-  kwakKan() { const h = this.haak, o = h?.lijf && this.wereld.van?.(h.lijf); return !this.kwak && !this.prik && this.opGrond && (lichtMonster(o) && leeft(o) || !!o?.kristal) && h.soort === 'krat' && h.st === 'sling' && h.rust && !h.werp && !h.knop && !h.op && !this.steekBezig() && this.rolT <= 0 && this.dashT <= 0 && !this.duik && !this.mantel && !this.klim && !this.laag && !this.hurk && !this.sliding && this.omverT <= 0 && this.wankelT <= 0 && !this.klap && !this.aanval; },
+  kwakKan() { const h = this.haak, o = h?.lijf && this.wereld.van?.(h.lijf); return !this.kwak && !this.prik && this.opGrond && lichtMonster(o) && leeft(o) && h.soort === 'krat' && h.st === 'sling' && h.rust && !h.werp && !h.knop && !h.op && !this.steekBezig() && this.rolT <= 0 && this.dashT <= 0 && !this.duik && !this.mantel && !this.klim && !this.laag && !this.hurk && !this.sliding && this.omverT <= 0 && this.wankelT <= 0 && !this.klap && !this.aanval; },
   // van de klap tot het monster ligt telt de stick niet, en hangt het niet meer gewoon aan het touw
   kwakVast() { return !!this.kwak && this.kwak.fase !== 'terug'; },
   kwakHoudt() { return !!this.kwak && (this.kwak.fase === 'op' || this.kwak.fase === 'neer'); },

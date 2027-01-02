@@ -193,8 +193,8 @@ export class StadMissie extends StadPlek {
   fase_wrak(dt, p) {
     const { S } = this; if (this.f || this.wrak.binnen) return; const l = Math.hypot(p.x - WRAK.x, p.z - WRAK.z); /* al boven aan de trap van de kade: het gesprek duurt 12.4 tellen, en wie rent is er zo */ if (p.y < -1 && l < 25 && !this.gezien.has('bijwrak') && this.vrij()) { this.gezien.add('bijwrak'); S.praten.begin(TEKST.bijwrak.map(q => ({ ...q, ...(q.voel ? { doe: () => S.kling.voel(q.voel, 9) } : {}) })), { over: false }); S.kling.voel('ernst', 6); }
   }
-  // het licht is uit, daarbinnen (schipwrak.js roept dit aan)
-  klaar() { const { S } = this; this.bewaar({ waar: 'wrak' }); this.stoppen(); if (this.filmpje) { S.plekken.verder('wrak'); return; } S.plekken.einde({ kop: 'To be continued', tekst: 'Something is still in there.<br>And it is awake.' }); }
+  // hij is door de deur in het wrak (schipdeur.js roept dit aan): daarachter is de zaal van de octopus-baas
+  klaar() { const { S } = this; this.bewaar({ waar: 'wrak' }); this.stoppen(); S.plekken.verder('wrak'); }
 
   // ---------------- een gesprek met de camera erbij ----------------
   // L = zinnen uit missietekst.js. kling(q) zet q op de plek waar hij hangt (maten van de stad), klaar(over) komt ook na Skip

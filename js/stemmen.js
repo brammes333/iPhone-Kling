@@ -59,7 +59,7 @@ export class Stemmen {
   hoor(s) { const a = s.a; return a.currentTime - s.t0 - (a.outputLatency || 0); }
   get don() { return this.S.donfilm?.f ? this.S.don?.stem ?? null : null; } /* zijn intro heeft zijn eigen stem (donstem.js) */
   get wie() { return this.zegt?.wie || (this.don !== null ? 'smolder' : null); }
-  /* voor = zoveel tellen vooruit kijken: lippen zijn altijd iets eerder dan het geluid */ hard(wie, voor = 0) { const q = this.zegtWie(wie); if (!q) return wie === 'smolder' ? this.don : null; const t = this.tijd(q) + voor; if (t <= 0) return 0; const h = q.stem.h || '', k = t * 50, n = Math.floor(k), v = m => +(h[m] || 0) / 9; return v(n) + (v(n + 1) - v(n)) * (k - n); }
+  /* voor = zoveel tellen vooruit kijken: lippen zijn altijd iets eerder dan het geluid */ hard(wie, voor = 0) { const q = this.zegtWie(wie); if (!q && wie === 'held') { const g = this.S.rob?.octo?.woede?.gil; if (g?.s) return g.hard(voor); } if (!q) return wie === 'smolder' ? this.don : null; const t = this.tijd(q) + voor; if (t <= 0) return 0; const h = q.stem.h || '', k = t * 50, n = Math.floor(k), v = m => +(h[m] || 0) / 9; return v(n) + (v(n + 1) - v(n)) * (k - n); }
   letter(wie, voor = 0) {
     const q = this.zegtWie(wie); if (!q) { const d = wie === 'smolder' && this.don !== null ? this.S.praat.nu : null, c = d?.n > 0 && d.n < d.tekst.length ? d.tekst[d.n - 1].toLowerCase() : ''; return /[a-z]/.test(c) ? c : ''; }
     const t = this.tijd(q) + voor, w = q.stem.w || [], i = w.findIndex(p => t >= p[0] && t < p[1]); if (i < 0) return ''; const s = (q.tekst.match(/\S+/g)?.[i] || '').toLowerCase().replace(/[^a-z0-9]/g, ''), c = s[Math.min(s.length - 1, Math.floor(s.length * (t - w[i][0]) / (w[i][1] - w[i][0])))] || '', k = TEL.indexOf(c); return c && k >= 0 ? KLINK[k] : c;
@@ -85,9 +85,9 @@ export class Stemmen {
     this.stilN = 0; clearInterval(this.waak); this.waak = setInterval(() => { if (!this.bron.length) { clearInterval(this.waak); return; } if (S.pauze || S.tv?.aan || S.menubeeld?.aan || ++this.stilN > STEM_.stil) { const W = this.bron.map(s => s.q); this.stop(); for (const w of W) w.c = w.t; } }, 60);
   }
   // een kreet door een andere zin heen, zonder tekst in beeld: twee die tegelijk gillen. Geeft false als er geen opname klaarstaat
-  erbij(wie, tekst, hard = 1, na = 0) {
+  erbij(wie, tekst, hard = 1, na = 0, snel = 1 /* hoger en korter */) {
     const { S } = this, z = this.zin(wie, tekst), a = S.praat.ac, buf = z && this.pak(z.b, true)?.get(z); if (!buf || a?.state !== 'running' || !I.geluid) return false; const V = (this.L.b[z.b].v ?? 1) * (z.k ?? 1), robot = wie === 'kling' && this.robot > 0, b = a.createBufferSource(), g = a.createGain(), t = a.currentTime + na;
-    b.buffer = buf; g.gain.value = hard * (robot ? 1 : Math.min(V, .98 / Math.max(.01, buf.top || 0))); b.connect(g); g.connect(robot ? this.rand(V) : S.praat.uit); b.start(t); this.extra = { stop: () => { try { g.gain.setTargetAtTime(0, a.currentTime, .012); b.stop(a.currentTime + .07); } catch {} } }; b.onended = () => { try { g.disconnect(); } catch {} }; return true;
+    b.buffer = buf; b.playbackRate.value = snel; g.gain.value = hard * (robot ? 1 : Math.min(V, .98 / Math.max(.01, buf.top || 0))); b.connect(g); g.connect(robot ? this.rand(V) : S.praat.uit); b.start(t); this.extra = { stop: (z = .012 /* zo zacht valt hij weg */) => { try { g.gain.setTargetAtTime(0, a.currentTime, z); b.stop(a.currentTime + z * 6); } catch {} } }; b.onended = () => { try { g.disconnect(); } catch {} }; return true;
   }
   // stil, zonder tik: deze zin, of alles. zacht = zoveel tellen om weg te vallen in plaats van meteen
   stop(q, zacht = 0) { for (const s of [...this.bron]) { if (q && s.q !== q) continue; this.bron.splice(this.bron.indexOf(s), 1); if (s.uit) continue; try { const t = s.a.currentTime, g = s.g.gain; if (g.cancelAndHoldAtTime) g.cancelAndHoldAtTime(t); else g.cancelScheduledValues(t); g.setTargetAtTime(0, t, zacht ? zacht / 3 : .012); s.b.stop(t + (zacht ? zacht * 1.8 : .07)); } catch {} } if (!this.bron.length) clearInterval(this.waak); }

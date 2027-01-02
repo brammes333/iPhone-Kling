@@ -1,37 +1,47 @@
-// Het kristal dat je van de octopus-baas kunt stelen. Na het gooien is zijn geest leeg: hij staat moe en rechtop met een hand tegen zijn hoofd en laadt op, en dan zweeft er een kristal los bij zijn hoofd.
-// Het is een echt los ding (wereld.maak), dus de haak, het touw en het gooien werken er vanzelf mee. De zware grondklap staat in kwak.js (KWAK.zwaar), de getallen in robotwaarden.js (OCTOPUS.laad en .buit), wat je ziet in octopusbeeld.js.
-import { CFG, V } from './fysica.js';
+// Het kristal dat na de kristalregen (octopusregen.js) in de vloer blijft steken (wens van de eigenaar, 1 januari 2027). Zijn geest is dan leeg en hij hangt op zijn tentakels, tot jij het lostrekt met je touw en het tegen zijn hoofd gooit. Of je slaat het kapot met je zwaard. Ben je te laat, dan geneest hij en begint die hele fase opnieuw (heelStap).
+// Het is een echt los ding (wereld.maak), dus de haak, het touw en het slingeren werken er vanzelf mee. De getallen staan in robotwaarden.js (OCTOPUS.laad en .buit), wat je ziet in octopusbeeld.js.
+import { V } from './fysica.js';
 import { OCTOPUS as W } from './robotwaarden.js';
 import { leeft } from './leven.js';
-const HY = 2.5, DICHT = 0, LOS = 0xffffffff, VAST = 0xfffbfffd;
+import { draai, yawQ } from './robotgang.js';
+const klem = (x, a, b) => Math.max(a, Math.min(b, x)), DICHT = 0 /* botst nergens tegenaan */;
 export const BuitRegels = {
-  // een keer gemaakt, en daarna steeds hetzelfde kristal. st: weg, hangt (bij zijn hoofd), touw (jij hebt het), vrij (losgelaten of gegooid)
+  // een keer gemaakt, en daarna steeds hetzelfde kristal. st: weg, steekt (in de vloer), touw (jij hebt het), worp (onderweg naar zijn hoofd)
   buitMaak(o, R) {
-    const w = R.w, b = w.maak({ k: 'Crystal', vorm: 'doos', s: [.20, .42, .20], stof: 'steen', vul: W.buit.gewicht / (2400 * .20 * .42 * .20), p: [o.p[0], -20, o.p[2]], r: [0, 0, 0] }); b.soort = 'klein'; b.kristal = { st: 'weg', t: 0, baas: o, v: { x: 0, y: 0, z: 0 }, knal: (pos, zwaar) => this.buitKnal(o, R, pos, zwaar) }; w.los.push(b); o.robot.buit = b; this.buitWeg(b, R); return b;
+    const w = R.w, b = w.maak({ k: 'Crystal', vorm: 'doos', s: [.20, .42, .20], stof: 'steen', vul: W.buit.gewicht / (2400 * .20 * .42 * .20), p: [o.p[0], -20, o.p[2]], r: [0, 0, 0] }); b.soort = 'klein'; b.slinger = W.buit.touw; b.kristal = { st: 'weg', t: 0, baas: o, los: 0 }; w.los.push(b); o.robot.buit = b; this.buitWeg(b, R); return b;
   },
   buitWeg(b, R) { const K = b.kristal, h = R.w.held; K.st = 'weg'; if (h?.haak?.lijf?.handle === b.rb.handle) h.los(); b.rb.setLinvel({ x: 0, y: 0, z: 0 }, true); b.rb.setAngvel({ x: 0, y: 0, z: 0 }, true); b.rb.setTranslation({ x: b.p[0], y: -20, z: b.p[2] }, true); b.rb.setEnabled(false); b.stuk = Infinity; },
-  // waar het zweeft: naast zijn hoofd, aan de kant waar jij staat, en het deint een beetje
-  buitPlek(o, K) { const r = o.robot, q = o.rb.translation(), [x, y, z] = W.buit.plek, a = x * K.kant, b = K.achter ? -.2 : z; return { x: q.x + a * Math.cos(r.yaw) + b * Math.sin(r.yaw), y: q.y - HY + y + .10 * Math.sin(K.t * 3.1), z: q.z - a * Math.sin(r.yaw) + b * Math.cos(r.yaw) }; },
-  buitOp(o, R, g) {
-    const b = o.robot.buit, K = b.kristal; Object.assign(K, { st: 'hangt', t: 0, kant: g.x < 0 ? -1 : 1, achter: g.z < -.5, v: { x: 0, y: 0, z: 0 } }); b.stuk = 0; b.nieuw = true; b.rb.setEnabled(true); b.rb.setGravityScale(0, true); b.rb.collider(0).setCollisionGroups(DICHT); b.rb.setTranslation(this.buitPlek(o, K), true); b.rb.setRotation({ x: 0, y: 0, z: 0, w: 1 }, true); b.rb.setLinvel({ x: 0, y: 0, z: 0 }, true); R.zeg(o, 'buit', { pos: { ...b.rb.translation() } });
+  // het laatste kristal van de bui slaat in, een beetje scheef, en blijft steken
+  buitSteek(o, R, p) {
+    const b = o.robot.buit, K = b.kristal, a = R.rnd() * 6.28, h = .16 /* halve hoek */; Object.assign(K, { st: 'steekt', t: 0, los: 0, plek: { x: p.x, y: (o.robot.y0 || 0) + W.buit.hoog, z: p.z }, q: { x: Math.cos(a) * Math.sin(h), y: 0, z: Math.sin(a) * Math.sin(h), w: Math.cos(h) } }); b.stuk = 0; b.nieuw = true; b.rb.setEnabled(true); b.rb.setGravityScale(0, true); b.rb.collider(0).setCollisionGroups(DICHT); this.buitVast(b); R.zeg(o, 'steekt', { pos: { x: p.x, y: o.robot.y0 || 0, z: p.z } });
   },
+  buitVast(b, tril = 0) { const K = b.kristal, w = () => (Math.random() - .5) * tril; b.rb.setTranslation({ x: K.plek.x + w(), y: K.plek.y + tril * .5, z: K.plek.z + w() }, true); b.rb.setRotation(K.q, true); b.rb.setLinvel({ x: 0, y: 0, z: 0 }, true); b.rb.setAngvel({ x: 0, y: 0, z: 0 }, true); },
   buitStap(o, dt, R, held) {
-    const r = o.robot, b = r.buit, K = b?.kristal; if (!K || K.st === 'weg') return; K.t += dt; const h = held.haak, vast = !!h && h.lijf?.handle === b.rb.handle && (h.st === 'vast' || h.st === 'sling'), x = b.rb.translation(), v = b.rb.linvel(), dicht = b.rb.collider(0).collisionGroups() === DICHT;
-    if (K.st === 'hangt') {
-      if (vast) { K.st = 'touw'; K.t = 0; b.rb.setGravityScale(1, true); r.leeg = r.t; r.ruk = 1; R.zeg(o, 'gestolen', { pos: { ...x } }); return; }
-      if (h?.lijf?.handle !== b.rb.handle && (r.st !== 'laad' || r.t > W.laad.open[1])) { R.zeg(o, 'buitTerug', { pos: { ...x } }); this.buitWeg(b, R); return; }
-      const d = V.sub(this.buitPlek(o, K), x), l = V.len(d), s = Math.min(18, l / dt); b.rb.setLinvel(l > 1e-4 ? V.mul(d, s / l) : { x: 0, y: 0, z: 0 }, true); b.rb.setAngvel({ x: 0, y: 1.6, z: 0 }, true); return;
-    }
-    if (K.st === 'touw') { if (vast || held.kwak?.o === b) { if (dicht && !held.kwak) b.rb.collider(0).setCollisionGroups(VAST); /* de klap ging niet door */ return; } K.st = 'vrij'; K.t = 0; if (dicht) b.rb.collider(0).setCollisionGroups(held.naLos ? VAST : LOS); K.v = { ...v }; return; }
-    /* vrij: hard ergens tegenaan en het knalt, en laat je het liggen, dan dooft het uit */ if (vast) { K.st = 'touw'; K.t = 0; return; } const dv = Math.hypot(v.x - K.v.x, v.y - K.v.y + CFG.g * dt, v.z - K.v.z); K.v = { ...v }; if (dv > W.buit.breekt && K.t > .04) { this.buitKnal(o, R, { x: x.x, y: Math.max(0, x.y - .3), z: x.z }, false); return; } if (K.t > W.buit.ligt) { R.zeg(o, 'buitTerug', { pos: { ...x } }); this.buitWeg(b, R); }
+    const r = o.robot, b = r.buit, K = b?.kristal, B = W.buit; if (!K || K.st === 'weg') return; K.t += dt; if (this.buitHak(o, dt, R, held)) return; const h = held.haak, vast = !!h && h.lijf?.handle === b.rb.handle && (h.st === 'vast' || h.st === 'sling'), x = b.rb.translation(); /* heb jij het, dan mag hij alles doen: hij komt het halen (laadStap). Lig je, dan is het uit je touw geschoten */ const mag = r.st === 'laad' || r.st === 'regen' && K.st === 'steekt' || r.tussen === 2 && K.st !== 'steekt'; if (!mag || held.flauw || K.st === 'touw' && (held.omverT > 0 || held.gepakt)) { R.zeg(o, 'buitTerug', { pos: { ...x } }); this.buitWeg(b, R); return; }
+    if (K.st === 'steekt') { /* eerst zit het muurvast: je trekt, het trilt, en dan schiet het los */ if (!vast) { K.los = 0; this.buitVast(b); return; } if (!K.los) R.zeg(o, 'trekt', { kristal: true, pos: { ...x } }); K.los += dt; if (K.los < B.ruk) { /* het binnenhalen (haak.js) begint pas als het los is, ook als je er vlakbij staat */ if (h.haal) Object.assign(h.haal, { t: 0, T: undefined, v: null }); this.buitVast(b, .05 * K.los / B.ruk); return; } Object.assign(K, { st: 'touw', t: 0 }); r.ruk = 1; b.rb.setGravityScale(1, true); R.zeg(o, 'gestolen', { pos: { ...x } }); return; }
+    if (K.st === 'touw') { /* slinger het rond, zo lang je wilt. Laat je los, dan vliegt het naar zijn hoofd */ if (!vast) { Object.assign(K, { st: 'worp', t: 0 }); R.zeg(o, 'buitworp', { pos: { ...x } }); } else if (h.st === 'sling' && !h.werp && !h.knop && h.rust && held.uitRust()) h.vul = 1; return; }
+    /* worp: het kan niet missen */ const e = V.sub(this.kop(o), x), l = V.len(e); b.rb.collider(0).setCollisionGroups(DICHT); b.rb.setGravityScale(0, true); b.rb.setLinvel(V.mul(e, B.terug / (l || 1)), true); b.rb.setAngvel({ x: 9, y: 4, z: 0 }, true); if (l > 1.1 + B.terug * dt) return;
+    const n = Math.hypot(e.x, e.z) || 1, d = { x: e.x / n, y: 0, z: e.z / n }; r.kreeg = true; r.tv = 0; r.lift = 0; this.buitWeg(b, R); R.zeg(o, 'kristalklap', { pos: { ...x }, richt: d }); if (R.w.tref(o, 'kristalklap', d, 1) || !leeft(o)) return; /* hij zakt door zijn tentakels heen op zijn handen, met zijn gezicht naar jou (octopuskans.js) */ r.yaw = Math.atan2(-d.x, -d.z); r.tv = Math.max(0, o.leven.nu - o.leven.vol * W.kansen.kristalHooguit); this.kans(o, R, 'kristal');
   },
-  // het kristal slaat stuk: alles wat hij erin had zitten komt er in een keer uit, en dat krijgt hij zelf
-  buitKnal(o, R, pos, zwaar) {
-    const r = o.robot, B = W.buit, q = o.rb.translation(), x = q.x - pos.x, z = q.z - pos.z, l = Math.hypot(x, z) || 1, straal = zwaar ? B.straal : B.worpStraal, raak = leeft(o) && l < straal + o.half && Math.abs(pos.y - (r.y0 || 0)) < 5; this.buitWeg(r.buit, R); R.zeg(o, 'kristalklap', { pos: { ...pos }, zwaar, straal, raak }); if (!raak) return; const d = { x: x / l, y: 0, z: z / l }; if (!R.w.tref(o, zwaar ? 'kristalklap' : 'kristalworp', d, 1) && leeft(o)) this.vanSlag(o, R, zwaar ? B.suf : B.worpSuf);
+  // je slaat het kapot met je zwaard, in de vloer of als het aan je touw bij je hangt (wens van de eigenaar, 2 januari 2027). Dat voelt hij: hij zakt net zo goed op zijn handen, maar het kost hem minder dan een worp tegen zijn hoofd
+  buitHak(o, dt, R, held) {
+    const r = o.robot, b = r.buit, K = b.kristal, slaat = !!(held.slag || held.klap || held.steek) && !held.flauw, nieuw = slaat && !K.slaatW; K.slaatW = slaat; if (r.st !== 'laad' || K.st !== 'steekt' && K.st !== 'touw') { K.hak = 0; return false; } const x = b.rb.translation(), p = held.pos(), dx = x.x - p.x, dz = x.z - p.z, l = Math.hypot(dx, dz) || 1; if (slaat && !(K.hak > 0) && (nieuw || held.klap) && l < W.laad.hak && Math.abs(x.y - p.y) < 2.2 && (l < 1 || (held.kijk.x * dx + held.kijk.z * dz) / l > .2)) K.hak = .13; if (!(K.hak > 0) || (K.hak -= dt) > 0) return false;
+    const q = o.rb.translation(), n = Math.hypot(q.x - x.x, q.z - x.z) || 1, d = { x: (q.x - x.x) / n, y: 0, z: (q.z - x.z) / n }; K.hak = 0; r.kreeg = true; r.tv = 0; r.lift = 0; this.buitWeg(b, R); R.zeg(o, 'kristalstuk', { pos: { ...x }, richt: { x: dx / l, z: dz / l }, kop: this.kop(o) }); if (R.w.tref(o, 'kristalstuk', d, 1) || !leeft(o)) return true; r.tv = Math.max(0, o.leven.nu - o.leven.vol * W.kansen.kristalHooguit); /* net als bij de worp: lager gaat hij in deze kans niet */ r.yaw = Math.atan2(p.x - q.x, p.z - q.z); this.kans(o, R, 'kristal'); return true;
   },
-  // ---------------- opladen ----------------
-  laadStap(o, dt, R, g, staan) {
-    const r = o.robot, L = W.laad, K = r.buit.kristal; staan(); r.oog = 0; r.over = true; r.ruk = Math.max(0, (r.ruk || 0) - dt * 2.2); if (!r.gaf && r.t >= L.open[0]) { r.gaf = true; this.buitOp(o, R, g); }
-    /* heb jij er een, dan komt hij niet op gang zolang je het vasthebt (maar niet eeuwig) */ const tot = r.leeg === null ? L.duur : r.leeg + (K.st === 'weg' ? .5 : L.na); if (r.t > tot || r.t > .8 && (K.st === 'hangt' || K.st === 'weg') && this.opVloer(o) /* je hebt hem genoeg geslagen: hij komt weer op gang */) { r.over = false; this.klaar(o, R); }
+  // te laat: zijn kristal vliegt terug en hij geneest. Je moet de hele fase opnieuw doen
+  heelStap(o, dt, R, held, g, staan) {
+    const r = o.robot, D = W.rondes, T = W.laad.heel, was = r.kt, t = r.kt = was + dt, doel = o.leven.vol * (r.ronde > 1 ? D[r.ronde - 2].tot : 1), u = Math.max(0, Math.min(1, (t - .45) / (T - .75))); staan(30); draai(o, g.yaw, 6, dt); o.rb.setRotation(yawQ(r.yaw), true); r.over = true; r.oog = 1; if (was === 0) { r.heel0 = o.leven.nu; if (g.l < W.weer.geest) this.wegVan(o, R, held, g); R.zeg(o, 'heelt', { pos: { ...this.kop(o) }, T }); } o.leven.nu = Math.max(o.leven.nu, r.heel0 + (doel - r.heel0) * u * u * (3 - 2 * u)); if (t < T) return; o.leven.nu = doel; r.ronde--; r.tussen = 0; r.terug = false; r.over = false; r.oog = 0; this.rondeZeg(o, R, true); R.geef(o, W.pauze[0]); R.naar(o, 'loop');
+  },
+  // ---------------- leeg ----------------
+  // hij hangt op zijn tentakels en valt niet aan, tot jij zijn kristal lostrekt. Dan wil hij het terug: hij rent als een beest op je af en springt ernaar (wens van de eigenaar, 2 januari 2027). Spring je weg, dan ligt hij op zijn rug en kun je rustig gooien. Laat je het te lang zitten, dan komt hij ook weer op gang en is je kans voorbij
+  laadStap(o, dt, R, staan, ga) {
+    const r = o.robot, L = W.laad, K = r.buit.kristal, bezig = K.st === 'touw' || K.st === 'worp', ren = K.st === 'steekt' && r.t > L.ziet && !r.bom.some(b => b.blijft); if (!ren) { staan(); r.haalt = false; } r.oog = ren ? 1 : 0; r.over = true; r.ruk = Math.max(0, (r.ruk || 0) - dt * 2.2); if (r.bom.some(b => b.blijft)) { r.t = 0; return; } /* het valt nog */ if (K.st === 'touw' && K.t > W.buit.haalt) { this.haaltTerug(o, R); return; } /* hij ziet het zitten en stormt eropaf. Is hij er eerder dan jij, dan is hij weer vol en geneest hij */ if (ren) { const q = o.rb.translation(), l = Math.hypot(K.plek.x - q.x, K.plek.z - q.z); if (!r.haalt) { r.haalt = true; r.haaltV = l / klem(l / L.rent[2], L.rent[0], L.rent[1]); R.zeg(o, 'haalt', { pos: { ...K.plek } }); } if (l < L.pak) { R.zeg(o, 'buitTerug', { greep: true, pos: { ...r.buit.rb.translation() } }); this.buitWeg(r.buit, R); r.over = r.haalt = false; this.klaar(o, R); return; } ga(K.plek, r.haaltV, W.storm); return; } if (r.t > W.laad.duur + (bezig ? 6 : 0) || K.st === 'weg' && r.t > .5) { r.over = false; this.klaar(o, R); }
+  },
+  // heb jij het nog, of is het onderweg naar zijn hoofd?
+  buitBezig: r => r.tussen === 2 && (r.buit.kristal.st === 'touw' || r.buit.kristal.st === 'worp'),
+  haaltTerug(o, R) { o.robot.over = false; this.storm(o, R, 'greep', false); },
+  // zijn sprong is raak: niet jij maar het kristal zit in zijn hand. Je ligt, en hij is weer vol
+  buitPakt(o, R, held) {
+    const r = o.robot, p = held.pos(), d = { x: Math.sin(r.yaw), z: Math.cos(r.yaw) }; if (held.flauw || held.omverT > 0 || held.vrijT > .3) return false; R.zeg(o, 'buitTerug', { greep: true, pos: { ...r.buit.rb.translation() } }); this.buitWeg(r.buit, R); held.los(); held.aanvalWeg?.(); if (!held.kost(W.buit.pak, 'smijt', { x: p.x - d.x * .3, y: p.y, z: p.z - d.z * .3 }, d)) held.valOm(d, ...W.weg.kristal); return true;
   }
 };

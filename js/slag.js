@@ -50,7 +50,7 @@ export const SlagRegels = {
     if (this.slaanBuf > 0 && !this.slaanLater && this.prikKan()) { this.prikBegin(p); return v; } /* een monster aan het touw: dat steekt hij, ook na een dubbele sprong */
     if (this.slaanBuf > 0 && !s && this.klapKan() && this.slagKan()) { this.klapBegin(p, v); return this.stapKlap(dt, i, p, v, inp); }
     if (s && !this.slagKan()) s = this.slag = null; if (this.slaanBuf > 0 && (!s || s.u > (s.vuist ? STOOT.nog : 2.62)) && this.slagKan() && !this.slaanLater) s = this.beginSlag(p, v, inp); if (!s) return v;
-    const M = s.vuist ? STOOT : SLAG; dt *= 1 + CFG.woede.slag * (this.woede || 0); s.t += dt; if (s.stuit !== undefined) { s.stuit += dt; if (s.stuit > M.stuit) this.slag = null; return v; }
+    const M = s.vuist ? STOOT : SLAG; dt *= 1 + CFG.woede.slag * (this.woede || 0) + (this.slagRaas || 0) /* razend bij de octopus: nog een tiende sneller (octopusrazernij.js) */; s.t += dt; if (s.stuit !== undefined) { s.stuit += dt; if (s.stuit > M.stuit) this.slag = null; return v; }
     const h = this.haak, u0 = s.u, wacht = s.wacht ? this.slagWacht(dt, p, v, s, h) : false; if (this.slag !== s) return v;
     const klaar = s.ren ? this.slagRen(dt, p, v, s) : false; if (u0 < 1) s.u = Math.min(1, u0 + dt / (s.ren && !s.vuist ? M.ren.op : M.op) * (s.vlug || 1)); else if (u0 < 2) { if (u0 === 1 && klaar) return v; if (u0 === 1 && wacht) { s.houd = (s.houd || 0) + dt; if (s.houd > M.wacht) this.slag = null; return v; } s.u = Math.min(2, u0 + dt / M.houw * (s.vuist ? 1 : .55 + .9 * Math.min(1, (u0 - 1) * 2)) * (s.ren ? s.vlug : 1)); } else { s.u = u0 + dt / (s.ren && !s.vuist ? M.ren.uit : M.uit); if (s.u >= 3) { this.slag = null; return v; } }
     if (u0 < (s.uH || 1.5) - .08) this.slagRicht(dt, p, s); if (s.zet > 0 && this.opGrond && s.u > .45 && s.u < 1.8 && !inp && !this.rand && !this.balk) { const T = M.op * .55 + M.houw * .8, y = s.yaw; this.slagZet = { x: Math.sin(y) * s.zet / T, z: Math.cos(y) * s.zet / T }; }
@@ -64,13 +64,14 @@ export const SlagRegels = {
   },
   slagVer(laag) { return SLAG.bereik + (SLAG.laag - SLAG.bereik) * laag; },
   // de krokodil is negen meter lang: dan telt het stuk dat het dichtst bij hem is, niet zijn midden
-  slagLang(lijf) { const o = lijf && this.wereld.van?.(lijf); return o?.robot?.S.slik ? o : null; },
-  slagPlek(q) { const o = this.slagLang(q.lijf); return o ? V.add(o.rb.translation(), V.rot(o.rb.rotation(), o.robot.S.raakpunt(o, this.pos()))) : q.lijf ? q.lijf.translation() : q.punt; },
+  slagLang(lijf) { const o = lijf && this.wereld.van?.(lijf), S = o?.robot?.S; return S?.slik || S?.lang?.(o) /* de octopus: zijn tentakel zit vast aan de grond */ ? o : null; },
+  langPunt(o, p) { const S = o.robot.S; return S.slagpunt?.(o, p, this.kijk) ?? V.add(o.rb.translation(), V.rot(o.rb.rotation(), S.raakpunt(o, p))); },
+  slagPlek(q) { const o = this.slagLang(q.lijf); return o ? this.langPunt(o, this.pos()) : q.lijf ? q.lijf.translation() : q.punt; },
   // waar slaat hij op? De lock als die dichtbij is, anders wat er het dichtst voor hem staat
   slagDoel(p, mikt, ren) {
     const rv = ren && Math.hypot(ren.x, ren.z), rx = ren && ren.x / rv, rz = ren && ren.z / rv, rver = ren && (this.wapen === 'vuisten' ? STOOT.bereik : SLAG.ren.ver) + rv * SLAG.ren.tijd, M = this.wapen === 'vuisten' ? STOOT : SLAG, y0 = p.y - CFG.zweefhoogte, k = Math.atan2(this.kijk.x, this.kijk.z), goed = (a, half, hy, hoek) => { const x = a.x - p.x, z = a.z - p.z, d = Math.hypot(x, z) - half, w = Math.abs(kort(Math.atan2(x, z) - k)) / G; if (ren) { const l = x * rx + z * rz - half, zij = Math.abs(x * rz - z * rx); if (l > -.2 && l < rver && zij < half + .38 && a.y + hy > y0 - .1 && a.y - hy < y0 + 1.7) return l + zij * .4; } /* in volle vaart telt al wat straks op zijn pad ligt */ return d < M.bereik + M.zoek * .5 && a.y + hy > y0 - .1 && a.y - hy < y0 + 2.1 && w < hoek ? d + w * .012 : null; };
     if (mikt) { const o = mikt.lijf && this.wereld.van?.(mikt.lijf), a = this.slagPlek(mikt); const half = this.slagLang(mikt.lijf) ? .2 : o?.half || .2; if (Math.hypot(a.x - p.x, a.z - p.z) < M.bereik + half + M.zoek + .4) return { lijf: mikt.lijf, punt: mikt.punt, half, lock: true }; }
-    let n = null; for (const o of this.wereld.los || []) { if (o.stuk > 0 || this.grond?.lijf?.handle === o.rb.handle) continue; const L = this.slagLang(o.rb), half = L ? .2 : o.half, s = goed(L ? this.slagPlek({ lijf: o.rb }) : o.rb.translation(), half, L ? .5 : o.hy, M.hoek); if (s !== null && (!n || s < n.s)) n = { lijf: o.rb, half, s }; } return n;
+    let n = null; for (const o of this.wereld.los || []) { if (o.stuk > 0 || this.grond?.lijf?.handle === o.rb.handle) continue; const L = this.slagLang(o.rb), half = L ? .2 : o.half, s = goed(L ? this.slagPlek({ lijf: o.rb }) : o.rb.translation(), half, L ? .5 : o.hy, L?.robot.S.slagpunt ? 110 /* die tentakel ligt naast je, en je hebt maar even */ : M.hoek); if (s !== null && (!n || s < n.s)) n = { lijf: o.rb, half, s }; } return n;
   },
   // hij draait naar zijn doel. Hoe lager dat ligt, hoe dieper hij slaat
   slagRicht(dt, p, s, meteen) {

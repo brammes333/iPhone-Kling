@@ -34,7 +34,7 @@ export function zinkRonde(n) { const T = WOEST.staan[Math.min(3, n)]; ZINK.lang 
 // ---- wat er bewaard blijft: mag je hem opnieuw spelen, je beste tijden, en de tandvuisten. Blijft staan na New story ----
 const NAAM = 'kling-kroko-1', leeg = () => ({ open: false, vuisten: false, tijd: {} });
 let nu = null;
-export function buit() { if (nu) return nu; nu = leeg(); try { const p = JSON.parse(localStorage.getItem(NAAM)); if (p) nu = { open: !!p.open, vuisten: !!p.vuisten, tijd: { weer: +p.tijd?.weer || 0, woest: +p.tijd?.woest || 0, spin: +p.tijd?.spin || 0, spinwoest: +p.tijd?.spinwoest || 0, kooi: +p.tijd?.kooi || 0 } }; } catch {} return nu; }
+export function buit() { if (nu) return nu; nu = leeg(); try { const p = JSON.parse(localStorage.getItem(NAAM)); if (p) nu = { open: !!p.open, vuisten: !!p.vuisten, tijd: { weer: +p.tijd?.weer || 0, woest: +p.tijd?.woest || 0, spin: +p.tijd?.spin || 0, spinwoest: +p.tijd?.spinwoest || 0, kooi: +p.tijd?.kooi || 0, zaal: +p.tijd?.zaal || 0 } }; } catch {} return nu; }
 export function bewaarBuit(wat) { Object.assign(buit(), wat); try { localStorage.setItem(NAAM, JSON.stringify(nu)); } catch {} return nu; }
 // een nieuwe tijd. Geeft terug wat er op het scherm moet: { tijd, best, nieuw }
 export function klok(soort, tijd) { const b = buit(), oud = b.tijd[soort] || 0, nieuw = !oud || tijd < oud; if (nieuw) bewaarBuit({ tijd: { ...b.tijd, [soort]: tijd } }); return { tijd, best: nieuw ? tijd : oud, nieuw }; }
